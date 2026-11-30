@@ -111,7 +111,9 @@ def main(argv=None):
                 from runtime.codex_cc import enabled as cc_enabled
                 from runtime.codex_live import ParagraphRelay, stable_live
                 stable = stable_live(session['P_run'])
-                relay = ParagraphRelay(emit, stable=stable, reminders=cc_enabled(session['P_run']))
+                from runtime.codex_modes import continuous_generation
+                relay = ParagraphRelay(emit, stable=stable,
+                    reminders=cc_enabled(session['P_run']) and not continuous_generation(session['P_run']))
                 exchange = args.root / 'consult/exchanges' / args.exchange_id
                 requested_model = read(exchange / 'request.json')['model']
                 production_stage = (read(exchange / 'attempt.json').get('production') or {}).get('stage') if stable else None

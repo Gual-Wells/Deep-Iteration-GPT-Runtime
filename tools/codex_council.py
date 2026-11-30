@@ -29,6 +29,8 @@ def main(argv=None):
 
     create = command('create', 'create a native council or open the task first-opinion opportunity')
     create.add_argument('--native-actor', action='append', required=True)
+    create.add_argument('--native-formation', choices=('same-context', 'independent', 'host-declared'),
+                        help='generation-3 actual formation; this does not create an independent context')
     create.add_argument('--facts', type=Path)
     create.add_argument('--material', type=Path, action='append', default=[])
     create.add_argument('--claude', action='store_true')
@@ -98,7 +100,8 @@ def main(argv=None):
             result = council.create_council(args.root, council_id=args.council_id,
                 native_actors=args.native_actor, facts_path=args.facts, materials=args.material,
                 enable_claude=args.claude, member_count=args.member_count, deadline_seconds=args.deadline_seconds,
-                first_opinion=args.first_opinion, foundation_intent=args.foundation_intent)
+                first_opinion=args.first_opinion, foundation_intent=args.foundation_intent,
+                native_formation=args.native_formation)
         elif args.command == 'inspect':
             result = council.inspect_council(args.root, args.council_id)
         elif args.command == 'packet':
@@ -149,7 +152,8 @@ def main(argv=None):
                 from runtime.codex_live import ParagraphRelay, stable_live
                 pin = read(args.root / 'session.json')['P_run']
                 stable = stable_live(pin)
-                relay = ParagraphRelay(emit, stable=stable, reminders=cc_enabled(pin))
+                from runtime.codex_modes import continuous_generation
+                relay = ParagraphRelay(emit, stable=stable, reminders=cc_enabled(pin) and not continuous_generation(pin))
                 def source_event(event):
                     exchange = event.get('exchange_id')
                     path = args.root / 'consult/exchanges' / str(exchange) / 'request.json'

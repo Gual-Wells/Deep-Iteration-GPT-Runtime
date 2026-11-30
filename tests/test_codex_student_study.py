@@ -26,7 +26,9 @@ class StudentStudyTests(unittest.TestCase):
 
     def test_policy_is_pinned_and_skill_is_available_on_demand(self):
         manifest = json.loads((ROOT / 'codex/manifest.json').read_text(encoding='utf-8'))
-        self.assertIn(POLICY_PATH, manifest['execution_bundle']['members'])
+        self.assertIn(POLICY_PATH, manifest['feature_modules']['student-study'])
+        self.assertIn(POLICY_PATH, manifest['supporting_instructions'])
+        self.assertNotIn(POLICY_PATH, manifest['execution_bundle']['members'])
         _, assets = read_catalog(ROOT)
         layout = profile_layout(manifest, manifest['version'])
         self.assertTrue(set(assets).issubset(layout['supporting_instructions']))

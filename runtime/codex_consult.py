@@ -780,7 +780,7 @@ def _production_exchange(root: Path, p_run: str, role: str, *, guidance: bool,
                                                        candidate_exchange=candidate_exchange)
     # Consult continuation carries the exact Claude candidate as an assistant
     # message. Only the shared assignment and native result need material blocks.
-    return 'production', binding, sources[:2]
+    return 'production', binding, sources[:2] if stage == 'candidate' or 'native_sha256' in binding else sources[:1]
 
 
 def prepare_request(

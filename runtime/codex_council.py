@@ -238,9 +238,13 @@ def create_council(root: Path, *, council_id: str, native_actors: Sequence[str],
                    facts_path: Path | None = None, materials: Sequence[Path] = (),
                    enable_claude: bool = False, member_count: int | None = None,
                    deadline_seconds: int = 300, first_opinion: str | None = None,
-                   foundation_intent: bool = False) -> dict:
+                   foundation_intent: bool = False, native_formation: str | None = None) -> dict:
     """Create a native work object with only the channels allowed by its pin."""
     root, session, lifecycle = _task(root, active=True)
+    from .codex_modes import continuous_generation
+    continuous = continuous_generation(session['P_run'])
+    if native_formation is not None and (not continuous or native_formation not in {'same-context', 'independent', 'host-declared'}):
+        raise ValueError('native formation is a generation-3 actual-source declaration')
     _id('council_id', council_id)
     actors = list(native_actors)
     if not actors or len(actors) != len(set(actors)):
@@ -304,6 +308,8 @@ def create_council(root: Path, *, council_id: str, native_actors: Sequence[str],
             'native_actors': actors, 'members': members, 'claude_enabled': enable_claude,
             'deadline_seconds': deadline_seconds, 'packets': [], 'cycles': [], 'rounds': [],
             'events': [], 'late_results': [], 'native_responsibility_credit': False}
+        if continuous:
+            state['native_formation'] = native_formation or ('same-context' if actors == ['Main'] else 'host-declared')
         if first_opinion is not None:
             state['first_opinion_decision'] = first_opinion
         if foundation_intent:
@@ -336,6 +342,8 @@ def inspect_council(root: Path, council_id: str) -> dict:
             'late_results': state['late_results'],
             'current_input_changed': state['packets'][-1]['input_ref'] != _input_ref(lifecycle),
             'local_path': directory.as_posix(), 'native_responsibility_credit': False}
+    if 'native_formation' in state:
+        summary['native_formation'] = state['native_formation']
     if state.get('foundation_intent'):
         summary['foundation_intent'] = True
     if 'first_opinion_decision' in state:
@@ -1225,6 +1233,8 @@ def read_packet(root: Path, council_id: str, *, actor: str, stage: str = 'INITIA
         'input_version': state['input_version'], 'packet_sha256': state['packets'][-1]['sha256'],
         'isolation': state['isolation'], 'common_input': packet, 'public_work': [],
         'scope': 'host asserted actor; shared disk is not OS isolation'}
+    if 'native_formation' in state:
+        result['native_formation'] = state['native_formation']
     if stage == 'REDELIBERATION':
         result['barrier'] = cycle['barrier']
         result['native_statuses'] = cycle['native']

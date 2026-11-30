@@ -89,6 +89,17 @@ def profile_layout(manifest: dict, version: str) -> dict[str, Any]:
         _profile_path(path)
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
             raise ValueError(f'invalid Codex file hash: {path}')
+    modules = manifest.get('feature_modules', {})
+    if not isinstance(modules, dict):
+        raise ValueError('feature_modules must name pinned instruction groups')
+    for name, members in modules.items():
+        if not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]*', name):
+            raise ValueError('invalid feature module name')
+        if not isinstance(members, list) or not members or len(set(members)) != len(members):
+            raise ValueError('feature module needs distinct instruction files')
+        if any(_profile_path(path) not in hashes for path in members):
+            raise ValueError('module instructions must have declared same-pin hashes')
+    paths['feature_modules'] = modules
     return paths
 
 
@@ -101,6 +112,7 @@ class CodexAcquisition:
     files: dict[str, bytes]
     observations: tuple[dict[str, Any], ...]
     continuation: bool = False
+    loaded_modules: tuple[str, ...] = ()
 
     def summary(self) -> dict[str, Any]:
         return {'repository': REPOSITORY, 'ref': REF, 'sha': self.sha,
@@ -108,6 +120,7 @@ class CodexAcquisition:
                 'files': list(self.files), 'observations': list(self.observations),
                 'file_sha256': {path: sha256(raw).hexdigest() for path, raw in self.files.items()},
                 'new_live_ref_resolution': not self.continuation,
+                'loaded_modules': list(self.loaded_modules),
                 'invocation_classified': False, 'run_started': False,
                 'host_permissions_changed': False}
 
@@ -153,13 +166,21 @@ def load_acquisition(directory: Path) -> CodexAcquisition:
     manifest = json.loads(files[MANIFEST])
     version = files[VERSION].decode('utf-8').strip()
     layout = profile_layout(manifest, version)
-    if record.get('version') != version or record.get('stage') not in ('startup', 'help', 'execution'):
+    if record.get('version') != version or record.get('stage') not in ('startup', 'help', 'execution', 'module'):
         raise ValueError('stored acquisition stage/identity mismatch')
     for path in [VERSION, *layout['startup_slice']]:
         if path not in files or sha256(files[path]).hexdigest() != manifest['file_sha256'][path]:
             raise ValueError(f'stored acquisition missing valid startup file: {path}')
+    loaded = record.get('loaded_modules', [])
+    if not isinstance(loaded, list) or any(name not in layout['feature_modules'] for name in loaded):
+        raise ValueError('stored module selection differs from its pin')
+    if record['stage'] == 'module':
+        for name in loaded:
+            for path in layout['feature_modules'][name]:
+                if path not in files or sha256(files[path]).hexdigest() != manifest['file_sha256'][path]:
+                    raise ValueError('stored acquisition lacks its declared pinned module')
     return CodexAcquisition(sha, version, record['stage'], manifest, files,
-                            tuple(record.get('observations', [])), continuation=True)
+                            tuple(record.get('observations', [])), continuation=True, loaded_modules=tuple(loaded))
 
 
 class CodexRepositoryTransport:
@@ -229,9 +250,13 @@ class CodexRepositoryTransport:
         return data
 
     def acquire(self, stage: str = 'startup', *, startup: CodexAcquisition | None = None,
-                connector: bool = False) -> CodexAcquisition:
-        if stage not in ('startup', 'help', 'execution'):
-            raise ValueError('stage must be startup, help or execution')
+                connector: bool = False, module: str | None = None) -> CodexAcquisition:
+        if stage not in ('startup', 'help', 'execution', 'module'):
+            raise ValueError('stage must be startup, help, execution or module')
+        if stage == 'module' and (startup is None or module is None):
+            raise ValueError('module acquisition continues the actual execution pin and names a module')
+        if stage != 'module' and module is not None:
+            raise ValueError('module names apply only to the module acquisition stage')
         if startup is None:
             self.observations = []
             sha = self.resolve_ref(connector=connector)
@@ -252,7 +277,20 @@ class CodexRepositoryTransport:
             layout = profile_layout(manifest, version)
             files = dict(startup.files)
             self.observations = list(startup.observations)
-        if stage == 'help':
+        loaded = startup.loaded_modules if startup else ()
+        if stage == 'module':
+            members = [layout['entrypoint'], *layout['core']]
+            if any(path not in files or sha256(files[path]).hexdigest() != manifest['file_sha256'][path]
+                   for path in members):
+                raise ValueError('read the verified execution core before an on-demand module')
+            selected = layout['feature_modules'].get(module)
+            if selected is None:
+                raise ValueError('unknown pinned module: ' + module)
+            for path in selected:
+                if path not in files:
+                    files[path] = self._file(sha, path, digest=manifest['file_sha256'][path])
+            loaded = tuple(dict.fromkeys((*loaded, module)))
+        elif stage == 'help':
             path = layout['help']
             files[path] = self._file(sha, path, digest=manifest['file_sha256'][path])
         elif stage == 'execution':
@@ -271,4 +309,4 @@ class CodexRepositoryTransport:
                 for path in members:
                     files[path] = self._file(sha, path, digest=manifest['file_sha256'][path])
         return CodexAcquisition(sha, version, stage, manifest, files, tuple(self.observations),
-                                continuation=startup is not None)
+                                continuation=startup is not None, loaded_modules=loaded)

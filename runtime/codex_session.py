@@ -32,6 +32,7 @@ from .codex_workbench import context_packet, create_workbench
 from .codex_presets import merge_explicit_parameters
 from .duration import parse_canonical_duration_seconds
 from .validation import require_binary, require_nonempty_text, require_nonnegative_int
+from .codex_modes import continuous_generation, execution_mode, mode_contract
 
 FORMAT = 'digr-codex-session-1'
 MANAGED_FORMAT = 'digr-codex-session-2'
@@ -111,13 +112,13 @@ def _duration(value: object, name: str) -> None:
             raise ValueError(f'{name} duration must be finite')
 
 
-def _parameters(parameters: Mapping[str, Any]) -> dict[str, Any]:
+def _parameters(parameters: Mapping[str, Any], *, p_run: str = '2.4.2@' + '0' * 40) -> dict[str, Any]:
     if not isinstance(parameters, Mapping) or set(parameters) != _PARAMETER_KEYS:
         raise ValueError('provide complete N/T/R/B/S(n,t,r,b)/D/V/L for this line')
     nested = parameters['S']
     if not isinstance(nested, Mapping) or set(nested) != {'n', 't', 'r', 'b'}:
         raise ValueError('S must contain exactly n/t/r/b')
-    for key in ('N', 'R', 'D', 'V', 'L'):
+    for key in ('N', 'R', 'D', 'V'):
         require_nonnegative_int(key, parameters[key])
     for key in ('n', 'r'):
         require_nonnegative_int('S.' + key, nested[key])
@@ -125,8 +126,7 @@ def _parameters(parameters: Mapping[str, Any]) -> dict[str, Any]:
     require_binary('S.b', nested['b'])
     _duration(parameters['T'], 'T')
     _duration(nested['t'], 'S.t')
-    if parameters['L'] != 3:
-        raise ValueError('Codex D/V require L3; a declared value is not execution evidence')
+    execution_mode(parameters['L'], continuous=continuous_generation(p_run))
     return json.loads(json.dumps(parameters, ensure_ascii=False, allow_nan=False))
 
 
@@ -142,6 +142,36 @@ def _line_explicit_parameters(session: Mapping[str, Any]) -> Mapping[str, Any]:
     if 'F' in baseline:
         return {key: value for key, value in explicit.items() if key != 'F'}
     return explicit
+
+
+def _current_requirements(root: Path, session: Mapping[str, Any]) -> dict:
+    explicit = dict(_line_explicit_parameters(session))
+    if continuous_generation(session['P_run']):
+        from .codex_lifecycle import load_lifecycle
+        lifecycle = load_lifecycle(root)
+        for revision in lifecycle.get('line_parameter_revisions', []):
+            if lifecycle['seen_source_refs'].get(revision['source_ref']) != {
+                    'message_id': revision['message_id'], 'sha256': revision['sha256']}:
+                raise ValueError('parameter revision lacks its actual handled user source')
+            for key, value in revision['parameters'].items():
+                explicit[key] = {**explicit.get('S', {}), **value} if key == 'S' else value
+    return explicit
+
+
+def _requirement_differences(root: Path, session: Mapping[str, Any], values: Mapping[str, Any], reasons) -> list:
+    differences = _differences(_current_requirements(root, session), values, reasons)
+    def seconds(value):
+        return float(value) if type(value) in (int, float) else parse_canonical_duration_seconds(value)
+    result = []
+    for item in differences:
+        if item['parameter'] in {'T', 'S.t'}:
+            try:
+                if seconds(item['explicit']) == seconds(item['effective']):
+                    continue
+            except (ValueError, TypeError, OverflowError):
+                pass
+        result.append(item)
+    return result
 
 
 def _differences(explicit: Mapping[str, Any], actual: Mapping[str, Any],
@@ -413,7 +443,9 @@ def create_session(root: Path, *, request: Path, p_run: str,
         metadata['visit_clock'] = {'path': str(Path(visits_path).absolute()),
                                    'run_id': require_nonempty_text('visit run id', run_id or uuid.uuid4().hex)}
         from .codex_response import ERROR_REPORT_SCHEMA, ordered_error_policy
-        metadata['return_schema'] = ERROR_REPORT_SCHEMA if ordered_error_policy(p_run) else 2
+        metadata['return_schema'] = 4 if continuous_generation(p_run) else ERROR_REPORT_SCHEMA if ordered_error_policy(p_run) else 2
+    if continuous_generation(p_run):
+        metadata['execution_mode'] = mode_contract(execution_mode(explicit.get('L', 4), continuous=True))
     root.mkdir(parents=True, exist_ok=False)
     (root / 'lines').mkdir()
     (root / 'common').mkdir()
@@ -430,7 +462,7 @@ def create_session(root: Path, *, request: Path, p_run: str,
             keys += ('U',)
         initial = {'format': TASK_PARAMETERS_FORMAT, 'P_run': p_run,
                    'reference': {key: reference[key] for key in keys},
-                   'parameters': {'F': explicit.get('F')},
+                   'parameters': {'F': explicit.get('F', 0) if continuous_generation(p_run) else explicit.get('F')},
                    'input_explicit': {'F': 'F' in explicit},
                    'explicit_parameters': {key: explicit[key] for key in ('F',) if key in explicit},
                    'parameter_reasons': {'F': 'Original user declaration'} if 'F' in explicit else {},
@@ -450,7 +482,8 @@ def set_main_target(root: Path, *, count: int, reason: str) -> dict[str, Any]:
     require_nonnegative_int('M target', count)
     if count < 1:
         raise ValueError('M target must be at least 1')
-    if 'M' in metadata['explicit_parameters'] and count != metadata['explicit_parameters']['M']:
+    explicit = _current_requirements(root, metadata) if continuous_generation(metadata['P_run']) else metadata['explicit_parameters']
+    if 'M' in explicit and count != explicit['M']:
         raise ValueError('M target conflicts with explicit parameter record')
     reason = require_nonempty_text('Main target reason', reason)
     decision = {'M_target': count, 'M_target_reason': reason}
@@ -588,7 +621,7 @@ def set_task_parameters(root: Path, *, parameters: Mapping[str, Any],
         revision_input = {'message_id': message['id'], 'source_ref': source['source_ref'],
                           'source_sha256': source['sha256']}
     declared = current.get('explicit_parameters', {}).get('F')
-    if user_revision is None and ((previous is not None and target < previous)
+    if user_revision is None and ((previous is not None and target < previous and not continuous_generation(metadata['P_run']))
                                   or (declared is not None and target < declared)):
         raise ValueError('F cannot be silently reduced after its effective target or explicit declaration')
     if previous == target and user_revision is None:
@@ -611,14 +644,31 @@ def set_task_parameters(root: Path, *, parameters: Mapping[str, Any],
     return task_parameters(root)
 
 
-def create_line(root: Path, line_id: str, *, parameters: Mapping[str, Any], owner: str | None = None,
+def create_line(root: Path, line_id: str, *, parameters: Mapping[str, Any] | None = None, owner: str | None = None,
                 work: Path | None = None, parameter_reasons: Mapping[str, str] | None = None,
                 corrections_topics: Iterable[str] = (), experiences: Iterable[str | Path] = ()) -> dict[str, Any]:
     """Accept this owner's complete initialization; do not clone another line."""
     root, session = _session(root)
+    if parameters is None and continuous_generation(session['P_run']):
+        if session.get('parameter_selection', {}).get('unparsed_tokens'):
+            raise ValueError('interpret unresolved parameter controls before supplying this line configuration')
+        actual = _current_requirements(root, session)
+        parameters = {'N': 0, 'T': 0, 'R': 0, 'B': 0, 'S': {'n': 0, 't': 0, 'r': 0, 'b': 0},
+                      'D': 0, 'V': 0, 'L': session['execution_mode']['L']}
+        for key, value in actual.items():
+            if key in parameters:
+                parameters[key] = {**parameters['S'], **value} if key == 'S' else value
     if formal_task_parameters(session['P_run']) and not task_parameters(root)['F_initialized']:
         raise ValueError('complete task-wide F inference with task parameters before creating a formal work line')
-    values = _parameters(parameters)
+    values = _parameters(parameters, p_run=session['P_run'])
+    if continuous_generation(session['P_run']):
+        execution_mode(values['L'], continuous=True)
+        expected_mode = session['execution_mode']['L']
+        if values['L'] != expected_mode:
+            raise ValueError('line L must match the task execution mode')
+        differences = _requirement_differences(root, session, values, parameter_reasons)
+        if differences:
+            raise ValueError('initial parameters must preserve explicit requirements: ' + str(differences))
     if owner is not None:
         owner = require_nonempty_text('owner', owner)
     line = _line_dir(root, line_id)
@@ -696,12 +746,20 @@ def set_line_parameters(root: Path, line_id: str, *, parameters: Mapping[str, An
     root, session = _session(root)
     path = _line_dir(root, line_id) / 'line.json'
     package = _read_json(path)
-    values = _parameters(parameters)
+    values = _parameters(parameters, p_run=session['P_run'])
     if user_revision is not None:
         user_revision = require_nonempty_text('user_revision', user_revision)
     for key in ('N', 'R', 'D', 'V'):
-        if values[key] < package['parameters'][key] and user_revision is None:
+        if values[key] < package['parameters'][key] and user_revision is None and not continuous_generation(session['P_run']):
             raise ValueError(f'{key} cannot be silently reduced in this profile')
+    if continuous_generation(session['P_run']):
+        if values['L'] != session['execution_mode']['L']:
+            raise ValueError('changing L requires a new task under the selected mode')
+        differences = _requirement_differences(root, session, values, reasons)
+        if differences:
+            raise ValueError('explicit requirements need an actual user revision, not an estimate change')
+        if not isinstance(reasons, Mapping) or not reasons or any(not isinstance(v, str) or not v.strip() for v in reasons.values()):
+            raise ValueError('estimate changes need actual task reasons')
     if not isinstance(reasons, Mapping):
         raise TypeError('parameter adjustment reasons must be a mapping')
     changes = _differences(package['parameters'], values, reasons)

@@ -1,3 +1,11 @@
+# 3.0.0 — Continuous Main / L4 / L1.4 (2026-12-01)
+
+- Default continuous Main research and production, qualitative intensity tiers, explicit numeric/time requirements preserved, source independence stated separately.
+- Complete standalone single-Chat L1.4, public research checkpoints, source-bound Main handoff and real artifact application/reconciliation bridge.
+- Task-selected external authors, Main-owned Paper Pool research, issue-based responsive review with bounded routine supplements/reconsiderations and decisive-evidence/inference reopening.
+- Schema-4 task-sized result bodies and material progress; retained original pin, resource, stop, file-delivery and unknown-outcome boundaries.
+- Frozen pre-3.0 parsers, L3 workflows, original courts and return schemas keep their version semantics. Local behavior tests do not claim model-quality gains.
+
 # Changelog
 
 ## Codex Stable 2.4.2

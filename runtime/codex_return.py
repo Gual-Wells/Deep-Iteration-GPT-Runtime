@@ -23,6 +23,7 @@ from .codex_session import (
 )
 from .codex_timeline import fragment, render_svg, validate as validate_timeline
 from .codex_response import ERROR_REPORT_SCHEMA, execution_error, ordered_error_policy, render_response, validate_response
+from .codex_modes import continuous_generation
 
 FORMAT = 'digr-codex-return-1'
 _TEXT_FIELDS = ('result', 'scope', 'evidence', 'limits', 'time_and_responsibilities')
@@ -31,7 +32,7 @@ _TASK_FIELDS = ('format', 'P_run', 'request_sha256', 'M_target',
                 'foundation_required', 'lifecycle_required', 'decisions', 'visit_clock', 'return_schema',
                 'delivery_contract', 'delivery_selection', 'initial_delivery_policy')
 _TASK_FIELDS += ('execution_profile', 'parameter_selection', 'consult_addons')
-_TASK_FIELDS += ('task_uuid',)
+_TASK_FIELDS += ('task_uuid', 'execution_mode')
 
 
 def _resources_enabled(metadata: Mapping[str, Any]) -> bool:
@@ -67,7 +68,8 @@ def _tool_paths() -> set[Path]:
     files.update({runtime.parent / 'tools' / name for name in ('codex.py', 'codex_return.py', 'codex_court.py')})
     files.update(path for path in (runtime / 'assets').glob('codex_timeline*') if path.is_file())
     for name in ('codex_usage', 'codex_council', 'codex_allot', 'codex_wallet', 'codex_live', 'codex_io',
-                 'codex_guidance', 'codex_consult', 'codex_permissions', 'codex_consult_budget', 'codex_production'):
+                 'codex_guidance', 'codex_consult', 'codex_permissions', 'codex_consult_budget', 'codex_production',
+                 'codex_modes', 'codex_continuity', 'codex_main', 'codex_review'):
         path = runtime / (name + '.py')
         if path.is_file():
             files.add(path)
@@ -87,6 +89,9 @@ def _native_state(root: Path) -> dict[str, Any]:
     root, metadata = _session(root)
     metadata = _effective_main_target(root, metadata)
     files = {root / 'REQUEST.txt'}
+    if continuous_generation(metadata['P_run']):
+        files.update(path for path in (root / 'main/control.json', root / 'continuity/current.json',
+                                       root / 'court/review.json') if path.is_file())
     if (root / 'foundation.json').exists():
         files.add(root / 'foundation.json')
     if metadata.get('decisions'):
@@ -292,10 +297,13 @@ def _strings(data: Mapping[str, Any], field: str) -> list[str]:
 def _input(root: Path, path: Path, *, verify_delivery: bool = True) -> tuple[dict[str, Any], set[Path], bytes]:
     raw = path.read_bytes()
     data = json.loads(raw.decode('utf-8-sig'))
-    if not isinstance(data, dict) or data.get('schema_version') not in {1, 2, ERROR_REPORT_SCHEMA}:
+    if not isinstance(data, dict) or data.get('schema_version') not in {1, 2, ERROR_REPORT_SCHEMA, 4}:
         raise ValueError('unsupported return-input schema')
     metadata = _session(root)[1]
-    with_errors = data['schema_version'] == ERROR_REPORT_SCHEMA
+    continuous = continuous_generation(metadata['P_run'])
+    if (data['schema_version'] == 4) != continuous:
+        raise ValueError('schema 4 belongs to generation 3; old pins retain their original return contract')
+    with_errors = data['schema_version'] in {ERROR_REPORT_SCHEMA, 4}
     if with_errors != ordered_error_policy(metadata['P_run']):
         raise ValueError('return schema 3 is required by, and restricted to, Codex 1.9+ task pins')
     new_body = data['schema_version'] >= 2
@@ -305,7 +313,7 @@ def _input(root: Path, path: Path, *, verify_delivery: bool = True) -> tuple[dic
         if 'execution_errors' in data:
             raise ValueError('record actual execution errors with return record-error before sealing')
         data['execution_errors'] = execution_errors(root)
-    fields = ('result', 'key_changes', 'work_process', 'parameters') if new_body else _TEXT_FIELDS
+    fields = ('result',) if continuous else ('result', 'key_changes', 'work_process', 'parameters') if new_body else _TEXT_FIELDS
     for field in fields:
         if not isinstance(data.get(field), str) or not data[field].strip():
             raise ValueError(f'explicit text required for {field}')
@@ -351,7 +359,8 @@ def _input(root: Path, path: Path, *, verify_delivery: bool = True) -> tuple[dic
             from .codex_usage import build_usage_report, render_usage_markdown
             report = build_usage_report(root)
             data['usage_report'] = report
-            data['parameters'] += '\n\n### 本任务用量（自动附录）\n\n' + render_usage_markdown(report)
+            if not continuous or data.get('include_usage') is True:
+                data['parameters'] = data.get('parameters', '') + '\n\n### 本任务用量（自动附录）\n\n' + render_usage_markdown(report)
         render_response(data)
         return data, paths, raw
     if isinstance(timeline, str):
@@ -549,7 +558,9 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
     court = court_status(root, expected_return=selected_return)
     result['court_completion'] = court
     if court['required'] and (not court['can_close'] or selected_return is None):
-        result['cannot_close'].append('selected Max requires a current closing court verdict for the actual final answer and all products')
+        result['cannot_close'].append('selected C=1 requires a current issue-review judgment for the actual final answer and products'
+                                     if continuous_generation(metadata['P_run']) else
+                                     'selected Max requires a current closing court verdict for the actual final answer and all products')
     from .codex_paper_pool_route import enabled as paper_pool_enabled
     if paper_pool_enabled(metadata['P_run']):
         paper_pool = _paper_pool_completion(root)
@@ -629,7 +640,7 @@ def response_body(root: Path) -> str:
             for item in court.get('cc_interventions', []))):
         raise ValueError('the affected CC contribution must be resolved and filed before the final response body')
     schema = status.get('return_schema')
-    if schema not in {2, ERROR_REPORT_SCHEMA}:
+    if schema not in {2, ERROR_REPORT_SCHEMA, 4}:
         raise ValueError('legacy return is a saved view, not a response body')
     text = Path(status['response_body']).read_text(encoding='utf-8')
     validate_response(text, schema_version=schema)

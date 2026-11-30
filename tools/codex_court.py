@@ -16,6 +16,15 @@ from runtime.codex_court import (
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if '--root' in argv:
+        position = argv.index('--root')
+        if position + 1 < len(argv) and (Path(argv[position + 1]) / 'session.json').is_file():
+            from runtime.codex_session import _session
+            from runtime.codex_modes import continuous_generation
+            if continuous_generation(_session(Path(argv[position + 1]))[1]['P_run']):
+                from tools.codex_review import main as issue_review
+                return issue_review(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8', newline='\n')

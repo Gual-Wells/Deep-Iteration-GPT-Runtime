@@ -1,3 +1,9 @@
+# 3.0 当前兼容入口
+
+活动 Codex/Chat 通道采用 L4/L1.4 连续 Main，短核心加同 pin 按需模块、定性投入档位、可选协作与争点复审、schema 4 返回。详见 [本代实现](CODEX_L4_GENERATION.md)。以下表和历史分节描述截至 2.4.2 的继任关系，只用于冻结任务；旧 L3、首发、七角色与原返回格式不成为新任务默认。旧任务用其完整原 pin 与保留工具。
+
+## 截至 2.4.2 的历史兼容说明
+
 # DIGR Codex Stable 兼容范围
 
 Codex 路由仍读取 `codex/codex-host-adaptation`，现行语义由发布 SHA 下的 codex/manifest.json、VERSION 与同 pin 执行束定义。历史会话继续使用创建时的 `version@SHA`，版本号相同也不跨 SHA 读写。这里只说明继任关系。

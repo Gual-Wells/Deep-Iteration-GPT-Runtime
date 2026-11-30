@@ -43,7 +43,7 @@ class CodexXInvocationTests(unittest.TestCase):
         for parameters in parameters:
             with self.subTest(parameters=parameters):
                 prelude = ' \t' + parameters + '  （X＝Gmail）\t '
-                result = classify_invocation('DIGR' + prelude + ':task')
+                result = classify_invocation('DIGR' + prelude + ':task', p_run='2.4.2@' + 'a' * 40)
                 self.assertEqual(result['classification'], 'EXECUTING')
                 self.assertEqual(result['parameter_text'], prelude)
                 self.assertEqual(result['execution_parameter_text'], ' \t' + parameters + '  ')
@@ -116,7 +116,7 @@ class CodexXInvocationTests(unittest.TestCase):
                            '（N（12），S（n（3），t（30min），r（2），b（0）））'):
             with self.subTest(parameters=parameters):
                 body = '  Discuss X=QQ, (X), and DIGRP(X=Gmail): as text\n'
-                result = classify_invocation('DIGR' + parameters + ':' + body)
+                result = classify_invocation('DIGR' + parameters + ':' + body, p_run='2.4.2@' + 'a' * 40)
                 self.assertEqual(result['classification'], 'EXECUTING')
                 self.assertEqual(result['parameter_text'], parameters)
                 self.assertEqual(result['execution_parameter_text'], parameters)

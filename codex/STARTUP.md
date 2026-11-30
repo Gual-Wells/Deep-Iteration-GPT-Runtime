@@ -1,26 +1,19 @@
-# DIGR Codex — 启动与恢复
+# DIGR 3.0 — 启动与恢复
 
-本 profile 面向已选 Codex 通道。实际获取当前 `codex/codex-host-adaptation` 的完整 Git SHA，从同一 SHA 取得并核对 `codex/manifest.json`、`codex/VERSION`、startup_slice 及散列。根目录 DIGR 另有入口。薄路由仅宽捕获精确 DIGR 或深度迭代，仓库决定语义；不得从引文、历史、工具输出或界面状态重造调用。
+本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。
 
-## 选择当前路径
+先恢复未结束任务的实际 lifecycle、原 P_run、当前输入和成果。新前缀仍实际获取，原任务沿冻结工具及协议接续，新版本不追溯更换语义。当前用户纠正优先作用于其范围。
 
-- 先取回未结束任务的真实 lifecycle、原 `P_run` 和待处理输入。新前缀仍须真实获取，取得的当前版本决定该条输入表面，原任务按冻结版本应用用户意图。当前输入可能改变 U0、权限或交付，也可能只是进度问答；宿主轮次或上下文压缩不会结束任务。恢复旧任务优先定位完全相同的 `version@SHA` 工具。
-- 无未结束任务时，`NATIVE` 原样交回普通流程；精确 `DIGR/help` 为 `HELP`，只取 manifest.help；损坏参数或空任务为 `INVALID`，说明实际结构问题。三者不建立深执行、访时或费用权利。
-- 完整结构 `DIGR(参数)：任务` 为 `EXECUTING`，包括询问或只读委托。任务分隔符为一枚 ASCII 或全角冒号，连续双冒号及更多冒号为 `INVALID`。正式参数组接受 N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U，以及分别授权第二层的 `Claude`、`Gemini`、`Grok`。X/C/U 取 0 或 1，F 为非负整数。模型参数可单独指定美元上限，例如 `Claude=2.41`。旧 `DIGR(参数)(X)：任务` 与 `(X=Gmail)` 兼容。保留任务原文与参数内标点。DIGRC 是兼容输入，旧 DIGRP 输入沿冻结 pin 恢复。
-- 精确 `DO:` 或 `DO：` 只接未结束任务。本机入口取回用户原话和最新处理状态。没有接续对象时说明缺少目标。
+无未结束任务时，普通协议讨论为 NATIVE，精确 DIGR/help 为 HELP，损坏参数或空任务为 INVALID。三者不建立深执行、费用或时长权利。完整 DIGR(参数)：任务为 EXECUTING，任务分隔符为单枚半角或全角冒号，参数组可省略。支持 N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U、Claude/Gemini/Grok，X/C/U 二值，F 非负整数。新 pin 的 L 接受 4 或 1.4。精确 DO: 或 DO：只接未结束任务。
 
-对采用本版 F 持续转化规则的任务，恢复时取回本线当前候选仍有用的来源原件、借法、条件与实际产物，使后续生产者能够继续使用或重研；不只恢复项目数和“已借鉴”摘要，也不以别线较新的用法覆盖本线。按任务原 pin 判断责任，旧任务不被新版本追溯改写。
+EXECUTING 同 SHA 取得 entrypoint 与全部 core，核对 execution_bundle 及全部成员字节。按 PROTOCOL 理解委托、连续研究与生产。L4 默认，单 Chat 选 L1.4；实际独立来源另声明。五档为研究取向，显式数量和硬时长保持。X/F/C/U 默认 0，模型估计不自动增加硬下限。
 
-## 执行与呈现
+完整核心获取后，沿既有 profile quotes 或 acquire --stream-quotes 查询外部模型公共报价，并在 commentary 如实显示模型、单价、来源和时间。查询只读，不授权发送；缺价报告实际状态并继续。普通恢复不自动重复查询。
 
-`EXECUTING` 以同 SHA 读取 entrypoint 与全部 core，按 manifest 核对声明的 execution_bundle、成员和散列。[原语宪法](CONSTITUTION.md) 适用于本 pin 的所有执行。失败按薄路由报告，旧缓存不用于本条必需的获取。WORKBENCH、Chat 导出及增量按实际用途读取。获知本机 `toolchain.json` 只提供工具定位。
+已有明确委托直接执行，无重要未决选择时不重复要求确认。知识和候选的恢复沿 CONTINUITY，协作及 Main 宿主沿 COLLABORATION/MAIN。及时报告实质发现与实际外部公开增量。C1 走争点复审，正常返回用 schema 4，按真实完成与交付收口。
 
-本次 `EXECUTING` 的同 SHA 核心验证成功后，即查询 OpenRouter 的 Sonnet 5.5、Grok 4.7 标准报价和 Gemini 4 Neon Flex 端点报价。逐条在 commentary 流式显示模型、每百万 token 输入与输出美元价、来源和查询时间。使用 `acquire --stage execution --stream-quotes` 时转播该入口刷出的各条事件；已用 GitHub 连接器验证 pin 时可用 `profile quotes` 或直接只读同一公共端点。查询成功和失败均独立于发送权限、费用预留、钱包、U0 与任务接续。缺价时显示对应模型暂缺当前报价，继续任务。单独查看普通状态或恢复已对接的同一调用不自动再查。
+## 同 pin 按需模块
 
-恢复先处理最新用户来源、实际活动、当前角色和待转播点。真实纠正进入 [FOUNDATION](FOUNDATION.md)，暂停或停止立即作用于相应活动。生命周期既不能由旧标志恢复，也不能由普通回复结束。只有实际返回并收口或明确终止才结束。
+执行核心只承载通用任务责任。实际开展 D/V/M 协作前读 collaboration；使用外部作者读 consult，议会读 council；C1 读 court；论文池读 paper-pool；选技能读 student-study 及实际技能；CC 具体调查读 community-cry；Main 换宿主读 main；Chat 载入读 chat；X1 文件操作读 delivery。manifest.feature_modules 列出准确文件，各按原 pin 的散列核对，不取 mutable ref 的混合正文。
 
-新任务形成 U0 和正式配置时，按 [PROTOCOL](PROTOCOL.md#主动寻找值得投入的机会) 主动发现能改善交付的请教和原生加深机会。仅使用第一层时，按 [独立首发](PROTOCOL.md#仅启用第一层时的独立首发) 把机会放在实际取舍定案前，原件核对和可逆工作照常推进。恢复时读回真实首发、公开转播、原生再议和已生效的参数，再沿当前决定继续。C1还须恢复[COURT](COURT.md) 的当前案卷、未决指控、返工配置与执行事实；旧判决不覆盖已改变的需求或产品，真实终止保留未完成范围。
-
-取得完整核心即开始按 [LIVE](LIVE.md) 从真实边界发布到 commentary。初次先显示实际 U0；正式决定成立后才发正式 INIT 和实质工作阶段。独立返回、主线处理以及公开流读回都从实际当前状态接续。不存在可信时钟、隔离代理或宿主侧发布能力时，继续可做的工作并按实际能力报告。
-
-新任务 U 默认0，显式 U1 启用 U0 议会，同任务省略继承。新任务C按显式选择优先；省略时Max默认1、其余档0。同任务省略C继承当前值，单改档位不重设。每层真实U0之后执行FOUNDATION短协议自提醒；各实际参数行为的流输出后同样按 LIVE 恢复相关协议义务。未发生U0不为提醒新增递归层。2.0 起在真实委托内按 [PAPER_POOL](PAPER_POOL.md) 识别并绑定学术任务。
+可用 `acquire --stage module --module NAME --continue-from VERIFIED_EXECUTION --out NEW_DIRECTORY` 继续已验证的执行获取。只读取同 SHA 及声明模块，不重新解析 HEAD。GitHub 连接器也可按同 SHA 取模块并核对散列。已经完整读取且版本未变的规则按实际记忆与需要回取，不每次工具动作机械重读。新原始前缀的在线获取义务保持。

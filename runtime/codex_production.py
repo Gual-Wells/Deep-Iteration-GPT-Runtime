@@ -1,5 +1,6 @@
 """Bind independent candidates and their actual use to one task assignment."""
 from __future__ import annotations
+from .codex_modes import continuous_generation
 
 from pathlib import Path
 import re
@@ -108,7 +109,8 @@ def _state(root: Path, session: Mapping[str, Any], production_id: str) -> tuple[
         raise ValueError('Production input or scope fingerprint changed')
     status = state['status']
     if ((status == 'DISPATCHED' and state['native'] is not None)
-            or (status in {'NATIVE_RETURNED', 'APPLIED'} and state['native'] is None)
+            or (status == 'NATIVE_RETURNED' and state['native'] is None)
+            or (status == 'APPLIED' and state['native'] is None and not continuous_generation(session['P_run']))
             or (status in _RELEASED) != (state['release'] is not None)
             or (status == 'APPLIED' and state['applied'] is None)
             or (state['applied'] is not None and status not in {'APPLIED', 'SUPERSEDED'})):
@@ -136,7 +138,7 @@ def start(root: Path, production_id: str, *, scope_path: Path, actor: str, dispa
     """Record the actual native dispatch and freeze its shared UTF-8 assignment."""
     root, session, _ = _task(root, active=True)
     actor = consult._text('native actor', actor)
-    if actor.strip().casefold() == 'main':
+    if actor.strip().casefold() == 'main' and not continuous_generation(session['P_run']):
         raise ValueError('Use the actual independent native actor, separate from Main')
     dispatch_ref = consult._text('actual native dispatch reference', dispatch_ref)
     directory = _directory(root, production_id)
@@ -160,6 +162,8 @@ def start(root: Path, production_id: str, *, scope_path: Path, actor: str, dispa
                  'native_actor': actor, 'dispatch_ref': dispatch_ref, 'created_at': consult._now(),
                  'authoring_scope': authoring_scope, 'status': 'DISPATCHED', 'native': None,
                  'applied': None, 'release': None}
+        if continuous_generation(session['P_run']):
+            state['native_formation'] = 'MAIN_CONTINUOUS' if actor.casefold() == 'main' else 'HOST_DECLARED'
         consult._write(directory / 'production.json', state)
     return inspect(root, production_id)
 
@@ -204,13 +208,13 @@ def _verify_request(binding: Mapping[str, Any], paths: list[Path], request: Mapp
         parts = [item['text'] for item in content if isinstance(item, Mapping)
                  and item.get('type') == 'text' and isinstance(item.get('text'), str)]
     for path, digest, label in [(paths[0], binding['scope_sha256'], SCOPE_LABEL)] + (
-            [(paths[1], binding['native_sha256'], NATIVE_LABEL)] if binding['stage'] == 'arbitration' else []):
+            [(paths[1], binding['native_sha256'], NATIVE_LABEL)] if 'native_sha256' in binding else []):
         info, raw = consult._source(path, label)
         block = consult._source_text(info, raw.decode('utf-8-sig'), label=label)
         if info['sha256'] != digest or not any(block in part for part in parts):
             raise ValueError('Production request omits or changes the actual ' + label.lower())
     if binding['stage'] == 'arbitration':
-        raw = codex_io.read_bytes(paths[2])
+        raw = codex_io.read_bytes(paths[-1])
         expected = {'role': 'assistant', 'content': raw.decode('utf-8')}
         if len(messages) < 2 or messages[-2] != expected or consult._hash(raw) != binding['candidate_public_sha256']:
             raise ValueError('Arbitration must replay the actual complete Claude candidate')
@@ -253,17 +257,18 @@ def _binding(root: Path, directory: Path, state: Mapping[str, Any], stage: str,
         return binding, [scope_path]
     if stage != 'arbitration' or candidate_exchange is None:
         raise ValueError('Production requires candidate stage or arbitration with its candidate exchange')
-    if state['native'] is None:
+    if state['native'] is None and not continuous_generation(state['P_run']):
         raise ValueError('Arbitration requires the actual assigned native candidate first')
-    native = state['native']['output']
-    native_path = _snapshot_path(directory, native, 'native.md')
+    native = state['native']['output'] if state['native'] is not None else None
+    native_path = _snapshot_path(directory, native, 'native.md') if native is not None else None
     candidate_dir, candidate_attempt, candidate_request = consult._load(root, candidate_exchange)
     candidate = _receipt(candidate_dir, candidate_attempt, candidate_request, binding, [scope_path])
     binding.update(stage=stage, candidate_exchange=candidate['exchange_id'],
                    candidate_request_sha256=candidate['request_sha256'],
-                   candidate_public_sha256=candidate['public_sha256'], model=candidate_request['model'],
-                   native_sha256=native['sha256'], native_return_ref=state['native']['return_ref'])
-    return binding, [scope_path, native_path, Path(candidate['public_path'])]
+                   candidate_public_sha256=candidate['public_sha256'], model=candidate_request['model'])
+    if native is not None:
+        binding.update(native_sha256=native['sha256'], native_return_ref=state['native']['return_ref'])
+    return binding, [scope_path, *([native_path] if native_path is not None else []), Path(candidate['public_path'])]
 
 
 def bind_exchange(root: Path, production_id: str, *, stage: str,
@@ -328,9 +333,10 @@ def _peer_decision(root: Path, directory: Path, state: Mapping[str, Any], *,
                    decision_ref: str, candidate_exchanges: Sequence[str], reviews: Sequence[str],
                    budget_stops: Sequence[str] = ()) -> dict:
     decision_ref = consult._text('actual Main decision reference', decision_ref)
-    if state['native'] is None:
+    if state['native'] is None and not continuous_generation(state['P_run']):
         raise ValueError('Comparison requires the actual assigned native candidate')
-    _snapshot_path(directory, state['native']['output'], 'native.md')
+    if state['native'] is not None:
+        _snapshot_path(directory, state['native']['output'], 'native.md')
     binding, paths = _binding(root, directory, state, 'candidate', None)
     candidates = []
     models = set()

@@ -32,7 +32,7 @@ from runtime.codex_lifecycle import (
 
 TOOL_GROUPS = ('profile', 'workbench', 'experience', 'timeline', 'return', 'visits',
                'paper-pool', 'cc', 'delivery', 'consult', 'council', 'production', 'usage',
-               'allot', 'live', 'court')
+               'allot', 'live', 'court', 'review', 'continuity', 'main')
 
 
 def read_object(path: Path) -> dict:
@@ -58,7 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in TOOL_GROUPS:
         sub.add_parser(name, help=f'{name} commands; append --help for details')
     acquire = sub.add_parser('acquire', help='actually acquire a live, immutable Codex profile')
-    acquire.add_argument('--stage', choices=('startup', 'help', 'execution'), default='startup')
+    acquire.add_argument('--stage', choices=('startup', 'help', 'execution', 'module'), default='startup')
+    acquire.add_argument('--module', help='same-pin on-demand instruction group; requires module stage and continue-from')
     acquire.add_argument('--out', type=Path, help='new directory for acquired bytes and observations')
     acquire.add_argument('--continue-from', type=Path,
                          help='continue this already-acquired pin; never substitutes for live routing a new message')
@@ -153,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument('--root', required=True, type=Path)
         command.add_argument('--id', required=True, help='M01, M02, ...')
         if action in ('create', 'parameters'):
-            command.add_argument('--parameters', required=True, type=Path)
+            command.add_argument('--parameters', required=action == 'parameters', type=Path)
             command.add_argument('--reasons', type=Path, help='optional parameter reason map')
         if action in ('create', 'update'):
             command.add_argument('--owner')
@@ -197,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == 'acquire':
             previous = load_acquisition(args.continue_from) if args.continue_from else None
-            acquired = CodexRepositoryTransport().acquire(args.stage, startup=previous)
+            acquired = CodexRepositoryTransport().acquire(args.stage, startup=previous, module=args.module)
             result = acquired.summary()
             if args.out is not None:
                 result['receipt'] = acquired.export(args.out).as_posix()
@@ -277,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
                     user_text=read_message(args.reply_file), source=args.source)
         elif args.command == 'line':
             if args.action == 'create':
-                result = create_line(args.root, args.id, parameters=read_object(args.parameters),
+                result = create_line(args.root, args.id, parameters=read_object(args.parameters) if args.parameters else None,
                     owner=args.owner, work=args.work,
                     parameter_reasons=read_object(args.reasons) if args.reasons else None,
                     corrections_topics=args.corrections_topic, experiences=args.experience)

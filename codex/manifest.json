@@ -1,7 +1,7 @@
 {
-  "name": "DIGR Codex Native Profile",
-  "version": "2.4.2",
-  "protocol": "digr-codex-native-v32",
+  "name": "DIGR Continuous Research — Codex and Chat",
+  "version": "3.0.0",
+  "protocol": "digr-codex-native-v33",
   "status": "stable",
   "language": "zh-CN",
   "version_path": "codex/VERSION",
@@ -11,24 +11,13 @@
   "entrypoint": "codex/PROTOCOL.md",
   "core": [
     "codex/CONSTITUTION.md",
+    "codex/CONTINUITY.md",
     "codex/FOUNDATION.md",
-    "codex/PAPER_POOL.md",
-    "codex/COMMUNITY_CRY.md",
-    "codex/COMMUNITY_CRY.json",
-    "codex/STUDENT_STUDY.md",
     "codex/METHOD.md",
     "codex/CHARACTER.md",
     "codex/PARAMETERS.md",
-    "codex/COLLABORATION.md",
     "codex/PERMISSIONS.md",
-    "codex/CONSULT.md",
-    "codex/SPLIT.md",
-    "codex/COUNCIL.md",
-    "codex/COURT.md",
-    "codex/USAGE.md",
-    "codex/CHAT.md",
     "codex/LIVE.md",
-    "codex/DELIVERY.md",
     "codex/RETURN.md"
   ],
   "help": "codex/HELP.md",
@@ -41,14 +30,14 @@
   },
   "host_contract": {
     "constitution": "codex/CONSTITUTION.md",
-    "formal_production": "SAME_SCOPE_PEER_CANDIDATES_AND_MAIN_COMPARISON",
+    "formal_production": "CONTINUOUS_MAIN_WITH_TASK_SELECTED_AUTHORS",
     "ordinary_mode": "LIGHT",
     "explicit_mode": "MODEL_NATIVE",
     "local_helper_provides_live_routing": false,
     "local_helper_provides_final_gate": false,
     "local_helper_provides_canonical_attestation": false,
     "prior_resource_authorization_persists": true,
-    "native_delegation_authorized_for_deep": true,
+    "native_delegation_authorized_for_deep": false,
     "new_paid_api_budget_implied": false,
     "live_acquisition_tool": "tools/codex.py acquire",
     "task_scope_authorization_advice": "runtime/codex_permissions.py",
@@ -61,7 +50,7 @@
     "foundation_budget_separate": true,
     "foundation_helper_gate": "SOURCE_BOUND_DECISION_AND_MANAGED_LIFECYCLE",
     "managed_lifecycle_since": "0.8.0",
-    "return_contract": "RESPONSE_BODY_SIX_SECTIONS_WITH_ORDERED_EXECUTION_ERRORS",
+    "return_contract": "RESULT_FIRST_TASK_SIZED_BODY",
     "return_snapshot_is_semantic_approval": false,
     "visit_scope": "ALL_PARTICIPANTS_WITH_SCOPED_APPROXIMATE_REPAIR",
     "completed_task_non_sticky": true,
@@ -86,7 +75,7 @@
     "native_default_preserved": true,
     "consult_is_native_l3": false,
     "consult_guidance": "EQUAL_WEIGHT_WITH_NATIVE_UNDER_THE_SAME_TASK_CRITERIA",
-    "paper_content_driver": "SAME_SCOPE_PEER_AUTHORING_AND_MAIN_COMPARISON",
+    "paper_content_driver": "TASK_SELECTED_AUTHOR_AND_MAIN_APPLIED_RESULT",
     "consult_split": "NATIVE_CODEX_RESEARCH_AND_PER_SUBMISSION_LOCAL_BINDING",
     "split_contract": "digr-native-split-1",
     "split_external_model_calls": 0,
@@ -107,7 +96,7 @@
     "collaborator_role": "EXPLICIT_MEMBER_OR_FORMAL_GUIDANCE",
     "consult_concurrency": "PER_EXCHANGE_NETWORK_LOCK_AND_SHARED_WALLET_TRANSACTIONS",
     "usage_return": "AUTOMATIC_TASK_SCOPED_USD_AND_NATIVE_QUOTA_OBSERVATIONS",
-    "chat_port": "VERSIONED_LIGHT_AND_ON_DEMAND_DEEP",
+    "chat_port": "COMPLETE_SINGLE_CHAT_L1_4",
     "council_default_members": 3,
     "council_default_deadline_seconds": 300,
     "council_native_work": {
@@ -157,7 +146,7 @@
     "first_opinion": {
       "since": "1.2.0",
       "selection": "COUNCIL_ONLY",
-      "trigger": "BEFORE_AN_OPEN_MATERIAL_DECISION",
+      "trigger": "OPTIONAL_TASK_VALUE_BEFORE_OPEN_DECISION",
       "purpose": "first_opinion",
       "task_scoped_single_use": false,
       "ceiling_usd": 0.25,
@@ -181,13 +170,9 @@
     "native_model_selection": "ACTIVE_CODEX_SETTINGS",
     "analysis_method": "REASONED_ARGUMENT_WITHOUT_DEFAULT_EXPERIMENT_GATE",
     "court_roles": [
-      "judge",
-      "clerk",
-      "prosecutor",
-      "defendant",
-      "prosecution_lawyer",
-      "defence_lawyer",
-      "black_police"
+      "questioner",
+      "producer",
+      "judge"
     ],
     "formal_task_parameters": [
       "X",
@@ -199,16 +184,16 @@
       "Grok"
     ],
     "x_parameter": "BINARY_EXPLICIT_FILE_DELIVERY",
-    "court_since": "1.5.0",
+    "court_since": "3.0.0",
     "court_roles_since": "1.5.1",
     "court_prosecution_since": "1.5.2",
-    "court_prosecution": "CONTINUOUS_PROCESS_RESEARCH_AND_INCREMENTAL_FILING",
+    "court_prosecution": "INITIAL_AND_ONE_ROUTINE_CONSOLIDATED_SUPPLEMENT",
     "court_mode_since": "1.6.0",
     "court_parameter": "BINARY_SOURCE_BOUND_TASK_CHOICE_EXPLICIT_OVERRIDES_NEW_TASK_PRESET",
-    "court_completion": "C1_SOURCE_BOUND_COURT_AND_REAL_REEXECUTION_UNTIL_CURRENT_ACQUITTAL",
-    "court_response_coverage": "LATEST_PER_ROLE_AND_CHARGE_WITHIN_SAME_MATERIAL",
+    "court_completion": "CURRENT_ISSUE_JUDGMENTS_AND_ACTUAL_REPAIR",
+    "court_response_coverage": "AFFECTED_ISSUES",
     "court_context": "PUBLIC_CONTENT_IDENTITY_NOT_SUBMISSION_METADATA",
-    "post_u0_reminder": "AFTER_EVERY_ACTUAL_U0_AT_ANY_LAYER_WITHOUT_RECURSIVE_INITIALIZATION",
+    "post_u0_reminder": "RESTORE_AFFECTED_DUTIES_WITHOUT_FIXED_PUBLIC_TEMPLATE",
     "court_cli": "COMPACT_DEFAULT_NEW_PIN_FULL_ON_DEMAND",
     "parallel_foundation_intent": {
       "since": "1.7.0",
@@ -267,7 +252,7 @@
     },
     "execution_errors": {
       "since": "1.9.0",
-      "return_schema": 3,
+      "return_schema": 4,
       "order": "FIRST_OCCURRENCE",
       "fields": [
         "id",
@@ -285,7 +270,7 @@
       "protocol": "codex/PAPER_POOL.md",
       "source": "PRIVATE_APPEND_ONLY_INDEXED_PAPER_CORPUS",
       "baseline": "INDEPENDENT_ORIGINAL_ENVIRONMENT_ROUTES_AND_TARGETS",
-      "completion": "SOURCE_BOUND_WORK_PRODUCT_AND_PRIMARY_DISPOSITION_WITH_ORIGINAL_RESULTS",
+      "completion": "ACTUAL_SOURCE_RESEARCH_AND_MAIN_DISPOSITION_WITH_REQUIRED_ORIGINAL_RESULTS",
       "snapshot_policy": "FIRST_SUCCESSFUL_QUERY_BINDS_ASSIGNMENT; APPENDS_RETAIN_EARLIER_SNAPSHOTS"
     },
     "community_cry": {
@@ -293,10 +278,10 @@
       "protocol": "codex/COMMUNITY_CRY.md",
       "pool": "codex/COMMUNITY_CRY.json",
       "tool": "tools/codex.py cc",
-      "court": "DIRECT_SOURCE_BOUND_INTERVENTION_AND_RESUMPTION",
+      "court": "SOURCE_BOUND_ISSUE_CORRECTION",
       "return": "COURT_ACTIONS_IN_FIRST_OCCURRENCE_ORDER"
     },
-    "post_unit_reminder": "AFTER_EACH_ACTUAL_PARAMETER_FLOW_OUTPUT",
+    "post_unit_reminder": "MATERIAL_PROGRESS_ONLY",
     "student_study": {
       "protocol": "codex/STUDENT_STUDY.md",
       "catalog": "codex/student-study/catalog.json"
@@ -308,39 +293,55 @@
       "host": "ABUNDANT_ACTUAL_CODEX_SUPPORT_WITH_EXISTING_RESOURCE_LIMITS",
       "public_requests": "SOURCE_BOUND_CODEX_NATIVE_WORK",
       "formal_return": "SAME_MODEL_CONTINUATION_WITH_ACTUAL_RESULT_SNAPSHOTS"
-    }
+    },
+    "execution_modes": {
+      "default": 4,
+      "supported": [
+        4,
+        "1.4"
+      ],
+      "protocol": "codex/CONTINUITY.md",
+      "independence": "ACTUAL_PROVENANCE_SEPARATE_FROM_MODE",
+      "main": "codex/MAIN.md"
+    },
+    "main_bridge": "tools/codex.py main claim/packet/apply",
+    "continuity": "tools/codex.py continuity checkpoint/packet",
+    "collaboration_selection": "TASK_VALUE_WITH_ACTUAL_HOST_AND_USER_AUTHORIZATION",
+    "instruction_loading": "SHORT_COMPLETE_CORE_AND_SAME_PIN_ON_DEMAND_MODULES"
   },
   "file_sha256": {
-    "codex/VERSION": "7df73b8e407cc08ce7babfd544ab4ad92a7f62cf73a21468d2bfae85c0508c7c",
+    "codex/VERSION": "2985be8b28d3ade858e8d8fb4bc22f565b1bf6020dff982dce141f7721b9999c",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "ec4cf85c98de4c7cce919692b32615a172ebbfffef9174b6271d9a0370369eed",
-    "codex/PROTOCOL.md": "ccf1a81fa97772d040f70713169837ed99a1382112b2d07fd2eb14b5285221df",
-    "codex/CONSTITUTION.md": "2ca796187af0e08cb1c267f6abee54e5a91d55e9639644b09df6e93ccc134ab0",
-    "codex/FOUNDATION.md": "0e7f33ff0cdb9734a5705fc8c2f38f34dacac737ecccd499b2148c5002c21228",
-    "codex/PAPER_POOL.md": "813c72d1d6d7d3396a89d0f715bda593d2b5fcdd4c9b95bcfee984d94044344d",
-    "codex/COMMUNITY_CRY.md": "2719abab997fd67143188fcf987d41ff623ddd5ae490ff203ea2cabf8b364090",
+    "codex/STARTUP.md": "23997140bd1f63e20f0ed5fa28ab7f4029a985b8e5406017d36cb86ab6577f26",
+    "codex/PROTOCOL.md": "1b994f69a199caaf4818b4c1bf081ffa58203529c8c9cc3ff137f69ec742890a",
+    "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
+    "codex/CONTINUITY.md": "10d500a366bd8f17b2464eec1691559b6202ca8c516d0ebc7161a82f554d040e",
+    "codex/MAIN.md": "8e1977627a7fcf54724654fe0e1779e95a291f3687e8efd3dff1755930ca171b",
+    "codex/FOUNDATION.md": "d8063371a5afdb46616c6022a6de135811a8a0f754de1acfe3ad6d5b79105c28",
+    "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
+    "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "cb8ae9acf5830ea5055ccc36305f5ed14e65617d6b88a1a8165575725e4e9ec7",
-    "codex/PARAMETERS.md": "865d79a6efa5774ffb51173bb2b910aeb1818d20203fc47bac0b3cf2392befe9",
-    "codex/WORKBENCH.md": "95beb73fb95bc3ecf0c3d0c5afd2becc1e300adab906be73a1f629bc82bc911e",
+    "codex/HELP.md": "b873c3847dff873142d7b95df91a65350c009249416ab215613c7a071aff862c",
+    "codex/PARAMETERS.md": "75bd577e0822ec8ef26e270263e084c5a1a57fdf245f2e252ff77af28571b810",
+    "codex/WORKBENCH.md": "99e4cc05cf038d65d401351cf7cf9d1a140c142e00f328704dd3468f1435fa88",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
-    "codex/COLLABORATION.md": "cfc4b57c4a85fb7494b5b470995b53e5fedcb2d0ec0a4da3880e3b668847c333",
-    "codex/CONSULT.md": "95ea593ff7c295304ab184275debbac19563c07543a94ffd81daa07ae8c42d66",
+    "codex/COLLABORATION.md": "8bcac418333d4489ec8205aafc2246113c57328050e67bf46aadff435f15d96b",
+    "codex/CONSULT.md": "bb33347081b70a2af8bf59b1d8db1eafc5fed2807db948cb5fd9235e19f80aea",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
-    "codex/PERMISSIONS.md": "47d91ff0ca2e064556f008adf470af9a903e49cc577f354294b615f296a22f38",
-    "codex/DELIVERY.md": "0512a3121aa60468e70d335274617ecda5057c7d354a3c1bc56565f828994c2f",
-    "codex/RETURN.md": "109be36b738645ce3ecac4582f8b267f55adeaf14f0d010e8f3d4920f78b7f27",
-    "codex/EXECUTION_PROTOCOL.json": "9318d623d89ccd29d5f0104af2f55b2a8093f8fa5a80e92aeea3275ced3a0511",
-    "codex/COUNCIL.md": "4201f25c410f19b2db1a7ce20c20f029d2c0c45e4d0cb97204d17adaba01dc10",
-    "codex/COURT.md": "9c8ba806c8ca5a22f933fdf2059cc5d921f3e712adc45c38f5c649394660f058",
-    "codex/USAGE.md": "e60e3460e81f9d0929aa147057924fb3f84d93ce2495ec5c68bb7c9268143f1a",
-    "codex/CHAT.md": "78ac198a70adf5cfb15107d51137b882b1cbb99b2cec13695679bccd074cb41b",
-    "codex/CHAT_LIGHT.md": "ce77bb503231c820ff3a8a5f119b90f082df04b507c5882c9681d2de47958956",
-    "codex/CHAT_DEEP.md": "1a398e8b16c6a4d0bf7ed9a5da9f60af5ef328c5e590da333ba5b60de9eb7f0b",
-    "codex/LIVE.md": "423c6fcb704cc9f190b0709f7a1b6aaf0934f481e1d787972dcb28b6a60542bc",
+    "codex/PERMISSIONS.md": "d4e47d0bfd83a724d7a692c096b8b174317e785f12091b507c082740c54f45b1",
+    "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
+    "codex/RETURN.md": "942fccb49a525454e3af01eaf92d8595d14ef9fe028415a6a6a14e9356a592d6",
+    "codex/EXECUTION_PROTOCOL.json": "af3fbb446a30a93d50fdca386e266b8e22d56f9d27c0a39ec93ff842dfb4845f",
+    "codex/COUNCIL.md": "c518b69a7da8cfb687307be1641791a11f1a05fbb9a37f41c2862992aea77f63",
+    "codex/COURT.md": "74fe55f19e9e247661f179804d9801e7a3b938a4eb8181aa4795c72b2da807f2",
+    "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
+    "codex/CHAT.md": "5244fa5a1317b8314cc53c396bb6293d7bdbd3467f39ec0c4dc1997d86035f93",
+    "codex/CHAT_LIGHT.md": "22072b07e58ab360920f997af9861408f59929832a0e07c0fe8f6122d249ae5e",
+    "codex/CHAT_DEEP.md": "2d11003ffa6a20bcea601093eef0f8f753652713c35dde47d98947013f9a8727",
+    "codex/LIVE.md": "1830441056904bd79a80eb26b75d4662989878b5c04811129b44410cfd217082",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -348,14 +349,14 @@
   "workbench_guide": "codex/WORKBENCH.md",
   "depth_preferences": {
     "implicit_deep": {
-      "N": 12,
-      "R": 4,
-      "D": 3,
-      "V": 3,
-      "L": 3,
+      "N": 0,
+      "R": 0,
+      "D": 0,
+      "V": 0,
+      "L": 4,
       "M": 1,
       "X": 0,
-      "F": 3,
+      "F": 0,
       "C": 0,
       "U": 0
     },
@@ -364,21 +365,21 @@
     "source_default": "REQUIRED",
     "time_default": "SOFT",
     "explicit_values_take_precedence": true,
-    "agent_authorization_implied": true,
-    "preset_semantics": "PREFERENCE_BASELINES",
-    "calibration": "TASK_INFERENCE_BEFORE_INIT",
+    "agent_authorization_implied": false,
+    "preset_semantics": "QUALITATIVE_RESEARCH_INTENSITIES",
+    "calibration": "TASK_DERIVED_ESTIMATES_PRESERVE_EXPLICIT_REQUIREMENTS",
     "units_keep_responsibility_scope": true,
-    "autonomous_downshift_after_init": false,
-    "isolation_mode": "L3_ONLY",
+    "autonomous_downshift_after_init": "ESTIMATES_ONLY_WITH_REASON",
+    "isolation_mode": "CONTINUOUS_MAIN_L4_OR_SINGLE_CHAT_L1_4",
     "low_isolation_fallback": false,
-    "progress_stream": "USER_COMMENTARY_PER_UNIT",
+    "progress_stream": "MATERIAL_USER_COMMENTARY",
     "presets": {
       "Light": {
-        "N": 2,
-        "R": 1,
+        "N": 0,
+        "R": 0,
         "D": 0,
         "V": 0,
-        "L": 3,
+        "L": 4,
         "M": 1,
         "X": 0,
         "F": 0,
@@ -386,51 +387,51 @@
         "U": 0
       },
       "Less": {
-        "N": 6,
-        "R": 2,
-        "D": 1,
-        "V": 1,
-        "L": 3,
+        "N": 0,
+        "R": 0,
+        "D": 0,
+        "V": 0,
+        "L": 4,
         "M": 1,
         "X": 0,
-        "F": 2,
+        "F": 0,
         "C": 0,
         "U": 0
       },
       "Default": {
-        "N": 12,
-        "R": 4,
-        "D": 3,
-        "V": 3,
-        "L": 3,
+        "N": 0,
+        "R": 0,
+        "D": 0,
+        "V": 0,
+        "L": 4,
         "M": 1,
         "X": 0,
-        "F": 3,
+        "F": 0,
         "C": 0,
         "U": 0
       },
       "More": {
-        "N": 18,
-        "R": 6,
-        "D": 4,
-        "V": 4,
-        "L": 3,
+        "N": 0,
+        "R": 0,
+        "D": 0,
+        "V": 0,
+        "L": 4,
         "M": 1,
         "X": 0,
-        "F": 4,
+        "F": 0,
         "C": 0,
         "U": 0
       },
       "Max": {
-        "N": 24,
-        "R": 8,
-        "D": 6,
-        "V": 6,
-        "L": 3,
+        "N": 0,
+        "R": 0,
+        "D": 0,
+        "V": 0,
+        "L": 4,
         "M": 1,
         "X": 0,
-        "F": 6,
-        "C": 1,
+        "F": 0,
+        "C": 0,
         "U": 0
       }
     },
@@ -440,7 +441,7 @@
     "default_preset": "Default",
     "task_defaults": {
       "X": 0,
-      "F": 3,
+      "F": 0,
       "C": 0,
       "U": 0
     },
@@ -450,7 +451,8 @@
       "C",
       "U"
     ],
-    "task_defaults_scope": "Main infers F; X is explicit file delivery; C is binary court mode, Max defaults to 1 and other tiers to 0, explicit C wins; U independently enables the U0 council only when 1"
+    "task_defaults_scope": "F defaults to 0; C defaults to 0 in every tier; X/U require actual source-bound selection",
+    "count_defaults": "ZERO_MINIMA_NOT_ZERO_WORK"
   },
   "execution_bundle": {
     "path": "codex/EXECUTION_PROTOCOL.json",
@@ -458,32 +460,74 @@
     "members": [
       "codex/PROTOCOL.md",
       "codex/CONSTITUTION.md",
+      "codex/CONTINUITY.md",
       "codex/FOUNDATION.md",
-      "codex/PAPER_POOL.md",
-      "codex/COMMUNITY_CRY.md",
-      "codex/COMMUNITY_CRY.json",
-      "codex/STUDENT_STUDY.md",
       "codex/METHOD.md",
       "codex/CHARACTER.md",
       "codex/PARAMETERS.md",
-      "codex/COLLABORATION.md",
       "codex/PERMISSIONS.md",
-      "codex/CONSULT.md",
-      "codex/SPLIT.md",
-      "codex/COUNCIL.md",
-      "codex/COURT.md",
-      "codex/USAGE.md",
-      "codex/CHAT.md",
       "codex/LIVE.md",
-      "codex/DELIVERY.md",
       "codex/RETURN.md"
     ]
   },
   "supporting_instructions": [
+    "codex/MAIN.md",
+    "codex/PAPER_POOL.md",
+    "codex/COMMUNITY_CRY.md",
+    "codex/COMMUNITY_CRY.json",
+    "codex/STUDENT_STUDY.md",
+    "codex/COLLABORATION.md",
+    "codex/CONSULT.md",
+    "codex/SPLIT.md",
+    "codex/DELIVERY.md",
+    "codex/COUNCIL.md",
+    "codex/COURT.md",
+    "codex/USAGE.md",
+    "codex/CHAT.md",
     "codex/CHAT_LIGHT.md",
     "codex/CHAT_DEEP.md",
     "codex/student-study/catalog.json",
     "codex/student-study/skills/open-book-exam-study/SKILL.md",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md"
-  ]
+  ],
+  "feature_modules": {
+    "collaboration": [
+      "codex/COLLABORATION.md"
+    ],
+    "consult": [
+      "codex/CONSULT.md",
+      "codex/SPLIT.md",
+      "codex/USAGE.md"
+    ],
+    "council": [
+      "codex/COUNCIL.md",
+      "codex/CONSULT.md",
+      "codex/SPLIT.md",
+      "codex/USAGE.md"
+    ],
+    "court": [
+      "codex/COURT.md"
+    ],
+    "paper-pool": [
+      "codex/PAPER_POOL.md"
+    ],
+    "student-study": [
+      "codex/STUDENT_STUDY.md",
+      "codex/student-study/catalog.json"
+    ],
+    "community-cry": [
+      "codex/COMMUNITY_CRY.md",
+      "codex/COMMUNITY_CRY.json"
+    ],
+    "main": [
+      "codex/MAIN.md"
+    ],
+    "chat": [
+      "codex/CHAT.md",
+      "codex/CHAT_DEEP.md"
+    ],
+    "delivery": [
+      "codex/DELIVERY.md"
+    ]
+  }
 }

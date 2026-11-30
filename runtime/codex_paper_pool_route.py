@@ -162,6 +162,9 @@ def dispatch(root: Path, *, actor: str, source: str) -> dict:
     """Record a real handoff made by the host to the named Paper Pool worker."""
     handoff = {'actor': require_nonempty_text('Paper Pool worker identity', actor),
                'source': require_nonempty_text('actual handoff reference', source)}
+    from .codex_modes import continuous_generation
+    if continuous_generation(_session(root)[1]['P_run']):
+        handoff['formation'] = 'SAME_MAIN' if actor.casefold() == 'main' else 'HOST_DECLARED_COLLABORATOR'
     with _edit(root) as (_, record):
         if record['worker'] not in (None, handoff):
             raise ValueError('this work already has a bound worker and dispatch reference')
