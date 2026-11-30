@@ -1,3 +1,41 @@
+# DIGR 3.0 工作工具手册
+
+工具负责材料、状态、版本、字节和真实时间边界；Main 负责研究、判断与制作。普通问题直接完成，需要长任务接续时再用这些入口。依本机存储要求选择实际内部路径。
+
+## 新任务与连续工作
+
+先按 STARTUP 取得当前完整 pin 与全部核心。把真实用户原话保存为 request.txt，使用 `task create --out TASK --request REQUEST --p-run VERSION@FULL_SHA`。新原始前缀仍有在线获取义务，本地创建不能冒充获取。已有任务沿完全同版工具恢复。
+
+用 foundation propose 提供 brief 的 goal/results/scope/granularity/basis/dependencies/approach/resources/completion，按实际用途填写 paper_pool_routing。已明确委托用 foundation commission 绑定原话、原 SHA 和无新用户选择的实际理由，不重复申请常规授权。U1 的实际同上下文审视可在 proposal.intent_review 保存 formation/source/conclusion，独立形成另给 actor/dispatch_ref；或使用实际 intent_council。
+
+`line create --root TASK --id M01 --owner Main` 为普通新任务直接采用默认和显式要求，无需参数表。自定义估计或未解释的语义控制可用 --parameters 提供完整 N/T/R/B/S/D/V/L。显式数量保留，模型估计按真实理由调整。`line update` 保存实际候选、状态、未决项和下一步，状态本身不认证完成。
+
+长任务直接复用 WORK.md。`continuity checkpoint --input STATE.json` 保存 understanding/pending/references/source_ref；`continuity packet` 取回当前委托、理解、候选和材料变化。原生压缩仍由宿主管理，公开笔记不替代或解释隐藏状态。
+
+## Main 宿主与候选应用
+
+见 [MAIN](MAIN.md)。`main claim` 绑定真实用户选择、host/actor 并产生新 epoch；`main packet` 提供当前理解及 decision_token；外部 Main 实际研究后，`main apply` 校验当前任务、授权与 candidate_sha256，将真实候选写入工作线。`main reconcile` 只依据实际文件与工作线核对不确定应用，不自动重放。更换 Main 保留已发生和未决操作。
+
+## 来源、作者与议会
+
+见 [PAPER_POOL](PAPER_POOL.md)、[CONSULT](CONSULT.md)、[COUNCIL](COUNCIL.md) 与 [SPLIT](SPLIT.md)。PP dispatch 的 actor=Main 可记录本线自研；实际独立需要真实作者。用户指定原件与来源任务继续完成。
+
+正式外部作者按当前调用头授权，Main 可以直接承担原生研究或比较自己的真实候选。production start 可给 --actor Main 和实际范围来源；没有形成原生候选时不冒称已有，实际外部 candidate 可用于 record-applied。可用完整外部成果直接采用，独立复审按需要请求。每次实际请求沿现有 Split、预算、单次尝试、公开流和对账，不自动发调用。
+
+## 争点复审与结果返回
+
+C1 使用 `review` 或 `court`，动作 open/file/answer/rule/reopen/rebind/status。输入和真实来源结构见 [COURT](COURT.md)。法官及时决定已就绪问题，局部修复按影响复审。没有逐轮重新估算全套参数、固定七角色或书记员终审。
+
+返回输入最少为 `{"schema_version":4,"result":"实际完整结果","artifacts":[]}`。可选参数与说明按用途提供。依次 `return seal --root TASK --input RETURN.json`、`return body --root TASK`，由宿主直接发送正文，`return close --root TASK --reason 实际完成理由` 收口。必要来源、费用和错误按真实事实说明。X1 仍须先完成实际发送及读回。已登记的作者、议会和 PP 责任按当前范围处置。
+
+## 时间与停止
+
+visits begin/end 使用同一实际文件和 run_id 统计 WORK+SOURCE/SOURCE 并集；等待前结束。硬目标需要真实工作与可核边界，未知不补造。task message/handle 处理真实补充、纠正、暂停、恢复、停止和取消，任务生命周期先落实，再处理在途事实。
+
+## 2.x 及更早冻结任务
+
+下面保留历史工具手册用于理解旧记录，示例中的 L3、双边候选、七角色庭审、逐单位流和固定返回仅属于其当时版本。新任务以上面的 3.0 入口及同版正文为准；旧任务使用原 pin 的安装与文档。[2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
+
 # 工作工具：取回问题、继续制作、保留真实后果
 
 长任务从已有笔记开始，必要时再使用这些标准库工具。社区证据与现行纠偏规则走 `cc inspect/search/assess`，C1 直接介入与恢复走 `court cc-intervene/cc-resume`，见 [Community Cry](COMMUNITY_CRY.md)。统一入口是 `python -B tools/codex.py`；Claude提交的原生分工及`consult split`／`call --split-plan`见必读[SPLIT](SPLIT.md)。工作台、版本和访时工具保存实际事实。外部推理仅从满足角色、费用与 Split 条件的调用入口提交。
@@ -337,3 +375,9 @@ python -B tools/codex.py visits repair --root D:/task/session --actor D01 --begi
 第二层执行 `consult work --root TASK --exchange-id REQUEST` 读取已完整收到且型号匹配的实际请求。Codex 完成工作后准备 UTF-8 JSON 文件，例如 `{"work-实际ID":{"outcome":"COMPLETE","output":"result.md","sources":["original-window.md"]}}`。路径相对该 JSON 文件定位，也可使用明确绝对路径。不可用结果使用 `UNAVAILABLE`，输出中说明实际情况。可选择本次已得到结果的部分工作 ID，后续继续回传其余需要的结果。
 
 执行 `consult prepare --root TASK --input current.md --model 请求模型 --continue-from REQUEST --work-return returns.json`，并沿用实际 `--guidance` 或正式产出参数。此步将原请求与输出、原件字节及散列冻结入实际请求，不凭文件路径假装传入内容。执行正常 Split、预算预留和 `call` 后才算实际发送。调用前重新核对原公开工作身份、当前输入及已准备的结果快照。Main 继续承接新的需求并组织实际成果，辅助工作清单本身不能作为完成稿。
+
+## 同 pin 按需模块
+
+执行核心只承载通用任务责任。实际开展 D/V/M 协作前读 collaboration；使用外部作者读 consult，议会读 council；C1 读 court；论文池读 paper-pool；选技能读 student-study 及实际技能；CC 具体调查读 community-cry；Main 换宿主读 main；Chat 载入读 chat；X1 文件操作读 delivery。manifest.feature_modules 列出准确文件，各按原 pin 的散列核对，不取 mutable ref 的混合正文。
+
+可用 `acquire --stage module --module NAME --continue-from VERIFIED_EXECUTION --out NEW_DIRECTORY` 继续已验证的执行获取。只读取同 SHA 及声明模块，不重新解析 HEAD。GitHub 连接器也可按同 SHA 取模块并核对散列。已经完整读取且版本未变的规则按实际记忆与需要回取，不每次工具动作机械重读。新原始前缀的在线获取义务保持。

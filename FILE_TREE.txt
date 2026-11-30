@@ -26,6 +26,7 @@ codex/COMMUNITY_CRY.json
 codex/COMMUNITY_CRY.md
 codex/CONSTITUTION.md
 codex/CONSULT.md
+codex/CONTINUITY.md
 codex/COUNCIL.md
 codex/COURT.md
 codex/DELIVERY.md
@@ -36,6 +37,7 @@ codex/EXECUTION_PROTOCOL.json
 codex/FOUNDATION.md
 codex/HELP.md
 codex/LIVE.md
+codex/MAIN.md
 codex/METHOD.md
 codex/PAPER_POOL.md
 codex/PARAMETERS.md
@@ -91,6 +93,7 @@ docs/CODEX_ADAPTATION.md
 docs/CODEX_ANTI_DEFENSIVE_UPGRADE.md
 docs/CODEX_COURT_EFFICIENCY_1_6.md
 docs/CODEX_FAMILY_UPGRADE_0_11_1.md
+docs/CODEX_L4_GENERATION.md
 docs/CODEX_QUALITY_DESIGN.md
 docs/CODEX_REAL_WORLD_CONTINUITY_UPGRADE.md
 docs/CODEX_RESPONSE_CLOCK_UPGRADE.md
@@ -399,6 +402,7 @@ docs/research/codex-value-20261107/prototypes/trace/example/events.jsonl
 docs/research/codex-value-20261107/prototypes/trace/trace.py
 docs/research/codex-value-20261107/trace-design.md
 docs/research/court-efficiency-1.6/anonymous-stats.json
+docs/research/l4-generation-20261201/WORK.md
 entry/DEEP_ITERATION_ENTRY.md
 entry/HELP.md
 entry/STARTUP.md
@@ -459,6 +463,7 @@ runtime/codex_cc.py
 runtime/codex_collaboration.py
 runtime/codex_consult.py
 runtime/codex_consult_budget.py
+runtime/codex_continuity.py
 runtime/codex_council.py
 runtime/codex_council_work.py
 runtime/codex_court.py
@@ -471,6 +476,8 @@ runtime/codex_io.py
 runtime/codex_knowledge.py
 runtime/codex_lifecycle.py
 runtime/codex_live.py
+runtime/codex_main.py
+runtime/codex_modes.py
 runtime/codex_paper.py
 runtime/codex_paper_pool.py
 runtime/codex_paper_pool_index.py
@@ -490,6 +497,7 @@ runtime/codex_profile.py
 runtime/codex_public_stream.py
 runtime/codex_response.py
 runtime/codex_return.py
+runtime/codex_review.py
 runtime/codex_session.py
 runtime/codex_split.py
 runtime/codex_student_study.py
@@ -919,6 +927,7 @@ tests/test_codex_consult.py
 tests/test_codex_consult_budget.py
 tests/test_codex_consult_paper.py
 tests/test_codex_consult_parallel.py
+tests/test_codex_continuous_generation.py
 tests/test_codex_council.py
 tests/test_codex_council_work.py
 tests/test_codex_court.py
@@ -1015,12 +1024,14 @@ tools/codex.py
 tools/codex_allot.py
 tools/codex_cc.py
 tools/codex_consult.py
+tools/codex_continuity.py
 tools/codex_council.py
 tools/codex_court.py
 tools/codex_delivery.py
 tools/codex_experience.py
 tools/codex_knowledge.py
 tools/codex_live.py
+tools/codex_main.py
 tools/codex_paper.py
 tools/codex_paper_pool.py
 tools/codex_personal.py
@@ -1028,6 +1039,7 @@ tools/codex_preprint.py
 tools/codex_production.py
 tools/codex_profile.py
 tools/codex_return.py
+tools/codex_review.py
 tools/codex_timeline.py
 tools/codex_usage.py
 tools/codex_visits.py

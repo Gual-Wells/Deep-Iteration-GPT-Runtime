@@ -62,13 +62,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == 'depth':
             result = depth_preferences(ROOT)
         elif args.command == 'presets':
-            result = preset_catalog(u0_council=True)
+            result = preset_catalog(u0_council=True, continuous=True)
         elif args.command == 'student-study':
             result = student_study_catalog(ROOT, args.skill)
         elif args.command == 'parameters':
             result = resolve_defaults(args.text,
                 json.loads(args.overrides.read_text(encoding='utf-8-sig')) if args.overrides else None,
-                preference_only=True, u0_council=True, per_model_content=True)
+                preference_only=True, u0_council=True, per_model_content=True, continuous=True)
         elif args.command == 'classify':
             result = classify_invocation(args.message_file.read_bytes().decode('utf-8-sig'), p_run=args.pin)
         elif args.command == 'instructions':

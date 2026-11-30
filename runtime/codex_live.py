@@ -230,6 +230,8 @@ def emit_work(root: Path, *, actor: str, kind: str, unit: str, stage: str,
     root, session = _session(root)
     stable = stable_live(session['P_run'])
     reminders = codex_cc.enabled(session['P_run'])
+    from .codex_modes import continuous_generation
+    continuous = continuous_generation(session['P_run'])
     if not stable:
         require_active(root)
         if line or return_mode:
@@ -252,7 +254,7 @@ def emit_work(root: Path, *, actor: str, kind: str, unit: str, stage: str,
         if return_mode and (stage != 'RETURN' or return_mode not in {'quote', 'summary'}):
             raise ValueError('native return mode must be quote or summary on an actual return')
         record.update(line=line, return_mode=(return_mode or 'summary') if stage == 'RETURN' else '')
-    if reminders:
+    if reminders and not continuous:
         record['protocol_reminder'] = f"协议自提醒（{_unit_label(record)}）｜{_REMINDER_DUTIES[kind]}。"
     with _locked(path, create=True) as descriptor:
         os.lseek(descriptor, 0, os.SEEK_SET)
@@ -425,7 +427,8 @@ def pending(root: Path, *, reader: str, exchange_id: str | None = None,
         label += '（续）' if offset else ''
         start_index, start_offset = index, offset
         reminder = item.get('protocol_reminder', '')
-        if item.get('event') == 'finished' and codex_cc.enabled(session['P_run']):
+        from .codex_modes import continuous_generation
+        if item.get('event') == 'finished' and codex_cc.enabled(session['P_run']) and not continuous_generation(session['P_run']):
             reminder = _EXTERNAL_REMINDER
         # Reserve public space for the reminder even when this output needs multiple batches.
         tail = ('\n\n' + reminder) if reminder else ''

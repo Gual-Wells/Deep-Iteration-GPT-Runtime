@@ -6,6 +6,7 @@ import re
 from typing import Any, Mapping
 
 from .codex_collaboration import CONTENT_MODEL_DEFAULT_CEILING_USD, CONTENT_MODEL_PARAMETERS
+from .codex_modes import INTENSITIES, execution_mode
 
 _LEGACY_PRESETS = {
     "Light": {"N": 2, "R": 1, "D": 0, "V": 0, "L": 3, "M": 1},
@@ -99,7 +100,8 @@ def merge_explicit_parameters(header: dict, additional: Mapping[str, Any]) -> di
 def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | None = None,
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
-                     u0_council: bool = False, per_model_content: bool = False) -> dict:
+                     u0_council: bool = False, per_model_content: bool = False,
+                     continuous: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -111,6 +113,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         text = text[1:-1]
     selected, parsed, unparsed = [], {}, []
     content_ceilings = {}
+    soft_target, hard_minimum = None, None
     for token in _tokens(text):
         content_name = _content_parameter_name(token) if per_model_content else None
         if content_name is not None:
@@ -174,10 +177,23 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             if not pair or not re.fullmatch(r"[0-9]+", pair[1]):
                 raise ValueError("F must be a nonnegative integer")
             parsed = merge_explicit_parameters(parsed, {"F": int(pair[1])})
+        elif continuous and pair and pair[0] == 'L' and pair[1] == '1.4':
+            parsed['L'] = '1.4'
         elif pair and pair[0] in ("N", "R", "D", "V", "L", "M", "B") and re.fullmatch(r"[0-9]+", pair[1]):
-            parsed[pair[0]] = int(pair[1])
+            parsed = merge_explicit_parameters(parsed, {pair[0]: int(pair[1])}) if continuous else {**parsed, pair[0]: int(pair[1])}
+        elif continuous and pair and pair[0] == 'L':
+            raise ValueError('L requires 4 or 1.4 in this generation')
         elif pair and pair[0] == "T":
-            parsed["T"] = pair[1]
+            parsed = merge_explicit_parameters(parsed, {'T': pair[1]}) if continuous else {**parsed, 'T': pair[1]}
+        elif continuous and pair and pair[0].casefold() in ('target', 'min'):
+            if pair[0].casefold() == 'target':
+                if soft_target is not None and soft_target != pair[1]:
+                    raise ValueError('conflicting soft time targets')
+                soft_target = pair[1]
+            else:
+                if hard_minimum is not None and hard_minimum != pair[1]:
+                    raise ValueError('conflicting hard time minima')
+                hard_minimum = pair[1]
         elif pair and pair[0].casefold() in ("source", "target", "min"):
             # Preserve these semantic controls for the native task interpreter.
             unparsed.append(token)
@@ -185,9 +201,16 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             unparsed.append(token)
     if len(selected) > 1:
         raise ValueError("select exactly one depth preset")
+    if continuous and hard_minimum is not None:
+        parsed = merge_explicit_parameters(parsed, {'T': hard_minimum, 'B': 1})
+    elif continuous and soft_target is not None:
+        parsed.setdefault('T', soft_target)
+        parsed.setdefault('B', 0)
     chosen = selected[0] if selected else "Default"
     catalog = PRESETS if court_mode else _FORMAL_PRESETS if formal_task_parameters else _LEGACY_PRESETS
     baseline = deepcopy(catalog[chosen])
+    if continuous:
+        baseline.update(N=0, R=0, D=0, V=0, L=4, M=1, F=0, C=0)
     baseline["B"] = 0
     if u0_council:
         baseline["U"] = 0
@@ -205,7 +228,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         explicit = (merge_explicit_parameters(parsed, overrides) if preference_only
                     else _merge(parsed, overrides))
     values = _merge(baseline, explicit)
-    count_parameters = ("N", "R", "D", "V", "L", "M", "B")
+    count_parameters = ("N", "R", "D", "V", "M", "B")
     if project_research:
         count_parameters += ("F",)
     if formal_task_parameters:
@@ -216,8 +239,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         value = values[key]
         if type(value) is not int or value < 0:
             raise ValueError(key + " must be a nonnegative integer")
-    if values["L"] != 3:
-        raise ValueError("Codex requires real native L3 at every preset")
+    execution_mode(values['L'], continuous=continuous)
     if values["M"] < 1 or values["B"] not in (0, 1):
         raise ValueError("M must be positive and B binary")
     if formal_task_parameters and values["X"] not in (0, 1):
@@ -232,6 +254,10 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                 **({"content_model_ceilings_usd": content_ceilings} if per_model_content else {}),
                 "unparsed_tokens": unparsed, "source_default": "AUTO" if chosen == "Light" else "REQUIRED",
                 "time_default": "TASK_DERIVED_SOFT",
+                **({'research_intensity': INTENSITIES[chosen],
+                    'soft_time_target': soft_target,
+                    'count_defaults': 'ZERO_MINIMA_NOT_ZERO_WORK',
+                    'estimate_revision': 'REASONED_TASK_ADJUSTMENT_PRESERVES_EXPLICIT_REQUIREMENTS'} if continuous else {}),
                 "scope": "Preference and explicit input only; Main supplies the initial effective parameters"}
     return {"preset": chosen, "preset_explicit": bool(selected), "parameters": values,
             "parsed_overrides": parsed, "unparsed_tokens": unparsed,
@@ -240,7 +266,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             "scope": "Named parameter preview; unparsed text and real task conditions still require native interpretation"}
 
 
-def preset_catalog(*, u0_council: bool = False) -> dict:
+def preset_catalog(*, u0_council: bool = False, continuous: bool = False) -> dict:
     result = {"default": "Default", "presets": deepcopy(PRESETS),
             "task_defaults": {"X": 0, "F": _F_REFERENCES["Default"], "C": 0},
             "task_parameters": ["X", "F", "C"],
@@ -255,4 +281,13 @@ def preset_catalog(*, u0_council: bool = False) -> dict:
         for baseline in result["presets"].values():
             baseline["U"] = 0
         result["task_defaults_scope"] += "; U independently enables the U0 council only when 1"
+    if continuous:
+        for baseline in result['presets'].values():
+            baseline.update(N=0, R=0, D=0, V=0, L=4, M=1, F=0, C=0)
+        result.update(L='4 or 1.4; actual independence recorded separately',
+                      research_intensities=dict(INTENSITIES),
+                      count_defaults='ZERO_MINIMA_NOT_ZERO_WORK',
+                      scope='Qualitative task investment; explicit numeric requirements remain binding')
+        result['task_defaults'].update(F=0, C=0)
+        result['task_defaults_scope'] = 'F defaults to 0; C defaults to 0 in every tier; X/U require actual source-bound selection'
     return result

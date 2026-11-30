@@ -1,6 +1,6 @@
 # DIGR Codex 附属项目
 
-[Paper Pool](../codex/PAPER_POOL.md)是 DIGR Codex 2.0 的唯一附属。它根据研究问题检索论文池，返回可回查的摘要、解释及其来源。摘要证据的适用范围以实际取得的材料为准。
+[Paper Pool](../codex/PAPER_POOL.md)是当前 DIGR Codex 唯一附属。它根据研究问题检索论文池，返回可回查的摘要、解释及其来源。摘要证据的适用范围以实际取得的材料为准。
 
 在仓库根目录或同版分发目录运行以下命令，查看论文池的操作入口。
 
@@ -8,7 +8,7 @@
 python -B tools/codex.py paper-pool --help
 ```
 
-正式任务通过 [DIGR Codex](../codex/HELP.md) 进入。Main 为正式学术任务安排独立的 Paper Pool 工作，由当前候选处理返回的成果。根 stable 有自己的[清单](../manifest.json)和[启动协议](../entry/STARTUP.md)。
+正式任务通过 [DIGR Codex](../codex/HELP.md) 进入。Main 为学术任务选择实质的 Paper Pool 研究，可以本线顺序完成或按实际需要选择协作者，处理所得进入当前成果。根 stable 有自己的[清单](../manifest.json)和[启动协议](../entry/STARTUP.md)。
 
 ## 历史任务恢复
 

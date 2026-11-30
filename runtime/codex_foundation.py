@@ -154,6 +154,23 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
         intent_review = foundation_intent_receipt(root, intent_council)
     elif previous and not material:
         intent_review = deepcopy(previous.get('intent_review'))
+    from .codex_modes import continuous_generation
+    if continuous_generation(session['P_run']) and material and intent_council is None:
+        lifecycle = require_open_decision(root)
+        if lifecycle.get('u0_parameter_source', {}).get('value') == 1:
+            supplied_review = proposal.get('intent_review')
+            if not isinstance(supplied_review, Mapping):
+                raise ValueError('U=1 needs an actual additional intent review or real council result')
+            formation = supplied_review.get('formation')
+            if formation not in {'same-context', 'independent'}:
+                raise ValueError('intent review must state actual formation')
+            from .codex_court import _source
+            source = _source(root, supplied_review.get('source'))
+            intent_review = {'formation': formation, 'source': source,
+                             'conclusion': require_nonempty_text('actual intent-review conclusion', supplied_review.get('conclusion'))}
+            if formation == 'independent':
+                intent_review['dispatch_ref'] = require_nonempty_text('actual independent dispatch', supplied_review.get('dispatch_ref'))
+                intent_review['actor'] = require_nonempty_text('actual independent author', supplied_review.get('actor'))
     guidance_required = False
     if layered:
         supplied_guidance = proposal.get('guidance') is not None
@@ -249,7 +266,8 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
     if covered_change is not None:
         value['covered_change'] = covered_change
     from .codex_session import court_mode_parameter
-    if court_mode_parameter(session['P_run']):
+    from .codex_modes import continuous_generation
+    if court_mode_parameter(session['P_run']) and not continuous_generation(session['P_run']):
         value['post_u0_protocol_reminder'] = POST_U0_REMINDER
     _write_json(root / 'foundation.json', value)
     return value

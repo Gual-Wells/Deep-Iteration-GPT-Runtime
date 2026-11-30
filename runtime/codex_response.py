@@ -21,6 +21,7 @@ SECTIONS = (
 LEGACY_SCOPE = ('verification_limits', '核验与限制')
 ERROR_SECTION = ('execution_errors', '执行报错')
 ERROR_REPORT_SCHEMA = 3
+CONTINUOUS_REPORT_SCHEMA = 4
 _ERROR_STATUS = {'RECOVERED': '已恢复', 'OPEN': '未解决', 'BLOCKED': '受阻'}
 _ERROR_FIELDS = ('id', 'stage', 'problem', 'impact', 'status', 'handling')
 _ERROR_HEADER = '| 顺序 | 阶段 | 问题 | 影响 | 状态 | 处理 |'
@@ -174,6 +175,11 @@ def validate_response(text: str, *, schema_version: int = 2) -> None:
     """
     if not isinstance(text, str) or not text.strip():
         raise ValueError('response must be nonempty Markdown text')
+    if schema_version == CONTINUOUS_REPORT_SCHEMA:
+        # A real task may require headings, tables, HTML samples or equations.
+        # No ceremonial envelope is a completion condition in generation 3.
+        list(_prose_lines(text))
+        return
     lines = text.splitlines()
     headings = []
     parser = _RawHTML()
@@ -213,6 +219,23 @@ def validate_response(text: str, *, schema_version: int = 2) -> None:
 
 def render_response(data: Mapping[str, object]) -> str:
     """Preserve authored Markdown inside a fixed, small report envelope."""
+    if data.get('schema_version') == CONTINUOUS_REPORT_SCHEMA:
+        result = data.get('result')
+        if not isinstance(result, str) or not result.strip():
+            raise ValueError('explicit result Markdown is required')
+        parts = [result.strip()]
+        for field, title in SECTIONS[1:]:
+            value = data.get(field)
+            if value:
+                if not isinstance(value, str):
+                    raise ValueError(field + ' must be public Markdown text')
+                parts.append('**' + title + '**\n\n' + value.strip())
+        errors = data.get('execution_errors', [])
+        if errors:
+            parts.append('**执行报错**\n\n' + render_execution_errors(errors))
+        text = '\n\n'.join(parts) + '\n'
+        validate_response(text, schema_version=CONTINUOUS_REPORT_SCHEMA)
+        return text
     parts = []
     for field, title in response_sections(data):
         body = data.get(field)

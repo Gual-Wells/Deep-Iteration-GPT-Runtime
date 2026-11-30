@@ -644,6 +644,19 @@ def _handle_message(root: Path, *, message_id: int, action: str, reason: str,
     from .codex_session import _session, read_delivery_registry, formal_task_parameters, court_mode_parameter
     from .codex_collaboration import layered_policy
     metadata = _session(root)[1]
+    from .codex_modes import continuous_generation
+    line_revision = None
+    if continuous_generation(metadata['P_run']) and action in {'continue', 'revise', 'resume'}:
+        from .codex_profile import classify_invocation
+        selected = classify_invocation(message['source']['text'], p_run=metadata['P_run'])
+        if selected['classification'] == 'EXECUTING':
+            declared = selected['depth_preferences']['explicit_overrides']
+            line_values = {k: v for k, v in declared.items() if k in {'N', 'T', 'R', 'B', 'S', 'D', 'V', 'L', 'M'}}
+            if 'L' in line_values and line_values['L'] != metadata['execution_mode']['L']:
+                raise ValueError('execution-mode change requires a new explicitly selected task')
+            if line_values:
+                line_revision = {'source_ref': message['source']['source_ref'], 'sha256': message['source']['sha256'],
+                                 'message_id': message_id, 'parameters': line_values}
     formal = formal_task_parameters(metadata['P_run'])
     binary_court = court_mode_parameter(metadata['P_run'])
     prior_c = value.get('court_parameter_source', {}).get('value')
@@ -775,6 +788,8 @@ def _handle_message(root: Path, *, message_id: int, action: str, reason: str,
     value['handled_message_id'] = message_id
     # Persist the fence/terminal status first. Failure in optional cleanup or
     # decision history must never leave STOP as a preview with execution open.
+    if line_revision is not None:
+        value.setdefault('line_parameter_revisions', []).append(line_revision)
     _save(root, value)
     if formal and value['status'] == 'ACTIVE' and action not in {'stop', 'cancel', 'pause'}:
         selected_surface = classify_invocation(message['source']['text'], p_run=metadata['P_run'])

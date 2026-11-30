@@ -18,28 +18,29 @@ from .routing import candidate_route_key
 from .codex_transport import profile_layout
 from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
+from .codex_modes import continuous_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v32'
+PROFILE_PROTOCOL = 'digr-codex-native-v33'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
+    'codex/CONTINUITY.md',
     'codex/FOUNDATION.md',
-    'codex/PAPER_POOL.md',
-    'codex/COMMUNITY_CRY.md',
-    'codex/COMMUNITY_CRY.json',
-    POLICY_PATH,
     'codex/METHOD.md', 'codex/CHARACTER.md', 'codex/PARAMETERS.md',
-    'codex/COLLABORATION.md', 'codex/PERMISSIONS.md',
-    'codex/CONSULT.md',
-    'codex/SPLIT.md',
-    'codex/COUNCIL.md',
-    'codex/COURT.md',
-    'codex/USAGE.md',
-    'codex/CHAT.md',
+    'codex/PERMISSIONS.md',
     'codex/LIVE.md',
-    'codex/DELIVERY.md',
     'codex/RETURN.md',
 )
+FEATURE_MODULES = {
+    'collaboration': ['codex/COLLABORATION.md'],
+    'consult': ['codex/CONSULT.md', 'codex/SPLIT.md', 'codex/USAGE.md'],
+    'council': ['codex/COUNCIL.md', 'codex/CONSULT.md', 'codex/SPLIT.md', 'codex/USAGE.md'],
+    'court': ['codex/COURT.md'], 'paper-pool': ['codex/PAPER_POOL.md'],
+    'student-study': [POLICY_PATH, CATALOG_PATH],
+    'community-cry': ['codex/COMMUNITY_CRY.md', 'codex/COMMUNITY_CRY.json'],
+    'main': ['codex/MAIN.md'], 'chat': ['codex/CHAT.md', 'codex/CHAT_DEEP.md'],
+    'delivery': ['codex/DELIVERY.md'],
+}
 PROFILE_FILES = (
     'codex/VERSION',
     'codex/AGENTS.light.md',
@@ -47,6 +48,8 @@ PROFILE_FILES = (
     'codex/STARTUP.md',
     'codex/PROTOCOL.md',
     'codex/CONSTITUTION.md',
+    'codex/CONTINUITY.md',
+    'codex/MAIN.md',
     'codex/FOUNDATION.md',
     'codex/PAPER_POOL.md',
     'codex/COMMUNITY_CRY.md',
@@ -306,7 +309,8 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         depth = resolve_defaults(execution_parameters, preference_only=preference_only,
                                  project_research=project_research,
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
-                                 u0_council=u0_council, per_model_content=per_model_content)
+                                 u0_council=u0_council, per_model_content=per_model_content,
+                                 continuous=continuous_generation(p_run))
         if formal_task_parameters:
             declared = depth['explicit_overrides']
             if standalone_x is not None:
@@ -450,7 +454,9 @@ def verify_distribution(root: Path) -> dict[str, Any]:
     if manifest.get('entrypoint') != 'codex/PROTOCOL.md':
         raise ValueError('unexpected Codex entrypoint')
     if manifest.get('core') != list(PROFILE_CORE):
-        raise ValueError('Codex execution must load foundation, character, responsibility, collaboration, permissions and return')
+        raise ValueError('Codex execution must load this generation\'s complete continuous core')
+    if manifest.get('feature_modules') != FEATURE_MODULES:
+        raise ValueError('on-demand module declarations differ from this generation')
     if manifest.get('startup_slice') != ['codex/STARTUP.md']:
         raise ValueError('unexpected Codex startup slice')
     if manifest.get('help') != 'codex/HELP.md':
@@ -501,7 +507,8 @@ def refresh_distribution(root: Path) -> dict[str, Any]:
     if manifest.get('protocol') != PROFILE_PROTOCOL or manifest.get('version') != version:
         raise ValueError('Codex manifest/VERSION identity mismatch')
     from .codex_collaboration import u0_council_parameter
-    catalog = preset_catalog(u0_council=u0_council_parameter(version + "@" + "0" * 40))
+    catalog = preset_catalog(u0_council=u0_council_parameter(version + "@" + "0" * 40),
+                             continuous=continuous_generation(version + '@' + '0' * 40))
     manifest['depth_preferences']['presets'] = catalog['presets']
     manifest['depth_preferences']['task_defaults'] = catalog['task_defaults']
     manifest['depth_preferences']['task_parameters'] = catalog['task_parameters']

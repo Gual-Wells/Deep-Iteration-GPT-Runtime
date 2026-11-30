@@ -442,6 +442,9 @@ def _answer_snapshot(data: Mapping[str, Any]) -> dict[str, str]:
     Use the response renderer's existing alias selection so dual keys remain
     invalid. Store canonical keys but retain each original text verbatim.
     """
+    if data.get('schema_version') == 4:
+        return {key: _text(data.get(key), 'actual return result') if key == 'result' else data.get(key, '')
+                for key in ('result', 'key_changes', 'argument_scope')}
     from .codex_response import response_sections
     fourth = response_sections(data)[3][0]
     answer = {'result': data.get('result'), 'key_changes': data.get('key_changes'),
@@ -1180,6 +1183,10 @@ def review(root: Path, supplied: Mapping[str, Any]) -> dict:
 
 
 def court_status(root: Path, *, expected_return: Mapping[str, Any] | None = None) -> dict:
+    from .codex_modes import continuous_generation
+    if continuous_generation(_session(root)[1]['P_run']):
+        from .codex_review import status
+        return status(root, expected_return=expected_return)
     root, metadata = _session(root)
     needed = required(root)
     result = {'format': FORMAT, 'required': needed, 'status': 'NOT_REQUIRED' if not needed else 'MISSING',
@@ -1399,6 +1406,10 @@ def require_delivery(root: Path, files: list[str | Path]) -> None:
     if not (Path(root) / 'session.json').is_file():
         return  # Historical standalone delivery ledgers have no Max session.
     root, _ = _session(root)
+    from .codex_modes import continuous_generation
+    if continuous_generation(_session(root)[1]['P_run']):
+        from .codex_review import require_delivery as continuous_delivery
+        return continuous_delivery(root, files)
     if not required(root):
         return
     status = court_status(root)
