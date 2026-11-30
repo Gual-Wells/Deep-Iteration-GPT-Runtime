@@ -175,6 +175,7 @@ def _paper_system(addon_version: str, model: str = DEFAULT_MODEL, *, p_run: str 
             'may apply either one or synthesize their strengths.', 1)
     author = {codex_collaboration.GEMINI_CARBON: 'Gemini 4 Carbon',
               codex_collaboration.GEMINI_HYDROGEN: 'Gemini 4 Hydrogen',
+              codex_collaboration.GEMINI_NEON: 'Gemini 4 Neon',
               codex_collaboration.GROK_4_7: 'Grok 4.7'}.get(model)
     return system.replace('You are Sonnet,', f'You are {author},', 1) if author else system
 
@@ -766,7 +767,7 @@ def _production_exchange(root: Path, p_run: str, role: str, *, guidance: bool,
 def prepare_request(
     root: Path, *, input_path: Path, materials: Sequence[Path] = (), images: Sequence[Path] = (),
     continue_from: str | None = None, exchange_id: str | None = None,
-    model: str = DEFAULT_MODEL, effort: str = DEFAULT_EFFORT,
+    model: str = DEFAULT_MODEL, effort: str | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS, input_revision: str | None = None,
     paper_root: Path | None = None,
     participation_role: str = 'consult_guidance', council_scope: Mapping[str, Any] | None = None,
@@ -781,6 +782,8 @@ def prepare_request(
     """
     root, session, lifecycle = _task(root, active=True)
     _text('model', model)
+    if effort is None:
+        effort = codex_collaboration.default_effort(session['P_run'], model)
     codex_collaboration.require_claude_permission(session['P_run'], model, lifecycle,
         participation_role=participation_role)
     codex_collaboration.requirements(session['P_run'], model, None,

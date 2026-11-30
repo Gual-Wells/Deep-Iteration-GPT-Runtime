@@ -11,14 +11,17 @@ COUNCIL_ONLY = 'COUNCIL_ONLY'
 SONNET_5_5 = 'anthropic/claude-sonnet-5.5'
 GEMINI_CARBON = 'google/gemini-4-carbon'
 GEMINI_HYDROGEN = 'google/gemini-4-hydrogen'
+GEMINI_NEON = 'google/gemini-4-neon'
 GROK_4_7 = 'x-ai/grok-4.7'
 HYDROGEN_FLEX_ENDPOINT = 'google-ai-studio/flex'
 EXTERNAL_MODELS = {'sonnet': SONNET_5_5, 'carbon': GEMINI_CARBON}
 _FLEX_EXTERNAL_MODELS = {'sonnet': SONNET_5_5, 'hydrogen': GEMINI_HYDROGEN, 'grok': GROK_4_7}
+_NEON_EXTERNAL_MODELS = {'sonnet': SONNET_5_5, 'neon': GEMINI_NEON, 'grok': GROK_4_7}
 OPENROUTER_SNAPSHOTS = {
     SONNET_5_5: 'anthropic/claude-sonnet-5.5-20260928',
     GEMINI_CARBON: 'google/gemini-4-carbon-20261110',
     GEMINI_HYDROGEN: 'google/gemini-4-hydrogen-20261112',
+    GEMINI_NEON: 'google/gemini-4-neon-20261118',
     GROK_4_7: 'x-ai/grok-4.7-20260916',
 }
 CLAUDE_LAYER_BY_ROLE = {'council_member': 'COUNCIL', 'consult_guidance': 'CONTENT'}
@@ -87,12 +90,25 @@ def per_model_content_policy(p_run: str) -> bool:
     return _since(p_run, (2, 4, 0))
 
 
+def neon_collaboration_policy(p_run: str) -> bool:
+    return _since(p_run, (2, 4, 1))
+
+
+def default_effort(p_run: str, model: str) -> str:
+    if neon_collaboration_policy(p_run) and _ANTHROPIC_CLAUDE_MODEL.fullmatch(model):
+        return 'xhigh'
+    return 'high'
+
+
 def external_models(p_run: str) -> Mapping[str, str]:
+    if neon_collaboration_policy(p_run):
+        return _NEON_EXTERNAL_MODELS
     return _FLEX_EXTERNAL_MODELS if flex_collaboration_policy(p_run) else EXTERNAL_MODELS
 
 
 def consult_flex_endpoint(p_run: str, model: str) -> str | None:
-    if flex_collaboration_policy(p_run) and model == GEMINI_HYDROGEN:
+    gemini = GEMINI_NEON if neon_collaboration_policy(p_run) else GEMINI_HYDROGEN
+    if flex_collaboration_policy(p_run) and model == gemini:
         return HYDROGEN_FLEX_ENDPOINT
     return None
 
@@ -133,7 +149,7 @@ def authorized_model(p_run: str, model: str) -> bool:
 def content_model_parameter(model: str) -> str | None:
     if _ANTHROPIC_CLAUDE_MODEL.fullmatch(model):
         return 'Claude'
-    return {GEMINI_HYDROGEN: 'Gemini', GROK_4_7: 'Grok'}.get(model)
+    return {GEMINI_HYDROGEN: 'Gemini', GEMINI_NEON: 'Gemini', GROK_4_7: 'Grok'}.get(model)
 
 
 def funding_priority(role: str, model: str) -> tuple[bool, int]:

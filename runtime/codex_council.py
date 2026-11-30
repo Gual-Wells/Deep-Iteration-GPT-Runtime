@@ -648,7 +648,8 @@ def prepare_round(root: Path, council_id: str, *, kind: str = 'INDEPENDENT',
                 and kind != codex_council_work.ROUND_KIND):
             raise ValueError('Parallel U0 and first opinion use the registered external models')
         if foundation_intent:
-            effort = 'high' if effort is None else effort
+            if effort is None and not codex_collaboration.neon_collaboration_policy(state['P_run']):
+                effort = 'high'
             max_tokens = 4096 if max_tokens is None else max_tokens
         native_work = codex_collaboration.native_work_policy(state['P_run'])
         work_return = kind == codex_council_work.ROUND_KIND
@@ -660,7 +661,8 @@ def prepare_round(root: Path, council_id: str, *, kind: str = 'INDEPENDENT',
             codex_collaboration.require_first_opinion_permission(lifecycle)
             if state['cycle_id'] != 1 or (not work_return and (state['rounds'] or kind != 'INDEPENDENT')):
                 raise ValueError('A first-opinion council prepares one independent round and actual same-line native work returns')
-            if effort is None and not work_return:
+            if (effort is None and not work_return
+                    and not codex_collaboration.neon_collaboration_policy(state['P_run'])):
                 effort = 'high'
             if max_tokens is None and not work_return:
                 max_tokens = 6_000 if paired else codex_collaboration.FIRST_OPINION_OUTPUT_TOKENS
@@ -1057,7 +1059,7 @@ def _public_member_source(model: str | None, p_run: str) -> str:
     if not codex_collaboration.parallel_external_policy(p_run):
         return 'claude_subcouncil'
     return {'sonnet': 'claude_sonnet', 'carbon': 'gemini_carbon',
-            'hydrogen': 'gemini_hydrogen', 'grok': 'grok_4_7'}.get(
+            'hydrogen': 'gemini_hydrogen', 'neon': 'gemini_neon', 'grok': 'grok_4_7'}.get(
         codex_collaboration.external_participant(p_run, model), 'external_council')
 
 

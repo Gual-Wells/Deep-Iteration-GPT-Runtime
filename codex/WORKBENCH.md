@@ -47,7 +47,7 @@ CLI默认使用直接HTTPS：同次读取Git ref和Branches，SHA必须一致。
 
 ### 两层 Claude 的费用依据
 
-仅启用第一层时，用 `council create --first-opinion "仍然开放的具体取舍" --facts FACTS.md` 加任务根、议会 ID 和真实原生 actor 发起独立首发。宿主按实际决定窗口设置期限，默认 300 秒。用 `prepare-round` 准备 exchange，为每个成员完成实际 Split。Sonnet 5.5、Gemini 4 Hydrogen 和 Grok 4.7 默认各用 high 和 6,000 总输出 token 起步。有预期回传时，在第一层累计上限内为首轮及必要续答估算余量。见 [COUNCIL](COUNCIL.md#仅启用第一层时的独立首发)。
+仅启用第一层时，用 `council create --first-opinion "仍然开放的具体取舍" --facts FACTS.md` 加任务根、议会 ID 和真实原生 actor 发起独立首发。宿主按实际决定窗口设置期限，默认 300 秒。用 `prepare-round` 准备 exchange，为每个成员完成实际 Split。Sonnet 5.5、Gemini 4 Neon 和 Grok 4.7 默认 Sonnet 用 xhigh，Neon 和 Grok 用 high，各以 6,000 总输出 token 起步。有预期回传时，在第一层累计上限内为首轮及必要续答估算余量。见 [COUNCIL](COUNCIL.md#仅启用第一层时的独立首发)。
 
 首发的问题可以是希望 Claude 帮忙发现选项的真实用途或构形选择。把它可能改变的决定和已具备的材料落在当前 Split 和公开阶段。后续按实际所得选择有新贡献的议会研究或正式指导，沿对应角色及费用入口准备。
 

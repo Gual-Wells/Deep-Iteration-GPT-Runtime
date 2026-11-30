@@ -1,5 +1,10 @@
 # Changelog
 
+## Codex Stable 2.4.1
+
+- Gemini 协作者更新为 Neon，固定使用 Google AI Studio Flex；成员注册、正式内容授权、公开返回身份与端点报价同步更新。
+- Claude 默认使用 xhigh，Neon 与 Grok 默认使用 high。各入口按模型选择默认值，续答沿用已保存的实际设置。历史任务保留其冻结版本的协作者与默认档位。
+
 ## Codex Stable 2.4.0
 
 - 统一使用单冒号调用。第二层由 `Claude`、`Gemini`、`Grok` 分别授权，默认每个模型独享每任务 1.25 美元，可用 `Claude=2.41` 等写法覆盖对应上限。撤销与恢复沿用已有账目。

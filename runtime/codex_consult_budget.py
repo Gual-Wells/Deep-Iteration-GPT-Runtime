@@ -125,9 +125,9 @@ def claude_council_quote(request: Mapping[str, Any], *, config_path: Path | None
     checked_at = consult._now()
     pricing_ref = 'OpenRouter GET /api/v1/models'
     if request.get('service_tier') == 'flex':
-        if (model != codex_collaboration.GEMINI_HYDROGEN or
+        if (model not in {codex_collaboration.GEMINI_HYDROGEN, codex_collaboration.GEMINI_NEON} or
                 request['provider'].get('only') != [codex_collaboration.HYDROGEN_FLEX_ENDPOINT]):
-            raise ValueError('Flex quote requires the prepared Hydrogen Flex endpoint')
+            raise ValueError('Flex quote requires the prepared Gemini Flex endpoint')
         pricing = _endpoint_pricing(opener, model, codex_collaboration.HYDROGEN_FLEX_ENDPOINT, timeout=timeout)
         pricing_ref += f'/{model}/endpoints ({codex_collaboration.HYDROGEN_FLEX_ENDPOINT})'
     else:

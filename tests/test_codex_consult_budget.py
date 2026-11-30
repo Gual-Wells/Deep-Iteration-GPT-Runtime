@@ -95,6 +95,30 @@ class LayeredBudgetTests(unittest.TestCase):
                                       'wallet_remaining_usd': wallet_remaining, 'ceiling_usd': ceiling,
                                       'authorization_evidence': authorization_evidence})
 
+    def test_neon_content_defaults_use_model_efforts_and_current_authorization(self):
+        self.root, self.session = self.task(
+            'neon-content', 'DIGR(Claude,Gemini,Grok): Compare candidates',
+            pin='2.4.1@' + 'd' * 40)
+        models = ((consult.DEFAULT_MODEL, 'xhigh'),
+                  (collaboration.GEMINI_NEON, 'high'),
+                  (collaboration.GROK_4_7, 'high'))
+        for index, (model, expected) in enumerate(models):
+            exchange = 'new-model-' + str(index)
+            consult.prepare_request(self.root, input_path=self.work, model=model,
+                                    guidance=True, exchange_id=exchange, max_tokens=6000)
+            request = consult._load(self.root, exchange)[2]
+            self.assertEqual(request['reasoning']['effort'], expected)
+            self.assertEqual(request['max_tokens'], 6000)
+            if model == collaboration.GEMINI_NEON:
+                self.assertEqual(request['service_tier'], 'flex')
+                self.assertEqual(request['provider']['only'], ['google-ai-studio/flex'])
+                self.assertIs(request['provider']['allow_fallbacks'], False)
+        old = '2.4.0@' + 'e' * 40
+        self.assertEqual(collaboration.external_models(old)['hydrogen'], collaboration.GEMINI_HYDROGEN)
+        self.assertEqual(collaboration.default_effort(old, consult.DEFAULT_MODEL), 'high')
+        self.assertTrue(collaboration.observed_model_matches(
+            self.session['P_run'], collaboration.GEMINI_NEON, 'google/gemini-4-neon-20261118'))
+
     def test_content_reservations_count_only_the_selected_model_and_keep_the_shared_council_cap(self):
         self.root, self.session = self.task('separate', 'DIGR(Claude=2.41,Gemini,Grok): Compare candidates',
                                             pin=PER_MODEL_PIN)

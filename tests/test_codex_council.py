@@ -221,6 +221,48 @@ class CouncilRuntimeTests(unittest.TestCase):
             _, attempt, request = consult._load(self.root, job['exchange_id'])
             self.assertEqual(attempt['response_service_tier'], request['service_tier'])
 
+    def test_neon_u0_sends_model_specific_efforts_and_flex(self):
+        self.foundation_intent_task('u0-neon', '(U=1):', version='2.4.1')
+        self.assertEqual(task_parameters(self.root)['parameters']['U'], 1)
+        council.create_council(self.root, council_id='u0-0', native_actors=['native-1'],
+                               foundation_intent=True)
+        prepared = council.prepare_round(self.root, 'u0-0', kind='INDEPENDENT', max_tokens=100)
+        jobs = self.jobs(prepared)
+        for job in jobs.values():
+            job['ceiling_usd'] = 0.05  # Covers this 100-token request, within the shared layer cap.
+        completed = council.run_round(self.root, 'u0-0', round_id=1, jobs=jobs)
+        self.assert_complete_round(completed)
+        requests = {request['model']: request for request in self.server.requests}
+        self.assertEqual(set(requests), {collaboration.SONNET_5_5, collaboration.GEMINI_NEON,
+                                         collaboration.GROK_4_7})
+        neon = requests[collaboration.GEMINI_NEON]
+        self.assertEqual(neon['service_tier'], 'flex')
+        self.assertEqual(neon['provider']['only'], ['google-ai-studio/flex'])
+        self.assertIs(neon['provider']['allow_fallbacks'], False)
+        self.assertEqual(requests[collaboration.SONNET_5_5]['service_tier'], 'default')
+        self.assertEqual(requests[collaboration.GROK_4_7]['service_tier'], 'default')
+        self.assertEqual(requests[collaboration.SONNET_5_5]['reasoning']['effort'], 'xhigh')
+        self.assertEqual(requests[collaboration.GEMINI_NEON]['reasoning']['effort'], 'high')
+        self.assertEqual(requests[collaboration.GROK_4_7]['reasoning']['effort'], 'high')
+        for job in completed['rounds'][-1]['jobs'].values():
+            _, attempt, request = consult._load(self.root, job['exchange_id'])
+            self.assertEqual(attempt['response_service_tier'], request['service_tier'])
+
+    def test_neon_first_opinion_keeps_capacity_and_uses_per_model_effort(self):
+        self.foundation_intent_task('neon-first', version='2.4.1')
+        council.create_council(self.root, council_id='opinion', native_actors=['native-1'],
+                               first_opinion='Compare the concrete alternatives.')
+        prepared = council.prepare_round(self.root, 'opinion')
+        jobs = prepared['rounds'][0]['jobs']
+        requests = {job['model']: consult._load(self.root, job['exchange_id'])[2]
+                    for job in jobs.values()}
+        self.assertEqual(requests[collaboration.SONNET_5_5]['reasoning']['effort'], 'xhigh')
+        self.assertEqual(requests[collaboration.GEMINI_NEON]['reasoning']['effort'], 'high')
+        self.assertEqual(requests[collaboration.GROK_4_7]['reasoning']['effort'], 'high')
+        self.assertTrue(all(request['max_tokens'] == 6000 for request in requests.values()))
+        self.assertEqual(council._public_member_source(collaboration.GEMINI_NEON, prepared['P_run']),
+                         'gemini_neon')
+
     def test_u0_revocation_blocks_existing_prepared_round(self):
         self.foundation_intent_task('u0-revoked', '(U=1):', version='1.8.0')
         council.create_council(self.root, council_id='u0-0', native_actors=['native-1'],

@@ -34,7 +34,7 @@ def main(argv=None):
                          help='select one registered paper 0.5 for native Sonnet authoring; inherited on continuation')
     prepare.add_argument('--exchange-id', help='optional simple local identifier')
     prepare.add_argument('--model', default=consult.DEFAULT_MODEL)
-    prepare.add_argument('--effort', default=consult.DEFAULT_EFFORT)
+    prepare.add_argument('--effort', help='default effort from the frozen profile and selected model')
     prepare.add_argument('--max-tokens', type=int, default=consult.DEFAULT_MAX_TOKENS,
                          help='combined hidden/public output ceiling, independent of native depth')
     prepare.add_argument('--input-revision', help='optional public source/handoff revision label')
