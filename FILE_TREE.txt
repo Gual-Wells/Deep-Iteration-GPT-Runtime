@@ -46,6 +46,7 @@ codex/RETURN_VISUAL.md
 codex/ROUTER.experimental.txt
 codex/SPLIT.md
 codex/STARTUP.md
+codex/STUDENT_STUDY.md
 codex/USAGE.md
 codex/VERSION
 codex/WORKBENCH.md
@@ -63,6 +64,9 @@ codex/examples/visual-return/pipeline.png
 codex/examples/visual-return/pipeline.svg
 codex/examples/visual-return/unknown-time.json
 codex/manifest.json
+codex/student-study/catalog.json
+codex/student-study/skills/open-book-exam-study/SKILL.md
+codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md
 core/00_RESULT_SOVEREIGNTY.md
 core/05_TASK_COMMITMENT.md
 core/10_INVOCATION_AND_U0.md
@@ -487,6 +491,7 @@ runtime/codex_response.py
 runtime/codex_return.py
 runtime/codex_session.py
 runtime/codex_split.py
+runtime/codex_student_study.py
 runtime/codex_timeline.py
 runtime/codex_transport.py
 runtime/codex_usage.py
@@ -959,6 +964,7 @@ tests/test_codex_return.py
 tests/test_codex_session.py
 tests/test_codex_shared_return.py
 tests/test_codex_split.py
+tests/test_codex_student_study.py
 tests/test_codex_task_parameters.py
 tests/test_codex_timeline.py
 tests/test_codex_transport.py

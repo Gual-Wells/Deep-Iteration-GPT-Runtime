@@ -18,14 +18,16 @@ from .routing import candidate_route_key
 from .codex_transport import profile_layout
 from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
+from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v28'
+PROFILE_PROTOCOL = 'digr-codex-native-v29'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/FOUNDATION.md',
     'codex/PAPER_POOL.md',
     'codex/COMMUNITY_CRY.md',
     'codex/COMMUNITY_CRY.json',
+    POLICY_PATH,
     'codex/METHOD.md', 'codex/CHARACTER.md', 'codex/PARAMETERS.md',
     'codex/COLLABORATION.md', 'codex/PERMISSIONS.md',
     'codex/CONSULT.md',
@@ -49,6 +51,7 @@ PROFILE_FILES = (
     'codex/PAPER_POOL.md',
     'codex/COMMUNITY_CRY.md',
     'codex/COMMUNITY_CRY.json',
+    POLICY_PATH,
     'codex/METHOD.md',
     'codex/HELP.md',
     'codex/PARAMETERS.md',
@@ -446,10 +449,18 @@ def verify_distribution(root: Path) -> dict[str, Any]:
     if manifest.get('light_instructions') != 'codex/AGENTS.light.md':
         raise ValueError('unexpected Codex light instructions')
     layout = profile_layout(manifest, version)
+    if manifest['host_contract'].get('student_study') != {'protocol': POLICY_PATH, 'catalog': CATALOG_PATH}:
+        raise ValueError('unexpected Student Study entrypoints')
+    _, assets = read_catalog(root)
+    declared_assets = tuple(path for path in layout.get('supporting_instructions', ())
+                            if path.startswith(LIBRARY_PREFIX))
+    if declared_assets != assets:
+        raise ValueError('Student Study catalog and supporting instructions differ')
+    profile_files = (*PROFILE_FILES, *assets)
     hashes = manifest.get('file_sha256', {})
-    if not isinstance(hashes, dict) or set(hashes) != set(PROFILE_FILES):
+    if not isinstance(hashes, dict) or set(hashes) != set(profile_files):
         raise ValueError('profile hash set must exactly cover the declared instruction files')
-    for rel in PROFILE_FILES:
+    for rel in profile_files:
         path = (root / rel).resolve()
         if root not in path.parents:
             raise ValueError(f'profile file escapes distribution root: {rel}')
@@ -464,7 +475,7 @@ def verify_distribution(root: Path) -> dict[str, Any]:
     return {
         'protocol': manifest['protocol'],
         'version': version,
-        'checked_files': len(PROFILE_FILES),
+        'checked_files': len(profile_files),
         'verification_scope': 'LOCAL_FILE_INTEGRITY',
         'live_repository_acquisition': False,
         'global_install_performed': False,
@@ -500,12 +511,35 @@ def refresh_distribution(root: Path) -> dict[str, Any]:
         members.append({'path': rel, 'sha256': sha256(raw).hexdigest(),
                         'byte_length': len(raw), 'content': raw.decode('utf-8')})
     bundle = {'schema_version': 1, 'version': version, 'protocol': PROFILE_PROTOCOL, 'members': members}
-    (root / 'codex/EXECUTION_PROTOCOL.json').write_text(
-        json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n',
-        encoding='utf-8', newline='\n')
-    manifest['file_sha256'] = {rel: sha256((root / rel).read_bytes()).hexdigest() for rel in PROFILE_FILES}
+    _, assets = read_catalog(root)
+    supporting = manifest.get('supporting_instructions', [])
+    manifest['supporting_instructions'] = [
+        *(path for path in supporting if not path.startswith(LIBRARY_PREFIX)), *assets,
+    ]
+    bundle_path = manifest['execution_bundle']['path']
+    bundle_bytes = (json.dumps(bundle, ensure_ascii=False, sort_keys=True,
+                               separators=(',', ':')) + '\n').encode('utf-8')
+    manifest['file_sha256'] = {
+        rel: sha256(bundle_bytes if rel == bundle_path else (root / rel).read_bytes()).hexdigest()
+        for rel in (*PROFILE_FILES, *assets)
+    }
+    (root / bundle_path).write_bytes(bundle_bytes)
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     return verify_distribution(root)
+
+
+def student_study_catalog(root: Path, skill_id: str | None = None) -> dict[str, Any]:
+    """Inspect the verified local release, without inferring task relevance."""
+    verified = verify_distribution(root)
+    catalog, _ = read_catalog(root)
+    info = {'institution': catalog['institution'], 'version': verified['version'],
+            'verification_scope': verified['verification_scope']}
+    if skill_id is None:
+        return {**info, 'skills': catalog['skills']}
+    skill = next((item for item in catalog['skills'] if item['id'] == skill_id), None)
+    if skill is None:
+        raise ValueError(f'unknown Student Study skill: {skill_id}')
+    return {**info, 'skill': skill, 'content': (root / skill['entry']).read_text(encoding='utf-8')}
 
 
 def instruction_text(root: Path, layer: str) -> str:

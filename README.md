@@ -1,4 +1,4 @@
-# DIGR for Codex · Stable 2.2.0
+# DIGR for Codex · Stable 2.3.0
 
 `DIGR：任务` 开放第一层研究议会，`DIGR：：任务` 同时开放第二层内容协作。原生 Codex 与 Sonnet 5.5、Gemini 4 Hydrogen Flex、Grok 4.7 的意见和候选按同一标准比较。各外部模型共用第一层每任务 0.25 美元和第二层每任务 1.25 美元，受真实钱包和用户更窄限额约束。实际提交依现有 Split、权限与对账流程。见[当前协议](codex/PROTOCOL.md)和[使用说明](codex/HELP.md)。
 
@@ -15,6 +15,8 @@ Codex 按当前模型和推理设置工作。五档提供任务强度推断的�
 N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U 的完整调用见[使用说明](codex/HELP.md#完整参数调用)。`X=0`选择当前聊天，显式`X=1`选择本人 Gmail，旧`(X)`和`(X=Gmail)`兼容。C独立控制庭审：新任务Max默认C1、其余档C0，显式选择优先，同任务省略继承。`DIGR(Less,C=1)：任务`与`DIGR(Max,C=0)：任务`均可正常调用。实际C1在原责任完成后按[COURT](codex/COURT.md)接受真实七角色庭审，控辩双方各一位律师，书记员主动维护原件与全程案卷，黑警平等暴力威慑全体，公诉覆盖意图理解与默认忽略，交给控方律师后仍持续研究全流程诉点并及时递交，成立问题重新估参、执行和复审，直到当前无罪或误差不致罪后完成交付。X1的最终候选先审，之后发送并读回。
 
 [Community Cry](codex/COMMUNITY_CRY.md) 以可追溯的社区证据支持日常纠偏与黑警的当庭介入。每个实际参数行为输出后核对当前协议。黑警介入自动进入执行报错。
+
+[Student Study](codex/STUDENT_STUDY.md) 从作品、使用反馈和核对后的改法提炼可复用技能。开卷资料与考前速成是首个条目，DIGR 依据当前任务用途在决定结构前读取对应技能。
 
 [X 文件交付](codex/DELIVERY.md)作用于任务约定的最终文件。新任务可用 `DIGR(N=16,R=4,X=1)：…` 发送至本机配置的本人 Gmail 并读回。仅文字交付的任务沿当前聊天返回正文。
 
@@ -150,6 +152,7 @@ python -B tools/codex.py acquire --stage execution --continue-from D:/task/acqui
 | --- | --- |
 | `python -B tools/codex.py profile instructions light` | 输出轻量指令文本，供人工合并；不安装。 |
 | `python -B tools/codex.py paper-pool --help` | 查看论文池绑定、检索和来源核对的命令。 |
+| `python -B tools/codex.py profile student-study` | 查看本机同版 Student Study 目录，加 `--skill <id>` 读取技能。 |
 | `python -B tools/codex.py experience --help` | 保存明确选入的经验片段及出处；后续查看来源位置是否变化。不会自动写入全局 Memory。 |
 | `python -B tools/codex.py permissions --help` | 根据实际供给的任务授权、能力与费用事实给行动建议；不执行操作或改变宿主权限。 |
 

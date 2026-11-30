@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "institution": "Student Study",
+  "skills": [
+    {
+      "id": "open-book-exam-study",
+      "title": "开卷考试与速成资料",
+      "use_when": "从课程材料、真题和答案制作可开卷查阅的题型手册、考前速成册或修订这类资料。",
+      "entry": "codex/student-study/skills/open-book-exam-study/SKILL.md",
+      "resources": [
+        "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md"
+      ]
+    }
+  ]
+}
