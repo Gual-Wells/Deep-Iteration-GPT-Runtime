@@ -30,6 +30,7 @@ def main(argv=None):
     prepare.add_argument('--material', type=Path, action='append', default=[], help='actual UTF-8 source to include; repeatable')
     prepare.add_argument('--image', type=Path, action='append', default=[], help='actual PNG/JPEG/WebP bytes to include; repeatable')
     prepare.add_argument('--continue-from', help='same-task exchange whose exact public messages and reply are replayed')
+    prepare.add_argument('--work-return', type=Path, help='actual Codex results keyed by public work ID, returned to the requesting model')
     prepare.add_argument('--paper-root', type=Path,
                          help='select one registered paper 0.5 for native Sonnet authoring; inherited on continuation')
     prepare.add_argument('--exchange-id', help='optional simple local identifier')
@@ -77,6 +78,9 @@ def main(argv=None):
     view = commands.add_parser('inspect', help='read public source/output facts and all task exchange costs; no network or credentials')
     view.add_argument('--root', type=Path, required=True)
     view.add_argument('--exchange-id')
+    work = commands.add_parser('work', help='read actual second-layer public Codex work requests')
+    work.add_argument('--root', type=Path, required=True)
+    work.add_argument('--exchange-id', required=True)
     reconcile = commands.add_parser('reconcile-cost', help='one metadata GET or actual supplied read-back; never infer or regenerate content')
     reconcile.add_argument('--root', type=Path, required=True)
     reconcile.add_argument('--exchange-id', required=True)
@@ -96,7 +100,7 @@ def main(argv=None):
                 paper_root=args.paper_root, participation_role=args.participation_role,
                 council_scope=read(args.council_scope) if args.council_scope else None,
                 guidance=args.guidance, production_id=args.production_id, production_stage=args.production_stage,
-                candidate_exchange=args.candidate_exchange)
+                candidate_exchange=args.candidate_exchange, work_return_path=args.work_return)
         elif args.command == 'call':
             session = read(args.root / 'session.json')
             live = consult.streams_public(session['P_run'])
@@ -153,6 +157,9 @@ def main(argv=None):
                           if args.command == 'budget-approve' else codex_consult_budget.record_limit(args.root, **decide))
         elif args.command == 'inspect':
             result = consult.inspect_exchange(args.root, args.exchange_id)
+        elif args.command == 'work':
+            from runtime.codex_host_support import discover
+            result = discover(args.root, args.exchange_id)
         elif args.command == 'recover-preflight':
             result = consult.recover_preflight(args.root, args.exchange_id)
         else:

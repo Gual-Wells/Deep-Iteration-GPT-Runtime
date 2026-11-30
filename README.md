@@ -1,4 +1,4 @@
-# DIGR for Codex · Stable 2.4.1
+# DIGR for Codex · Stable 2.4.2
 
 `DIGR：任务` 开放第一层研究议会，各外部模型每任务共享 0.25 美元。用 `Claude`、`Gemini`、`Grok` 在单冒号前分别授权第二层内容协作，每个获授权模型默认独享 1.25 美元。`DIGR(Claude=2.41, Gemini)：任务` 将 Claude 的上限设为 2.41 美元，Gemini 使用默认额度。原生 Codex 与外部模型的成果按同一标准比较。真实钱包及用户给出的更窄限额共同约束实际提交。见[当前协议](codex/PROTOCOL.md)和[使用说明](codex/HELP.md)。
 

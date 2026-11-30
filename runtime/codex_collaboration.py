@@ -94,6 +94,10 @@ def neon_collaboration_policy(p_run: str) -> bool:
     return _since(p_run, (2, 4, 1))
 
 
+def host_support_policy(p_run: str) -> bool:
+    return _since(p_run, (2, 4, 2))
+
+
 def default_effort(p_run: str, model: str) -> str:
     if neon_collaboration_policy(p_run) and _ANTHROPIC_CLAUDE_MODEL.fullmatch(model):
         return 'xhigh'

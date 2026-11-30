@@ -466,6 +466,7 @@ runtime/codex_delivery.py
 runtime/codex_experience.py
 runtime/codex_foundation.py
 runtime/codex_guidance.py
+runtime/codex_host_support.py
 runtime/codex_io.py
 runtime/codex_knowledge.py
 runtime/codex_lifecycle.py
@@ -931,6 +932,7 @@ tests/test_codex_first_opinion_wallet.py
 tests/test_codex_foundation.py
 tests/test_codex_frozen_input.py
 tests/test_codex_guidance_binding.py
+tests/test_codex_host_support.py
 tests/test_codex_io.py
 tests/test_codex_knowledge.py
 tests/test_codex_layered_foundation.py

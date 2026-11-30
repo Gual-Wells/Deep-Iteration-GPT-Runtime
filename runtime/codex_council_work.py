@@ -36,7 +36,7 @@ def requests_from_body(body: str) -> list[dict]:
     """Recognize an unquoted closing block; an invalid block creates no work."""
     lines = body.rstrip().split('\n')
     lines = [line.removesuffix('\r') for line in lines]
-    if lines[-1] != _CLOSE or _OPEN not in lines:
+    if not lines or lines[-1] != _CLOSE or _OPEN not in lines:
         return []
     start = len(lines) - 1 - lines[::-1].index(_OPEN)
     fence = ''
@@ -75,16 +75,23 @@ def requests_from_body(body: str) -> list[dict]:
 
 def observed_requests(attempt: Mapping, body: str | None) -> dict[str, dict]:
     """Use the same identity during discovery and later source verification."""
-    if (body is None or attempt['participation_role'] != 'council_member'
-            or attempt['transport_status'] != 'RESPONDED' or attempt['public_status'] != 'COMPLETE'
-            or not codex_collaboration.CLAUDE_MODEL.search(
-                attempt['collaboration_contract']['requested_model'])
-            or (attempt.get('response_model') and not codex_collaboration.CLAUDE_MODEL.search(
-                attempt['response_model']))):
+    current = codex_collaboration.host_support_policy(attempt.get('P_run', ''))
+    role = attempt.get('participation_role')
+    if (body is None or role not in ({'council_member', 'consult_guidance'} if current else {'council_member'})
+            or attempt['transport_status'] != 'RESPONDED' or attempt['public_status'] != 'COMPLETE'):
+        return {}
+    requested = attempt['collaboration_contract']['requested_model']
+    model_ok = (codex_collaboration.observed_model_matches(attempt['P_run'], requested,
+                    attempt.get('response_model')) if current else
+                bool(codex_collaboration.CLAUDE_MODEL.search(requested)) and
+                (not attempt.get('response_model') or bool(codex_collaboration.CLAUDE_MODEL.search(
+                    attempt['response_model']))))
+    if not model_ok:
         return {}
     if sha256(body.encode('utf-8')).hexdigest() != attempt['public_sha256']:
         raise ValueError('Native work source differs from the observed public output')
-    source = {'scope': attempt['council_scope'], 'exchange_id': attempt['exchange_id'],
+    source = {'scope': attempt.get('council_scope', attempt.get('task_binding')),
+              'exchange_id': attempt['exchange_id'],
               'request_sha256': attempt['request_sha256'], 'public_sha256': attempt['public_sha256']}
     requests = {}
     for ordinal, request in enumerate(requests_from_body(body), start=1):

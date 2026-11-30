@@ -329,3 +329,11 @@ python -B tools/codex.py visits repair --root D:/task/session --actor D01 --begi
 1.6+法院CLI默认返回短回执，`--full`按需取得完整对象；旧pin默认及Python API仍完整。`court packet --root TASK --role ROLE`提供当前原件入口、角色必读来源、逐指控有效回应和上轮字节变化；它不产生已读或研究证明。新C选择及历史进入RETURN与材料绑定。
 
 短回执用于登记/状态，packet用于真实初读、受影响再入或恢复，可能比status大。取得足够材料后继续该问题，按新材料、身份变化或实际失效刷新；不要每次提交前机械串行status、packet与全量重读。packet的record_locator和current_user_input.snapshot_locator可取得本轮真实用户字节，原补充文件日后改变也不替换受审快照。
+
+## 两层 API 协作者请求宿主工作（2.4.2 起）
+
+两层使用同一公开请求格式。在公开正文末尾独立放置 `[[CODEX NATIVE WORK]]`，接 JSON 数组，再放置 `[[END CODEX NATIVE WORK]]`。每项包含 `work` 和 `informs` 两个非空字符串，说明具体工作及其服务的判断。第一层沿 `council native-work`、`native-work-return` 和 `NATIVE_WORK_RETURN` 轮执行。
+
+第二层执行 `consult work --root TASK --exchange-id REQUEST` 读取已完整收到且型号匹配的实际请求。Codex 完成工作后准备 UTF-8 JSON 文件，例如 `{"work-实际ID":{"outcome":"COMPLETE","output":"result.md","sources":["original-window.md"]}}`。路径相对该 JSON 文件定位，也可使用明确绝对路径。不可用结果使用 `UNAVAILABLE`，输出中说明实际情况。可选择本次已得到结果的部分工作 ID，后续继续回传其余需要的结果。
+
+执行 `consult prepare --root TASK --input current.md --model 请求模型 --continue-from REQUEST --work-return returns.json`，并沿用实际 `--guidance` 或正式产出参数。此步将原请求与输出、原件字节及散列冻结入实际请求，不凭文件路径假装传入内容。执行正常 Split、预算预留和 `call` 后才算实际发送。调用前重新核对原公开工作身份、当前输入及已准备的结果快照。Main 继续承接新的需求并组织实际成果，辅助工作清单本身不能作为完成稿。

@@ -236,6 +236,10 @@ def _receipt(directory: Path, attempt: Mapping[str, Any], request: Mapping[str, 
     digest = consult._hash(raw)
     if not raw.decode('utf-8').strip() or attempt.get('public_sha256') != digest:
         raise ValueError('Production requires the actual complete Claude public body')
+    if codex_collaboration.host_support_policy(binding['P_run']):
+        from .codex_council_work import requests_from_body
+        if requests_from_body(raw.decode('utf-8')):
+            raise ValueError('Production still requests Codex support; continue to the actual candidate result')
     return {'exchange_id': attempt['exchange_id'], 'request_sha256': attempt['request_sha256'],
             'public_sha256': digest, 'public_path': path.as_posix(), 'model': attempt['response_model'],
             'generation_id': attempt.get('generation_id')}

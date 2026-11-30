@@ -141,6 +141,19 @@ def _generic_system(p_run: str) -> str:
 
 def _model_system(p_run: str, model: str, participation_role: str = 'consult_guidance',
                   *, council_scope: Mapping[str, Any] | None = None) -> str:
+    if codex_collaboration.host_support_policy(p_run):
+        from .codex_host_support import instruction
+        if participation_role == 'council_member':
+            if (council_scope or {}).get('purpose') == codex_collaboration.FOUNDATION_INTENT_PURPOSE:
+                from .codex_council import _FOUNDATION_INTENT_PROMPT
+                foundation = _FOUNDATION_INTENT_PROMPT.replace(
+                    'Return one complete public U0 draft in this response. Do not request delegated work or look '
+                    'for the native draft.',
+                    'Lead the intent consultation and return a complete public U0 draft. Request Codex '
+                    'support if needed to understand the supplied task, but do not seek the native draft.')
+                return foundation + '\n\n' + instruction(1)
+            return _COUNCIL_MEMBER_SYSTEM.replace('Claude subcouncil', 'external council group', 1) + '\n\n' + instruction(1)
+        return instruction(2) + _LOGICAL_JUDGMENT
     if participation_role == 'council_member':
         if not codex_collaboration.council_enabled(p_run):
             raise ValueError('Council membership requires the current council profile')
@@ -177,6 +190,12 @@ def _paper_system(addon_version: str, model: str = DEFAULT_MODEL, *, p_run: str 
               codex_collaboration.GEMINI_HYDROGEN: 'Gemini 4 Hydrogen',
               codex_collaboration.GEMINI_NEON: 'Gemini 4 Neon',
               codex_collaboration.GROK_4_7: 'Grok 4.7'}.get(model)
+    if codex_collaboration.host_support_policy(p_run):
+        from .codex_host_support import instruction
+        system = system.replace('you need not operate '
+            'tools, issue engineering work orders, manage records or approve each edit.',
+            'actively direct its source, engineering and implementation support as needed.')
+        system += '\n\n' + instruction(2)
     return system.replace('You are Sonnet,', f'You are {author},', 1) if author else system
 
 
@@ -772,7 +791,7 @@ def prepare_request(
     paper_root: Path | None = None,
     participation_role: str = 'consult_guidance', council_scope: Mapping[str, Any] | None = None,
     guidance: bool = False, production_id: str | None = None, production_stage: str | None = None,
-    candidate_exchange: str | None = None,
+    candidate_exchange: str | None = None, work_return_path: Path | None = None,
 ) -> dict[str, Any]:
     """Build the exact public messages, expanding only explicitly selected files.
 
@@ -781,6 +800,8 @@ def prepare_request(
     Prepared context is not described as transmitted until transport starts.
     """
     root, session, lifecycle = _task(root, active=True)
+    if work_return_path is not None and participation_role != 'consult_guidance':
+        raise ValueError('Council work returns use the registered council round')
     _text('model', model)
     if effort is None:
         effort = codex_collaboration.default_effort(session['P_run'], model)
@@ -818,6 +839,7 @@ def prepare_request(
     messages: list[dict] = [{'role': 'system', 'content': _model_system(
         session['P_run'], model, participation_role, council_scope=council_scope)}]
     system_transition = None
+    host_work_return = None
     parent_request_sha256 = None
     previous_sources = []
     authoring_scope, paper_value, paper_batch = None, None, None
@@ -932,6 +954,11 @@ def prepare_request(
         returned_sources, returned_text = native_work_context(root, council_scope, exchange_id)
         sources.extend(returned_sources)
         parts.append(returned_text)
+    if work_return_path is not None:
+        from .codex_host_support import return_context
+        returned_sources, returned_text, host_work_return = return_context(root, continue_from, model, work_return_path)
+        sources.extend(returned_sources)
+        parts.append(returned_text)
     content: Any = '\n'.join(parts)
     if images:
         content = [{'type': 'text', 'text': content}]
@@ -984,6 +1011,8 @@ def prepare_request(
                'evidence_scope': 'selected actual public bytes; no semantic or authorization certification'}
     if binding is not None:
         attempt['task_binding'] = binding
+    if host_work_return is not None:
+        attempt['host_work_return'] = host_work_return
     if purpose is not None:
         attempt['consult_purpose'] = purpose
         if production is not None:
@@ -1419,6 +1448,9 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
                 _require_current_authoring(root, current_session, current_lifecycle, attempt)
             if production is not None:
                 codex_production.require_current(root, production, request=request)
+            if attempt.get('host_work_return') is not None:
+                from .codex_host_support import verify_return
+                verify_return(root, attempt, request)
             if role == 'council_member':
                 _member_scope(root, attempt['council_scope'], active=True, exchange_id=exchange_id,
                               dispatch=layered, model=request['model'])

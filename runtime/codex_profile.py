@@ -20,7 +20,7 @@ from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v31'
+PROFILE_PROTOCOL = 'digr-codex-native-v32'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/FOUNDATION.md',

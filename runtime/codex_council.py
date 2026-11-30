@@ -308,7 +308,8 @@ def create_council(root: Path, *, council_id: str, native_actors: Sequence[str],
             state['first_opinion_decision'] = first_opinion
         if foundation_intent:
             state['foundation_intent'] = {'task_uuid': session['task_uuid']}
-        if codex_collaboration.native_work_policy(session['P_run']) and not foundation_intent:
+        if codex_collaboration.native_work_policy(session['P_run']) and (
+                not foundation_intent or codex_collaboration.host_support_policy(session['P_run'])):
             state['native_work'] = {}
         _save_packet(directory, state, sources, lifecycle)
         _new_cycle(state, native_actors=actors, members=list(members), deadline_seconds=deadline_seconds)
@@ -532,6 +533,8 @@ def _native_work_window(state: Mapping, lifecycle: Mapping, actor: str) -> None:
     codex_collaboration.require_council_permission(lifecycle)
     if 'first_opinion_decision' in state:
         codex_collaboration.require_first_opinion_permission(lifecycle)
+    if state.get('foundation_intent'):
+        codex_collaboration.require_foundation_intent_enabled(lifecycle)
     cycle = _cycle(state)
     if (state['phase'] != 'INITIAL' or state['packets'][-1]['input_ref'] != _input_ref(lifecycle)
             or datetime.now(timezone.utc) >= datetime.fromisoformat(cycle['deadline_at'])):
@@ -641,7 +644,8 @@ def prepare_round(root: Path, council_id: str, *, kind: str = 'INDEPENDENT',
         foundation_intent = bool(state.get('foundation_intent'))
         if foundation_intent:
             codex_collaboration.require_foundation_intent_enabled(lifecycle)
-        if foundation_intent and (state['rounds'] or kind != 'INDEPENDENT'):
+        if foundation_intent and (state['rounds'] or kind != 'INDEPENDENT') and not (
+                codex_collaboration.host_support_policy(state['P_run']) and kind == codex_council_work.ROUND_KIND):
             raise ValueError('Parallel U0 prepares one independent round per content input')
         paired = codex_collaboration.parallel_external_policy(state['P_run'])
         if (paired and (foundation_intent or first_opinion) and model is not None
@@ -1121,7 +1125,8 @@ def automatic_round_plan(root: Path, council_id: str, *, round_id: int,
         raise ValueError('Automatic quotes require an actual prepared round')
     record = state['rounds'][round_id - 1]
     returning = record['kind'] == codex_council_work.ROUND_KIND
-    if record['status'] != 'PREPARED' or (round_id != 1 and (intent or not returning)):
+    if record['status'] != 'PREPARED' or (round_id != 1 and (
+            not returning or intent and not codex_collaboration.host_support_policy(state['P_run']))):
         raise ValueError('Automatic quotes require the prepared independent round or its native work return')
     jobs = {mid: job for mid, job in record['jobs'].items() if job['status'] == 'PREPARED'}
     if split_paths is None and split_path is not None and len(jobs) == 1:
@@ -1139,7 +1144,7 @@ def automatic_round_plan(root: Path, council_id: str, *, round_id: int,
         previous = claims.get(codex_collaboration.external_participant(state['P_run'], request['model']))
         if previous and not returning:
             raise ValueError('A collaborator already holds its first opinion; inspect the existing exchange')
-        if returning and (not previous or previous['exchange_id'] != job['scope']['first_opinion_exchange_id']):
+        if returning and not intent and (not previous or previous['exchange_id'] != job['scope']['first_opinion_exchange_id']):
             raise ValueError('A native work return needs the requesting collaborator’s original wallet claim')
         quote = codex_consult_budget.claude_council_quote(
             request, config_path=config_path, layer_ceiling=cap,
