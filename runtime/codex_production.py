@@ -142,7 +142,11 @@ def start(root: Path, production_id: str, *, scope_path: Path, actor: str, dispa
     directory = _directory(root, production_id)
     with _writer(root):
         lifecycle = require_active(root)
-        codex_collaboration.require_claude_permission(session['P_run'], consult.DEFAULT_MODEL, lifecycle)
+        if codex_collaboration.per_model_content_policy(session['P_run']):
+            if lifecycle['claude_policy']['mode'] != 'ALLOW':
+                raise ValueError('Formal production requires an authorized second-layer model')
+        else:
+            codex_collaboration.require_claude_permission(session['P_run'], consult.DEFAULT_MODEL, lifecycle)
         if (directory / 'production.json').exists():
             raise ValueError('Production assignment already exists; inspect its actual state')
         authoring_scope = (consult._selected_paper(root, session, paper_root)[0]
@@ -317,7 +321,8 @@ def _peer_arbitrations(root: Path, directory: Path, state: Mapping[str, Any],
 
 
 def _peer_decision(root: Path, directory: Path, state: Mapping[str, Any], *,
-                   decision_ref: str, candidate_exchanges: Sequence[str], reviews: Sequence[str]) -> dict:
+                   decision_ref: str, candidate_exchanges: Sequence[str], reviews: Sequence[str],
+                   budget_stops: Sequence[str] = ()) -> dict:
     decision_ref = consult._text('actual Main decision reference', decision_ref)
     if state['native'] is None:
         raise ValueError('Comparison requires the actual assigned native candidate')
@@ -332,7 +337,26 @@ def _peer_decision(root: Path, directory: Path, state: Mapping[str, Any], *,
             raise ValueError('Compare at most one current candidate from each external model')
         models.add(request['model'])
         candidates.append(candidate)
-    if not candidates:
+    stops = []
+    if budget_stops and not codex_collaboration.per_model_content_policy(state['P_run']):
+        raise ValueError('Budget fallback requires the current per-model collaboration policy')
+    for exchange in budget_stops:
+        _, attempt, request = consult._load(root, exchange)
+        disposition = attempt.get('budget_disposition', {})
+        budget_stopped = (disposition.get('status') == 'BUDGET_STOPPED'
+                          and attempt['transport_status'] == 'PREPARED' and attempt['billing_status'] == 'NOT_ATTEMPTED')
+        budget_truncated = (disposition.get('status') == 'BOUNDED'
+                            and attempt['transport_status'] == 'RESPONDED' and attempt.get('finish_reason') == 'length'
+                            and attempt['public_status'] != 'COMPLETE')
+        if (attempt.get('production') != binding or attempt.get('input_ref') != binding['input_ref']
+                or request['model'] in models or not (budget_stopped or budget_truncated)):
+            raise ValueError('Budget fallback needs a distinct candidate exchange stopped by its current allowance')
+        _verify_request(binding, paths, request)
+        models.add(request['model'])
+        stops.append({'exchange_id': exchange, 'request_sha256': attempt['request_sha256'],
+                      'model': request['model'], 'budget_disposition': disposition,
+                      'public_sha256': attempt.get('public_sha256')})
+    if not candidates and not stops:
         raise ValueError('Comparison requires at least one complete external candidate for the same assignment')
     external_reviews = []
     reviewed = set()
@@ -343,17 +367,19 @@ def _peer_decision(root: Path, directory: Path, state: Mapping[str, Any], *,
             raise ValueError('Each optional review must match a different compared external candidate')
         reviewed.add(candidate)
         external_reviews.append({'arbitration': receipt, 'binding': review})
-    return {'decision_ref': decision_ref, 'candidates': candidates, 'reviews': external_reviews}
+    return {'decision_ref': decision_ref, 'candidates': candidates, 'reviews': external_reviews,
+            **({'budget_stops': stops} if stops else {})}
 
 
 def record_applied(root: Path, production_id: str, *, arbitration_exchange: str | None = None,
                    output_path: Path, effect: str, peer_exchange: str | Sequence[str] | None = None,
-                   candidate_exchanges: Sequence[str] = (), decision_ref: str | None = None) -> dict:
+                   candidate_exchanges: Sequence[str] = (), decision_ref: str | None = None,
+                   budget_stops: Sequence[str] = ()) -> dict:
     """Record the frozen pin's decision evidence and the actual final bytes."""
     root, session, _ = _task(root, active=True)
     p_run = session['P_run']
     comparison = codex_collaboration.peer_collaboration(p_run)
-    if not comparison and (decision_ref is not None or candidate_exchanges or not arbitration_exchange):
+    if not comparison and (decision_ref is not None or candidate_exchanges or budget_stops or not arbitration_exchange):
         raise ValueError('This pin requires the actual scoped Claude arbitration')
     effect = consult._text('actual decision effect on the final output', effect)
     peer_ids = [peer_exchange] if isinstance(peer_exchange, str) else list(peer_exchange or ())
@@ -373,7 +399,7 @@ def record_applied(root: Path, production_id: str, *, arbitration_exchange: str 
         if comparison:
             review_ids = ([arbitration_exchange] if arbitration_exchange else []) + peer_ids
             basis = _peer_decision(root, directory, state, decision_ref=decision_ref,
-                                   candidate_exchanges=candidate_exchanges, reviews=review_ids)
+                                   candidate_exchanges=candidate_exchanges, reviews=review_ids, budget_stops=budget_stops)
         else:
             receipt, binding = _arbitration(root, directory, state, arbitration_exchange)
             basis = {'arbitration': receipt, 'binding': binding}
@@ -465,7 +491,8 @@ def _inspect(root: Path, session: Mapping[str, Any], lifecycle: Mapping[str, Any
         if codex_collaboration.peer_collaboration(session['P_run']):
             observed = _peer_decision(root, directory, state, decision_ref=applied['decision_ref'],
                 candidate_exchanges=[item['exchange_id'] for item in applied['candidates']],
-                reviews=[item['arbitration']['exchange_id'] for item in applied['reviews']])
+                reviews=[item['arbitration']['exchange_id'] for item in applied['reviews']],
+                budget_stops=[item['exchange_id'] for item in applied.get('budget_stops', ())])
             if any(applied[key] != value for key, value in observed.items()):
                 raise ValueError('Applied comparison evidence changed')
         else:

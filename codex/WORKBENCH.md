@@ -2,7 +2,7 @@
 
 长任务从已有笔记开始，必要时再使用这些标准库工具。社区证据与现行纠偏规则走 `cc inspect/search/assess`，C1 直接介入与恢复走 `court cc-intervene/cc-resume`，见 [Community Cry](COMMUNITY_CRY.md)。统一入口是 `python -B tools/codex.py`；Claude提交的原生分工及`consult split`／`call --split-plan`见必读[SPLIT](SPLIT.md)。工作台、版本和访时工具保存实际事实。外部推理仅从满足角色、费用与 Split 条件的调用入口提交。
 
-按 [PROTOCOL](PROTOCOL.md) 解释任务冻结版本和用户当前选择。Stable 的 `task lifecycle/report` 给出当前 `claude_policy`。单冒号为 `COUNCIL_ONLY`，双冒号为 `ALLOW`。普通话明确更改时用 `task handle --claude-selection COUNCIL_ONLY|ALLOW|DENY` 绑定真实当前原话。已有任务按原 pin 的枚举及费用契约恢复。`profile classify --pin <版本@完整SHA>` 可离线预览对应语义，省略 pin 时预览当前分发，真实获取仍走 `acquire`。
+按任务的冻结版本解释用户当前选择。`task lifecycle` 的 `claude_policy.content_model_ceilings_usd` 显示第二层授权模型及金额。完整调用头更新该清单，普通补充沿用。用户明确撤销全部第二层许可时用 `task handle --claude-selection COUNCIL_ONLY` 绑定原话，撤销外部模型两层许可时用 `DENY`。`--claude-selection ALLOW` 仅适用于其原冻结语义支持的旧 pin。`profile classify --pin <版本@完整SHA>` 可离线预览对应语义，省略 pin 时预览当前分发。真实获取仍走 `acquire`。见 [PROTOCOL](PROTOCOL.md)。
 
 学术任务用 [Paper Pool](PAPER_POOL.md) 识别当前委托、派发工作、检索可回指原件并记录实际结果。入口为 `python -B tools/codex.py paper-pool --help`。1.x 的五项附属用对应的原 P_run 分发和资料绑定恢复。
 
@@ -47,13 +47,17 @@ CLI默认使用直接HTTPS：同次读取Git ref和Branches，SHA必须一致。
 
 ### 两层 Claude 的费用依据
 
-在本版新单冒号任务中，用 `council create --first-opinion "仍然开放的具体取舍" --facts FACTS.md` 加所用任务根、议会 ID 和真实原生 actor，进入 [COUNCIL](COUNCIL.md#单冒号的独立首发) 的双成员首发。宿主判断真实决定窗口，按需以 `--deadline-seconds` 调整默认 300 秒。用 `prepare-round` 准备 exchange，为每个成员的 exchange 完成实际 Split。Sonnet 5.5 与 Carbon 默认各用 high，分别有 6,000 总输出 token 起步。有预期回传时，在第一层累计上限内为首轮及必要续答估算余量。
+仅启用第一层时，用 `council create --first-opinion "仍然开放的具体取舍" --facts FACTS.md` 加任务根、议会 ID 和真实原生 actor 发起独立首发。宿主按实际决定窗口设置期限，默认 300 秒。用 `prepare-round` 准备 exchange，为每个成员完成实际 Split。Sonnet 5.5、Gemini 4 Hydrogen 和 Grok 4.7 默认各用 high 和 6,000 总输出 token 起步。有预期回传时，在第一层累计上限内为首轮及必要续答估算余量。见 [COUNCIL](COUNCIL.md#仅启用第一层时的独立首发)。
 
 首发的问题可以是希望 Claude 帮忙发现选项的真实用途或构形选择。把它可能改变的决定和已具备的材料落在当前 Split 和公开阶段。后续按实际所得选择有新贡献的议会研究或正式指导，沿对应角色及费用入口准备。
 
 纯文本首发走 OpenRouter 官方接口，且同一配置能查询模型价格及账户实际余额时，用 `council run-round --root TASK --council-id ID --round-id 1 --member-splits SPLITS.json`。SPLITS.json 将每个实际成员 ID 映射到该成员的 Split 文件。价格与余额取该配置实际响应，预留受分层上限、共享钱包和用户限额约束。密钥用量或密钥额度单列。采用其他提供商或无账户余额查询权限时，用 `--plan PLAN.json` 提供同一实际账户的费用事实。已提交的首发含空答均沿原 exchange 读回和对账，有实际 Codex 工作回传才按该请求另作同线续答。
 
-当前实际用户选择直接提供对应层的额度内费用许可。1.7 起，Sonnet 和 Carbon 按实际费用及预留共同占用各层额度。单冒号和双冒号的第一层每任务累计 0.25 美元，双冒号第二层累计 1.25 美元。发送时提供当前价格、完整请求输入量上界、真实钱包余额与保守费用上界。共享钱包在同一事务中核对本层已知费用、未结预留和本次预留，沿用用户实际任务限额。 成功对接时的公开目录展示见 [STARTUP](STARTUP.md)，可用 `profile quotes` 流式读取两个型号。
+第一层每任务累计 0.25 美元。第二层按模型参数核对授权和各自剩余额度，裸名默认 1.25 美元。发送时提供当前价格、完整请求输入量上界、真实钱包余额与保守费用上界。共享钱包在同一事务中核对对应额度的已知费用、未结预留和本次预留，同时应用钱包和任务总限额。`consult budget-preview` 的 `layer_budgets` 显示第一层，`content_model_budgets` 显示各授权模型的上限、可用金额及计划预留。`profile quotes` 可流式读取公开目录价。见 [STARTUP](STARTUP.md)。
+
+把竞争同一余额的第一、第二层实际工作一起提交给 `consult budget-preview`。发送顺序按其 `requests` 排列，先保证第二层，再保证第一层，每层为 Claude、Gemini、Grok。没有单独的用户总上限时可省略 `task_ceiling_usd`。每项显示分配后的输出上限、费用预留与预算状态。上项结算释放的余额纳入后续发送；同层额度和每个模型的独享额度仍分别生效。
+
+`consult call` 在实际预留时复算余额，并返回 `budget_disposition`。看到 `BOUNDED` 时按实际公开结果使用；看到 `BUDGET_STOPPED` 时停止该项付费并继续备选工作。登记正式产出的预算降级时，用 `production record-applied --decision-ref … --budget-stopped-exchange … --output … --effect …` 绑定实际停发或因输出上限截断的候选。已有完整外部候选时仍用 `--candidate-exchange` 加入比较。
 
 两种入口均可用 `consult budget-preview --root TASK --input INPUT.json --out PREVIEW.json` 提前估算。输入 `wallet_id`、`task_ceiling_usd`、`scope` 和 `jobs`。每项给当前费用 `facts`、`ceiling_usd` 及已准备的 `exchange_id`。为在议会开始前估算，也可用 `planned_council_member` 代替 `exchange_id`，写明实际用途 `purpose`、型号 `model` 和合计输出上限 `max_tokens`。预览的 `layer_budgets` 给出适用层的实际余量和拟预留额度。发送按当前入口授权、钱包和 Split 执行。
 

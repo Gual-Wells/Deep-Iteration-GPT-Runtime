@@ -20,7 +20,7 @@ from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v29'
+PROFILE_PROTOCOL = 'digr-codex-native-v30'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/FOUNDATION.md',
@@ -277,8 +277,9 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         if stack:
             return {**base, 'classification': 'INVALID', 'reason': 'unclosed parameter parentheses'}
         return {**base, 'reason': 'protocol discussion without a complete invocation surface'}
-    from .codex_collaboration import COUNCIL_ONLY, delimiter_policy, layered_policy
+    from .codex_collaboration import COUNCIL_ONLY, delimiter_policy, layered_policy, per_model_content_policy
     modern_separator = p_run is None or delimiter_policy(p_run)
+    per_model_content = p_run is None or per_model_content_policy(p_run)
     separator_length = 1
     if modern_separator:
         while separator + separator_length < len(tail) and tail[separator + separator_length] in ':：':
@@ -289,6 +290,9 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
     if retired_paper_entry:
         return {**base, 'classification': 'INVALID',
                 'reason': 'DIGRP is retired for new tasks; use DIGR or restore the original pin'}
+    if per_model_content and separator_length != 1:
+        return {**base, 'classification': 'INVALID',
+                'reason': 'use one task-separator colon; Claude, Gemini and Grok are the second-layer parameters'}
     if separator_length > 2:
         return {**base, 'classification': 'INVALID', 'reason': 'use one or two task-separator colons'}
     if not task.strip():
@@ -302,7 +306,7 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         depth = resolve_defaults(execution_parameters, preference_only=preference_only,
                                  project_research=project_research,
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
-                                 u0_council=u0_council)
+                                 u0_council=u0_council, per_model_content=per_model_content)
         if formal_task_parameters:
             declared = depth['explicit_overrides']
             if standalone_x is not None:
@@ -316,7 +320,12 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         return {**base, 'classification': 'INVALID', 'reason': str(exc)}
     layered = p_run is None or layered_policy(p_run)
     selection = {}
-    if modern_separator:
+    if per_model_content:
+        ceilings = depth['content_model_ceilings_usd']
+        selection = {'task_separator': tail[separator],
+                     'claude_selection': 'ALLOW' if any(ceilings.values()) else COUNCIL_ONLY,
+                     'content_model_ceilings_usd': ceilings}
+    elif modern_separator:
         double = separator_length == 2
         selection = {'task_separator': tail[separator:separator + separator_length],
                      'claude_selection': 'ALLOW' if double else COUNCIL_ONLY if layered else 'DENY'}

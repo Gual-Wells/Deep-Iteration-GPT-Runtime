@@ -124,6 +124,7 @@ def main(argv=None):
                     print(json.dumps({'event': 'result', 'exchange_id': args.exchange_id,
                         'public_path': result.get('public_path'), 'public_status': attempt.get('public_status'),
                         'billing_status': attempt.get('billing_status'), 'known_cost_usd': attempt.get('known_cost_usd'),
+                        **({'budget_disposition': attempt['budget_disposition']} if 'budget_disposition' in attempt else {}),
                         'identity': result.get('sonnet_model_identity') or result.get('carbon_model_identity'),
                         'recovery': 'live read --reader commentary --exchange-id ' + args.exchange_id
                                     + (' --format commentary' if stable else ''),
@@ -142,7 +143,7 @@ def main(argv=None):
             if args.command == 'budget-preview':
                 supplied = read(args.input)
                 result = codex_consult_budget.preview(args.root, jobs=supplied['jobs'],
-                    task_ceiling_usd=supplied['task_ceiling_usd'], scope=supplied['scope'], wallet_id=supplied['wallet_id'])
+                    task_ceiling_usd=supplied.get('task_ceiling_usd'), scope=supplied['scope'], wallet_id=supplied['wallet_id'])
                 consult._write(args.out, result, new=True)
             else:
                 text = args.reply_file.read_bytes().decode('utf-8-sig')

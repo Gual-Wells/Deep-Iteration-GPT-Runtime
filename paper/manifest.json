@@ -11,7 +11,7 @@
   "mapping_contract": "source-bound-native-v1",
   "file_sha256": {
     "paper/VERSION": "c9f56eb9348cbc8345bdaea7ca24c9f960e1598af05472794760a2682ff07a8c",
-    "paper/PROTOCOL.md": "f43a5e31f94c12ef8c43e089304a6da015f7980817f8ebe3d49ea202e23bfe21",
+    "paper/PROTOCOL.md": "8b91aa8907202b982f49eb04524b2fbb3df3fa717a188de30109f08f1efd0499",
     "paper/DATA.md": "3cfad044dfa10daf2ced83b51c243e08f0db9a3e6a1177d3ecda53eb1ed26a7b",
     "paper/PDF_DESIGN.md": "2ca1484e2010b244eb89c7d27e3921c555fe7b49786cf608f3b93e0ca2272d98",
     ".agents/skills/digr-paper/SKILL.md": "a4d06e73aa7f4658c0e1f58b07755d7f3dbee76cb779323e2606d33963469f0b",

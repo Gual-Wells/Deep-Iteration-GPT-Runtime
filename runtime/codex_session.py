@@ -263,7 +263,11 @@ def create_session(root: Path, *, request: Path, p_run: str,
         if preferences is not None:
             if formal_task_parameters(p_run) and 'X' in explicit and 'X' not in preferences['explicit_overrides']:
                 raise ValueError('X selection must come from the original user header, not an added parameter record')
-            from .codex_collaboration import u0_council_parameter
+            from .codex_collaboration import CONTENT_MODEL_PARAMETERS, per_model_content_policy, u0_council_parameter
+            if per_model_content_policy(p_run) and any(
+                    isinstance(key, str) and key.casefold() in {name.casefold() for name in CONTENT_MODEL_PARAMETERS}
+                    for key in explicit):
+                raise ValueError('Content model authorization must come from the actual invocation header')
             if u0_council_parameter(p_run) and 'U' in explicit and 'U' not in preferences['explicit_overrides']:
                 raise ValueError('U must come from the actual user invocation header')
             if court_mode_parameter(p_run) and 'C' in explicit and 'C' not in preferences['explicit_overrides']:
@@ -351,7 +355,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
             }
             if 'claude_selection' in invocation:
                 metadata['initial_invocation'].update({key: invocation[key] for key in
-                    ('task_separator', 'claude_selection', 'work_profile') if key in invocation})
+                    ('task_separator', 'claude_selection', 'work_profile', 'content_model_ceilings_usd')
+                    if key in invocation})
                 metadata['execution_profile']['claude_selection'] = invocation['claude_selection']
             if 'work_profile' in invocation:
                 metadata['execution_profile']['work_profile'] = invocation['work_profile']
@@ -359,11 +364,16 @@ def create_session(root: Path, *, request: Path, p_run: str,
                 metadata['execution_profile']['native_model_selection'] = 'ACTIVE_CODEX_SETTINGS'
                 metadata['execution_profile'].pop('fee_authorization', None)
                 if codex_collaboration.standing_claude_budget_policy(p_run):
-                    metadata['execution_profile']['initial_fee_basis'] = 'STANDING_CLAUDE_LAYER_LIMITS'
+                    per_model_content = codex_collaboration.per_model_content_policy(p_run)
+                    metadata['execution_profile']['initial_fee_basis'] = (
+                        'COUNCIL_AND_SELECTED_CONTENT_MODEL_LIMITS' if per_model_content else 'STANDING_CLAUDE_LAYER_LIMITS')
                     metadata['execution_profile']['initial_claude_layer_ceilings_usd'] = {
                         layer: ceiling for layer, ceiling in codex_collaboration.layer_ceilings(p_run).items()
                         if invocation['claude_selection'] == 'ALLOW' or layer == 'COUNCIL'
                     }
+                    if per_model_content:
+                        metadata['execution_profile']['initial_content_model_ceilings_usd'] = (
+                            invocation['content_model_ceilings_usd'])
                 else:
                     metadata['execution_profile']['initial_fee_basis'] = (
                         'COUNCIL_WALLET_ONLY' if invocation['claude_selection'] == 'COUNCIL_ONLY'

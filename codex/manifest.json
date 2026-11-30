@@ -1,7 +1,7 @@
 {
   "name": "DIGR Codex Native Profile",
-  "version": "2.3.0",
-  "protocol": "digr-codex-native-v29",
+  "version": "2.4.0",
+  "protocol": "digr-codex-native-v30",
   "status": "stable",
   "language": "zh-CN",
   "version_path": "codex/VERSION",
@@ -91,14 +91,13 @@
     "split_contract": "digr-native-split-1",
     "split_external_model_calls": 0,
     "unified_entrypoint": "DIGR",
-    "collaboration_activation": "CURRENT_USER_CLAUDE_CHOICE_THEN_ACTUAL_REQUEST_AND_SCOPE",
+    "collaboration_activation": "CURRENT_USER_CONTENT_MODEL_PARAMETERS_THEN_ACTUAL_REQUEST_AND_SCOPE",
     "legacy_c_p_aliases": "DIGRC_COMPATIBILITY_INPUT; DIGRP_ONLY_IN_FROZEN_PRE_2_0_PINS",
     "compatibility_aliases": [
       "DIGRC"
     ],
     "claude_selection": {
-      "single_colon": "COUNCIL_ONLY",
-      "double_colon": "ALLOW"
+      "single_colon": "COUNCIL_AND_EXPLICIT_CONTENT_MODELS"
     },
     "claude_delimiter_since": "0.15.0",
     "subjective_content_driver": "FORMAL_CONTENT_WHEN_ACTUALLY_REQUIRED",
@@ -124,18 +123,36 @@
     ],
     "claude_layered_since": "1.0.0",
     "claude_fee_authority": {
-      "since": "1.3.0",
-      "single_colon": "CURRENT_USER_SELECTION_COUNCIL_WITHIN_LAYER_AND_WALLET",
-      "double_colon": "CURRENT_USER_SELECTION_BOTH_LAYERS_WITHIN_LAYER_AND_WALLET"
+      "since": "2.4.0",
+      "council": "SHARED_TASK_COUNCIL_LIMIT_WITHIN_WALLET",
+      "content": "SOURCE_BOUND_MODEL_LIMIT_WITHIN_TASK_AND_WALLET_LIMITS"
     },
-    "double_colon_layer_budget": {
-      "since": "1.2.1",
-      "scope": "CUMULATIVE_PER_TASK_PER_LAYER",
-      "ceilings_usd": {
-        "COUNCIL": 0.25,
-        "CONTENT": 1.25
-      },
-      "shared_models_since": "1.7.0"
+    "content_model_parameters": {
+      "since": "2.4.0",
+      "names": [
+        "Claude",
+        "Gemini",
+        "Grok"
+      ],
+      "scope": "CUMULATIVE_PER_TASK_PER_AUTHORIZED_MODEL",
+      "default_ceiling_usd_per_model": 1.25,
+      "explicit_ceiling": "NONNEGATIVE_DECIMAL_USD",
+      "omitted": "UNAUTHORIZED",
+      "invocation_update": "REPLACE_CONTENT_CHOICES_KEEP_COSTS_AND_RESERVATIONS"
+    },
+    "scarce_budget": {
+      "since": "2.4.0",
+      "layer_priority": [
+        "CONTENT",
+        "COUNCIL"
+      ],
+      "model_priority": [
+        "Claude",
+        "Gemini",
+        "Grok"
+      ],
+      "admission": "KEEP_FULL_INPUT_BOUND_OUTPUT_TO_AVAILABLE_AUTHORIZED_AMOUNT",
+      "no_fundable_request": "BUDGET_STOPPED_CONTINUE_TASK_WITH_NATIVE_AND_AVAILABLE_RESULTS"
     },
     "first_opinion": {
       "since": "1.2.0",
@@ -171,7 +188,10 @@
       "X",
       "F",
       "C",
-      "U"
+      "U",
+      "Claude",
+      "Gemini",
+      "Grok"
     ],
     "x_parameter": "BINARY_EXPLICIT_FILE_DELIVERY",
     "court_since": "1.5.0",
@@ -206,8 +226,7 @@
         "grok": "x-ai/grok-4.7"
       },
       "shared_ceiling_usd": {
-        "COUNCIL": 0.25,
-        "CONTENT": 1.25
+        "COUNCIL": 0.25
       },
       "role_equivalence": [
         "foundation_intent",
@@ -274,11 +293,11 @@
     }
   },
   "file_sha256": {
-    "codex/VERSION": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36",
+    "codex/VERSION": "2ad7b0c3f0ede58c3165b7a8a5479e890a758d39bfe8683eaef50ce6afad7232",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "5ac0e4ab72b2058bb02435c56ee15838ac2687c99a5bbdca18668e4f198dca4f",
-    "codex/PROTOCOL.md": "d5cc958740ed1f4798f7f16b4102c966a016241b4dcb6a279ea236bac24a8755",
+    "codex/STARTUP.md": "928434a618ba74b52afc8b2f859eb919b5851875384b5470d8fd79fed73a4382",
+    "codex/PROTOCOL.md": "230883fc9ecb4bc3a449e00955132087ce150ef7d15af05b94a2b59bae762f31",
     "codex/CONSTITUTION.md": "2ca796187af0e08cb1c267f6abee54e5a91d55e9639644b09df6e93ccc134ab0",
     "codex/FOUNDATION.md": "3de1d4d05ed9fd03b2f6673ebd578f14d12afc52d19fcb3de7677df0862e83ab",
     "codex/PAPER_POOL.md": "813c72d1d6d7d3396a89d0f715bda593d2b5fcdd4c9b95bcfee984d94044344d",
@@ -286,23 +305,23 @@
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "613308b4cce71600136992aa07a5d8c90a76802e82d23d6fc0a094c0c235fb1f",
-    "codex/PARAMETERS.md": "aac6889a4ad3b779fd479f6517094d9eb663d89bd20899a816d835f676a04c0a",
-    "codex/WORKBENCH.md": "c0b5cd96c72af7c2296e75d8b9be070e0a69a4a94275c9d08365ed3bca5e5bc1",
+    "codex/HELP.md": "36f0abbe0a0e52204f7ac1f8d111049ddd075592e0117a2f7c0bee70731d2f80",
+    "codex/PARAMETERS.md": "865d79a6efa5774ffb51173bb2b910aeb1818d20203fc47bac0b3cf2392befe9",
+    "codex/WORKBENCH.md": "f9190124d23b48d1d85ec51cf08c5d22dc094b8a8234fc4904bbd2013886327e",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
     "codex/COLLABORATION.md": "cfc4b57c4a85fb7494b5b470995b53e5fedcb2d0ec0a4da3880e3b668847c333",
-    "codex/CONSULT.md": "a9a7b7742845b6d49085b557a0c2a43776cefd5282bb91fc2fe97e1c5c9296b5",
+    "codex/CONSULT.md": "f6df50e868c7289e23117035f598b79fa0af60b02171ca7d08522cd4a2b6a347",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
-    "codex/PERMISSIONS.md": "1b7f91068a0d6f228d60a7fdd515b51d8f6e1dfda27706c6295996b8703c2736",
+    "codex/PERMISSIONS.md": "47d91ff0ca2e064556f008adf470af9a903e49cc577f354294b615f296a22f38",
     "codex/DELIVERY.md": "0512a3121aa60468e70d335274617ecda5057c7d354a3c1bc56565f828994c2f",
-    "codex/RETURN.md": "8d526cea13ef625903e566d2a2f924261a81ce1eb11d52fcd4b68ae2853de29f",
-    "codex/EXECUTION_PROTOCOL.json": "70591722cb7268c0a43767c10f4994da05f22fd899ad8201a54b17d555ad28d0",
-    "codex/COUNCIL.md": "f32d11c5768a67468314d558acf8084d058ad992dc7de450d773aacea42748bc",
+    "codex/RETURN.md": "109be36b738645ce3ecac4582f8b267f55adeaf14f0d010e8f3d4920f78b7f27",
+    "codex/EXECUTION_PROTOCOL.json": "11b1ec33cfc31f7f10e96fe4acb867c33b020f0c34b7d0a6b619118294f5fbb5",
+    "codex/COUNCIL.md": "54ca0c315591909fc029d47fa799f558a59d830345ae03f6372ffb290cf7b24e",
     "codex/COURT.md": "9c8ba806c8ca5a22f933fdf2059cc5d921f3e712adc45c38f5c649394660f058",
-    "codex/USAGE.md": "3d5eaaddab86370cead04b2c66f3f260db47e97eedbb91fae6b3aaefe3b654d6",
+    "codex/USAGE.md": "e60e3460e81f9d0929aa147057924fb3f84d93ce2495ec5c68bb7c9268143f1a",
     "codex/CHAT.md": "78ac198a70adf5cfb15107d51137b882b1cbb99b2cec13695679bccd074cb41b",
     "codex/CHAT_LIGHT.md": "ce77bb503231c820ff3a8a5f119b90f082df04b507c5882c9681d2de47958956",
-    "codex/CHAT_DEEP.md": "037969629c493e32ca39c993df13ef92004bfbf96485ad4403a6cc4c451ac59e",
+    "codex/CHAT_DEEP.md": "25a4cb287e606695ffd8439126ab9dc96c8b4e91c1902106439b68e8dc6175e1",
     "codex/LIVE.md": "423c6fcb704cc9f190b0709f7a1b6aaf0934f481e1d787972dcb28b6a60542bc",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",

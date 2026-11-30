@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     study = sub.add_parser('student-study', help='read the verified local Student Study catalog')
     study.add_argument('--skill', help='print the specified skill and its resources')
     parameters = sub.add_parser('parameters', help='show the preference baseline and explicit overrides')
-    parameters.add_argument('--text', default='', help='N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U named parameter group')
+    parameters.add_argument('--text', default='', help='named parameter group, including Claude, Gemini and Grok')
     parameters.add_argument('--overrides', type=Path, help='explicit structured overrides JSON')
     ins = sub.add_parser('instructions', help='print a layer; never install it')
     ins.add_argument('layer', choices=('light', 'experimental-router', 'codex-agents', 'chat-light', 'chat-deep'))
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == 'parameters':
             result = resolve_defaults(args.text,
                 json.loads(args.overrides.read_text(encoding='utf-8-sig')) if args.overrides else None,
-                preference_only=True, u0_council=True)
+                preference_only=True, u0_council=True, per_model_content=True)
         elif args.command == 'classify':
             result = classify_invocation(args.message_file.read_bytes().decode('utf-8-sig'), p_run=args.pin)
         elif args.command == 'instructions':

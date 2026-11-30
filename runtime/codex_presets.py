@@ -1,8 +1,11 @@
 """Parse named depth preferences and explicit declarations."""
 from __future__ import annotations
 from copy import deepcopy
+import math
 import re
 from typing import Any, Mapping
+
+from .codex_collaboration import CONTENT_MODEL_DEFAULT_CEILING_USD, CONTENT_MODEL_PARAMETERS
 
 _LEGACY_PRESETS = {
     "Light": {"N": 2, "R": 1, "D": 0, "V": 0, "L": 3, "M": 1},
@@ -20,6 +23,23 @@ PRESETS = {name: {**values, "C": int(name == "Max")}
 _NAMES = {name.casefold(): name for name in PRESETS}
 _NAMES["standard"] = "Light"
 _PUNCTUATION = str.maketrans({"（": "(", "）": ")", "，": ",", "＝": "="})
+_CONTENT_NAMES = {name.casefold(): name for name in CONTENT_MODEL_PARAMETERS}
+
+
+def _content_parameter_name(token: str) -> str | None:
+    name = re.match(r"[A-Za-z]+(?=$|[\s=(])", token)
+    return _CONTENT_NAMES.get(name[0].casefold()) if name else None
+
+
+def _content_ceiling(token: str, name: str) -> float:
+    if token.casefold() == name.casefold():
+        return CONTENT_MODEL_DEFAULT_CEILING_USD
+    match = re.fullmatch(r"[A-Za-z]+\s*=\s*([0-9]+(?:[.．][0-9]+)?)", token)
+    if match:
+        amount = float(match[1].replace("．", "."))
+        if math.isfinite(amount) and (amount > 0 or not re.search(r"[1-9]", match[1])):
+            return amount
+    raise ValueError(f"{name} requires a finite nonnegative USD amount, e.g. {name}=2.41")
 
 
 def preset_name(name: str) -> str:
@@ -79,7 +99,7 @@ def merge_explicit_parameters(header: dict, additional: Mapping[str, Any]) -> di
 def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | None = None,
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
-                     u0_council: bool = False) -> dict:
+                     u0_council: bool = False, per_model_content: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -90,7 +110,14 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
     if text.startswith("(") and text.endswith(")"):
         text = text[1:-1]
     selected, parsed, unparsed = [], {}, []
+    content_ceilings = {}
     for token in _tokens(text):
+        content_name = _content_parameter_name(token) if per_model_content else None
+        if content_name is not None:
+            if content_name in content_ceilings:
+                raise ValueError(f"duplicate {content_name} parameter declarations")
+            content_ceilings[content_name] = _content_ceiling(token, content_name)
+            continue
         pair = _value(token)
         candidate = pair[1] if pair and pair[0].casefold() == "preset" else token
         if candidate.casefold() in _NAMES:
@@ -111,6 +138,8 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                     raise ValueError("X/C are task parameters, not S subparameters")
                 elif u0_council and ((entry and entry[0] == "U") or part == "U"):
                     raise ValueError("U is a task parameter, not an S subparameter")
+                elif per_model_content and _content_parameter_name(part):
+                    raise ValueError("Claude, Gemini and Grok are task parameters, not S subparameters")
                 else:
                     unparsed.append("S." + part)
             if preference_only and nested:
@@ -170,6 +199,9 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
     if overrides is not None:
         if not isinstance(overrides, Mapping):
             raise TypeError("overrides must be a mapping")
+        if per_model_content and any(isinstance(key, str) and key.casefold() in _CONTENT_NAMES
+                                     for key in overrides):
+            raise ValueError("Content model authorization must come from the actual invocation header")
         explicit = (merge_explicit_parameters(parsed, overrides) if preference_only
                     else _merge(parsed, overrides))
     values = _merge(baseline, explicit)
@@ -197,6 +229,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
     if preference_only:
         return {"preset": chosen, "preset_explicit": bool(selected),
                 "preference_baseline": baseline, "explicit_overrides": explicit,
+                **({"content_model_ceilings_usd": content_ceilings} if per_model_content else {}),
                 "unparsed_tokens": unparsed, "source_default": "AUTO" if chosen == "Light" else "REQUIRED",
                 "time_default": "TASK_DERIVED_SOFT",
                 "scope": "Preference and explicit input only; Main supplies the initial effective parameters"}

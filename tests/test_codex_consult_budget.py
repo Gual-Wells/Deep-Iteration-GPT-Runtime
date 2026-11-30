@@ -17,6 +17,7 @@ PIN = '1.0.0@' + 'e' * 40
 PRODUCTION_PIN = '1.1.0@' + 'f' * 40
 LAYER_BUDGET_PIN = '1.2.1@' + 'a' * 40
 STANDING_PIN = '1.3.0@' + 'd' * 40
+PER_MODEL_PIN = '2.4.0@' + 'd' * 40
 WALLET = 'local-offline-wallet'
 
 
@@ -93,6 +94,98 @@ class LayeredBudgetTests(unittest.TestCase):
                               budget={'budget_total_usd': total, 'outside_spent_usd': 0, 'outside_reserved_usd': 0,
                                       'wallet_remaining_usd': wallet_remaining, 'ceiling_usd': ceiling,
                                       'authorization_evidence': authorization_evidence})
+
+    def test_content_reservations_count_only_the_selected_model_and_keep_the_shared_council_cap(self):
+        self.root, self.session = self.task('separate', 'DIGR(Claude=2.41,Gemini,Grok): Compare candidates',
+                                            pin=PER_MODEL_PIN)
+        models = {'Claude': consult.DEFAULT_MODEL, 'Gemini': collaboration.GEMINI_HYDROGEN,
+                  'Grok': collaboration.GROK_4_7}
+        evidence = {}
+        for name, model in models.items():
+            consult.prepare_request(self.root, input_path=self.work, guidance=True,
+                                    exchange_id=name, model=model, max_tokens=100)
+            evidence[name] = self.resolve(name, model=model)['authorization_evidence']
+            self.assertEqual(evidence[name]['content_model'], name)
+        self.assertEqual([evidence[name]['layer_ceiling_usd'] for name in models], [2.41, 1.25, 1.25])
+
+        def reserve(name, ceiling, exchange, *, total=None):
+            return self.reservation(self.session, ceiling=ceiling, wallet_remaining=10, total=total,
+                                    label=exchange, authorization_evidence=evidence[name])
+
+        with ThreadPoolExecutor(max_workers=2) as threads:
+            attempts = [threads.submit(reserve, 'Claude', 1.3, label) for label in ('draft', 'other-draft')]
+            holds = []
+            for attempt in attempts:
+                try:
+                    holds.append(attempt.result())
+                except ValueError as error:
+                    self.assertIn('Claude second-layer budget', str(error))
+        self.assertEqual(len(holds), 1)
+        wallet.update(holds[0], state='COMMITTED')
+        wallet.update(holds[0], state='KNOWN', cost=1.0, cost_observed_at=self.facts()['checked_at'])
+        reserve('Claude', 1.4, 'arbitration')
+        with self.assertRaisesRegex(ValueError, 'Claude second-layer budget'):
+            reserve('Claude', .02, 'over-cap')
+        reserve('Gemini', 1.25, 'gemini-candidate')
+        with self.assertRaisesRegex(ValueError, 'remaining task/account/wallet budget'):
+            reserve('Grok', 1.25, 'grok-over-shared-limit', total=4.8)
+        reserve('Grok', 1.25, 'grok-candidate')
+        council_exchange = self.prepare_council()
+        evidence['Council'] = self.resolve(council_exchange)['authorization_evidence']
+        reserve('Council', .25, council_exchange)
+        with self.assertRaisesRegex(ValueError, 'COUNCIL layer budget'):
+            reserve('Council', .01, 'extra-council')
+
+        # A new header withdraws or restores grants without refreshing prior spending.
+        for label, header in (('disable', 'DIGR(Gemini): Continue the same work'),
+                              ('restore', 'DIGR(Claude=2.41,Gemini): Continue the same work')):
+            pending = ingest_message(self.root, source=self.file(label + '.txt', header),
+                                     source_ref=label, route_pin=PER_MODEL_PIN)
+            handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                           reason='Update the selected models')
+        evidence['Claude'] = self.resolve('Claude')['authorization_evidence']
+        with self.assertRaisesRegex(ValueError, 'Claude second-layer budget'):
+            reserve('Claude', .02, 'after-restore')
+
+    def test_plain_followups_and_zero_do_not_add_a_model_grant(self):
+        self.root, self.session = self.task('limited-models', 'DIGR(Claude=0, Gemini): Compare',
+                                            pin=PER_MODEL_PIN)
+        ceilings = {'Claude': 0.0, 'Gemini': 1.25}
+        self.message('plain', 'The text also mentions Grok.', action='ordinary')
+        self.assertEqual(load_lifecycle(self.root)['claude_policy']['content_model_ceilings_usd'], ceilings)
+        for model in (consult.DEFAULT_MODEL, collaboration.GROK_4_7):
+            with self.assertRaisesRegex(ValueError, 'requires its own'):
+                consult.prepare_request(self.root, input_path=self.work, model=model, guidance=True)
+        with self.assertRaisesRegex(ValueError, 'current invocation header'):
+            self.message('fake-blanket', 'This is an ordinary followup.', action='ordinary', selection='ALLOW')
+        with self.assertRaisesRegex(ValueError, 'actual invocation header'):
+            create_session(self.folder / 'fake-parameter', request=self.file('plain-digr.txt', 'DIGR: Compare'),
+                           p_run=PER_MODEL_PIN, explicit_parameters={'Grok': 1.25})
+
+    def test_insufficient_wallet_prioritizes_second_layer_then_model_without_rejecting_plan(self):
+        self.root, self.session = self.task('priority', 'DIGR(Claude,Gemini,Grok): Compare', pin=PER_MODEL_PIN)
+        roster = (consult.DEFAULT_MODEL, collaboration.GEMINI_HYDROGEN, collaboration.GROK_4_7)
+        jobs = []
+        for model in reversed(roster):
+            facts = self.facts(model=model, wallet_remaining_usd=.375, completion_usd_per_million=1000)
+            jobs.append({'planned_council_member': {'model': model, 'max_tokens': 100, 'purpose': 'Initial research'},
+                         'facts': facts, 'ceiling_usd': .2})
+            label = collaboration.content_model_parameter(model)
+            consult.prepare_request(self.root, input_path=self.work, guidance=True,
+                                    model=model, exchange_id=label, max_tokens=100)
+            jobs.append({'exchange_id': label, 'facts': facts, 'ceiling_usd': .2})
+        view = authority.preview(self.root, jobs=jobs, task_ceiling_usd=None, scope='Compare a scarce wallet',
+                                 wallet_id=WALLET)
+        rows = view['requests']
+        self.assertEqual([(row['role'], row['model']) for row in rows],
+                         [(role, model) for role in ('consult_guidance', 'council_member') for model in roster])
+        self.assertEqual([row['budget_status'] for row in rows],
+                         ['READY', 'READY', 'READY', 'BOUNDED', 'BUDGET_STOPPED', 'BUDGET_STOPPED'])
+        self.assertLessEqual(view['prepared_reservation_upper_usd'], .375)
+        self.assertFalse(self.ledger.exists())
+        view = authority.preview(self.root, jobs=jobs, task_ceiling_usd=0, scope='Explicit zero task ceiling',
+                                 wallet_id=WALLET)
+        self.assertTrue(all(row['budget_status'] == 'BUDGET_STOPPED' for row in view['requests']))
 
     def test_single_colon_resolves_wallet_authority_without_an_artificial_total(self):
         self.root, self.session = self.task('single', 'DIGR: Check one external perspective')

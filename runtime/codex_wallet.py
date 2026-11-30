@@ -14,7 +14,7 @@ import math
 import json
 from pathlib import Path
 import sqlite3
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from . import codex_collaboration
 
@@ -71,7 +71,7 @@ def _transaction(path: Path):
         columns = {row['name'] for row in db.execute('PRAGMA table_info(claims)')}
         for name, declaration in (('cost_revision', 'INTEGER NOT NULL DEFAULT 0'),
                                   ('cost_first_observed_at', 'TEXT'), ('last_cost_checked_at', 'TEXT'),
-                                  ('purpose', 'TEXT'), ('claude_layer', 'TEXT')):
+                                  ('purpose', 'TEXT'), ('claude_layer', 'TEXT'), ('content_model', 'TEXT')):
             if name not in columns:
                 db.execute('ALTER TABLE claims ADD COLUMN ' + name + ' ' + declaration)
         # Historical writes omit purpose. Only a proven-unsent release frees
@@ -108,6 +108,11 @@ def _totals(rows) -> dict:
                                      if row['state'] in {'RESERVED', 'COMMITTED'}]}
 
 
+def _remaining(ceiling: float, rows) -> float:
+    totals = _totals(rows)
+    return max(0.0, ceiling - totals['known_cost_usd'] - totals['unresolved_reserved_usd'])
+
+
 def _has_table(db, name: str) -> bool:
     return db is not None and db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
@@ -136,7 +141,8 @@ def confirmed_coverage(wallet_id: str) -> dict:
 
 
 def _availability(db, task_rows, wallet_rows, wallet_id: str, budget: Mapping[str, Any], *,
-                  save_snapshot: bool, layer_limits: Mapping[str, float] | None) -> dict:
+                  save_snapshot: bool, layer_limits: Mapping[str, float] | None,
+                  content_model_limits: Mapping[str, float] | None) -> dict:
     task_totals, wallet_totals = _totals(task_rows), _totals(wallet_rows)
     total = budget['budget_total_usd']
     task_available = (None if total is None else total - budget['outside_spent_usd']
@@ -190,24 +196,30 @@ def _availability(db, task_rows, wallet_rows, wallet_id: str, budget: Mapping[st
               'known_uncovered_usd': uncovered,
               'coverage_basis': 'explicit confirmed cost revisions' if snapshot is not None else 'no confirmed coverage; covered amount zero'}
     if layer_limits:
-        remaining = {}
-        for layer, ceiling in layer_limits.items():
-            # A task on this pin records the layer for every new claim. If an
-            # older writer left an unlabeled claim, count it conservatively.
-            totals = _totals(row for row in task_rows if dict(row).get('claude_layer') in (None, layer))
-            remaining[layer] = max(0.0, ceiling - totals['known_cost_usd'] - totals['unresolved_reserved_usd'])
-        result['layer_available_before_usd'] = remaining
+        # A claim without a layer is counted conservatively against each layer.
+        result['layer_available_before_usd'] = {
+            layer: _remaining(ceiling, (row for row in task_rows if dict(row).get('claude_layer') in (None, layer)))
+            for layer, ceiling in layer_limits.items()
+        }
+    if content_model_limits:
+        content_rows = [dict(row) for row in task_rows if dict(row).get('claude_layer') in (None, 'CONTENT')]
+        result['content_model_available_before_usd'] = {
+            name: _remaining(ceiling, (row for row in content_rows if row.get('content_model') in (None, name)))
+            for name, ceiling in content_model_limits.items()
+        }
     return result
 
 
 def review_capacity(root: Path, session: Mapping[str, Any], *, wallet_id: str,
-                    budgets: list[Mapping[str, Any]]) -> list[dict]:
+                    budgets: list[Mapping[str, Any]],
+                    content_model_limits: Mapping[str, float] | None = None) -> list[dict]:
     """Price preview reads one consistent ledger view without creating claims or schema."""
     path, task = ledger_path(), task_id(root, session)
     layer_limits = (codex_collaboration.layer_ceilings(session['P_run'])
                     if codex_collaboration.double_colon_layer_budget_policy(session['P_run']) else None)
     if not path.is_file():
-        return [_availability(None, [], [], wallet_id, budget, save_snapshot=False, layer_limits=layer_limits)
+        return [_availability(None, [], [], wallet_id, budget, save_snapshot=False,
+                              layer_limits=layer_limits, content_model_limits=content_model_limits)
                 for budget in budgets]
     try:
         with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=15)) as db:
@@ -217,19 +229,29 @@ def review_capacity(root: Path, session: Mapping[str, Any], *, wallet_id: str,
             task_rows = list(db.execute('SELECT * FROM claims WHERE task_id=?', (task,))) if has_claims else []
             wallet_rows = list(db.execute('SELECT * FROM claims WHERE wallet_id=?', (wallet_id,))) if has_claims else []
             return [_availability(db, task_rows, wallet_rows, wallet_id, budget,
-                                  save_snapshot=False, layer_limits=layer_limits)
+                                  save_snapshot=False, layer_limits=layer_limits,
+                                  content_model_limits=content_model_limits)
                     for budget in budgets]
     except sqlite3.Error as error:
         raise ValueError('Shared wallet read failed: ' + type(error).__name__ + '; no local budget fallback') from None
 
 
+def shared_capacity(position: Mapping[str, Any]) -> float:
+    return min(position[key] for key in ('task_available_before_usd', 'wallet_available_before_usd',
+                                         'account_available_before_usd') if position[key] is not None)
+
+
 def reserve(root: Path, session: Mapping[str, Any], *, exchange_id: str, request_sha256: str,
-            wallet_id: str, budget: Mapping[str, Any], purpose: str | None = None) -> dict:
+            wallet_id: str, budget: Mapping[str, Any], purpose: str | None = None,
+            stage_with_capacity: Callable[[float], tuple[float, str] | None] | None = None) -> dict | None:
     if not isinstance(wallet_id, str) or not wallet_id.strip():
         raise ValueError('New DIGR submissions require an explicit shared wallet_id in the private config')
     if budget['budget_total_usd'] is None and not codex_collaboration.layered_policy(session['P_run']):
         raise ValueError('Wallet-only accounting requires the Stable task policy')
+    if stage_with_capacity is not None and not codex_collaboration.per_model_content_policy(session['P_run']):
+        raise ValueError('Capacity fitting requires a current per-model collaboration pin')
     layer, layer_limits = None, None
+    content_model, content_model_limits = None, None
     standing = codex_collaboration.standing_claude_budget_policy(session['P_run'])
     if codex_collaboration.double_colon_layer_budget_policy(session['P_run']):
         # These values are derived from the actual role and selected user
@@ -245,6 +267,13 @@ def reserve(root: Path, session: Mapping[str, Any], *, exchange_id: str, request
             if purpose is not None and purpose != authority.get('purpose'):
                 raise ValueError('Shared wallet reservation purpose differs from its current scope')
             purpose = authority.get('purpose')
+        if layer == 'CONTENT' and codex_collaboration.per_model_content_policy(session['P_run']):
+            content_model = codex_collaboration.content_model_parameter(authority.get('model', ''))
+            cap = authority.get('layer_ceiling_usd')
+            if (content_model is None or authority.get('content_model') != content_model
+                    or type(cap) is not float or not math.isfinite(cap) or cap <= 0):
+                raise ValueError('Second-layer reservation requires the current model-specific authority')
+            content_model_limits = {content_model: cap}
     ceiling = budget['ceiling_usd']
     first_opinion = (purpose == codex_collaboration.FIRST_OPINION_PURPOSE
                      and codex_collaboration.first_opinion_policy(session['P_run']))
@@ -257,7 +286,7 @@ def reserve(root: Path, session: Mapping[str, Any], *, exchange_id: str, request
             session['P_run'], authority.get('first_opinion_participant') if standing else None)
     if first_opinion:
         cap = codex_collaboration.layer_ceilings(session['P_run'])['COUNCIL']
-        if type(ceiling) not in (int, float) or not 0 < ceiling <= cap:
+        if type(ceiling) not in (int, float) or not 0 < ceiling or (not stage_with_capacity and ceiling > cap):
             raise ValueError(f'First-opinion reservation exceeds its USD {cap:.2f} ceiling or lacks a positive bound')
     path, task = ledger_path(), task_id(root, session)
     identity = claim_id(root, session, exchange_id)
@@ -277,21 +306,37 @@ def reserve(root: Path, session: Mapping[str, Any], *, exchange_id: str, request
             raise ValueError('A first-opinion continuation requires its original sent first-opinion claim')
         wallet_rows = list(db.execute('SELECT * FROM claims WHERE wallet_id=?', (wallet_id,)))
         availability = _availability(db, task_rows, wallet_rows, wallet_id, budget,
-                                     save_snapshot=True, layer_limits=layer_limits)
-        if layer_limits and ceiling > availability['layer_available_before_usd'][layer] + 1e-12:
+                                     save_snapshot=True, layer_limits=layer_limits,
+                                     content_model_limits=content_model_limits)
+        if stage_with_capacity is not None:
+            # Stage the exact unsent request before committing its reservation.
+            # This callback does local I/O only. The recoverable request hash
+            # and final amount come from the same wallet transaction.
+            scoped = (availability['content_model_available_before_usd'][content_model]
+                      if content_model is not None else availability['layer_available_before_usd'][layer])
+            limit = min(ceiling, scoped, shared_capacity(availability))
+            staged = stage_with_capacity(limit)
+            if staged is None:
+                return None
+            ceiling, request_sha256 = staged
+            if not 0 < ceiling <= limit + 1e-12:
+                raise ValueError('The staged request exceeds its available allowance')
+        if content_model is not None:
+            if ceiling > availability['content_model_available_before_usd'][content_model] + 1e-12:
+                raise ValueError(f'Shared wallet reservation exceeds the {content_model} second-layer budget '
+                                 f'(USD {content_model_limits[content_model]:g} per task)')
+        elif layer_limits and ceiling > availability['layer_available_before_usd'][layer] + 1e-12:
             amount = layer_limits[layer]
             raise ValueError(f'Shared wallet reservation exceeds the {layer} layer budget (USD {amount:.2f} per task)')
         account_ref = budget.get('account_authorization_ref')
-        limits = [availability[key] for key in ('task_available_before_usd', 'wallet_available_before_usd',
-                                                'account_available_before_usd') if availability[key] is not None]
-        if ceiling > min(limits) + 1e-12:
+        if ceiling > shared_capacity(availability) + 1e-12:
             raise ValueError('Shared wallet reservation exceeds remaining task/account/wallet budget')
         db.execute('''INSERT INTO claims
             (claim_id,task_id,wallet_id,exchange_id,request_sha256,state,ceiling_usd,reserved_at,
-             account_authorization_ref,purpose,claude_layer)
-            VALUES (?,?,?,?,?,'RESERVED',?,?,?,?,?)''',
+             account_authorization_ref,purpose,claude_layer,content_model)
+            VALUES (?,?,?,?,?,'RESERVED',?,?,?,?,?,?)''',
             (identity, task, wallet_id, exchange_id, request_sha256, ceiling, _now(), account_ref,
-             first_purpose if first_opinion else purpose, layer))
+             first_purpose if first_opinion else purpose, layer, content_model))
     return {'format': FORMAT, 'claim_id': identity, 'ledger_path': path.as_posix(),
             'wallet_id': wallet_id, 'request_sha256': request_sha256,
             **availability,

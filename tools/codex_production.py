@@ -33,6 +33,8 @@ def main(argv=None):
     applied.add_argument('--decision-ref', help='actual Main comparison and synthesis reference for 1.9+')
     applied.add_argument('--peer-arbitration-exchange', action='append',
                          help='a complete coequal arbitration for the same assignment; repeat for multiple peers')
+    applied.add_argument('--budget-stopped-exchange', action='append', default=[],
+                         help='a same-scope candidate stopped by the actual budget; repeat for multiple peers')
     applied.add_argument('--output', type=Path, required=True)
     applied.add_argument('--effect', required=True, help='what the actual verdict changed in the artifact')
     release = commands.add_parser('release', help='record an actual later user fallback or scope replacement')
@@ -57,7 +59,8 @@ def main(argv=None):
             result = production.record_applied(args.root, args.production_id,
                 arbitration_exchange=args.arbitration_exchange, output_path=args.output,
                 effect=args.effect, peer_exchange=args.peer_arbitration_exchange,
-                candidate_exchanges=args.candidate_exchange, decision_ref=args.decision_ref)
+                candidate_exchanges=args.candidate_exchange, decision_ref=args.decision_ref,
+                budget_stops=args.budget_stopped_exchange)
         elif args.command == 'release':
             result = production.release(args.root, args.production_id, disposition=args.disposition,
                 source=args.source, quote=args.quote, effect=args.effect,

@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
                         help='actual current user choice JSON; ordinary followups otherwise inherit X')
     handle.add_argument('--destinations', type=Path, help='resolve a genuinely changed X target once')
     handle.add_argument('--claude-selection', choices=('ALLOW', 'COUNCIL_ONLY', 'DENY'),
-                        help='actual current prose user choice; complete one/two-colon headers apply directly')
+                        help='actual current prose user choice; ALLOW is available only on older pins')
     handle.add_argument('--court-mode', type=int, choices=(0, 1),
                         help='actual current prose user C choice; headers apply directly, 1.6+ only')
     handle.add_argument('--u0-council', type=int, choices=(0, 1),

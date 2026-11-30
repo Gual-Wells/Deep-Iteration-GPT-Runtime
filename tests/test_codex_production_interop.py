@@ -2,8 +2,10 @@
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import test_codex_council as fixture
+from runtime import codex_collaboration as collaboration, codex_wallet as wallet
 from runtime import codex_consult as consult, codex_consult_budget as budget, codex_production as production
 from runtime.codex_lifecycle import handle_message, ingest_message
 from runtime.codex_return import return_status
@@ -22,7 +24,7 @@ class ProductionInteropTests(unittest.TestCase):
         create_session(root, request=request, p_run='1.1.0@' + 'f' * 40)
         return root
 
-    def send(self, exchange):
+    def send(self, exchange, model=consult.DEFAULT_MODEL, **facts):
         decision = self.file(exchange + '-split-decision.json', json.dumps({
             'decision': 'Use actual sources and leave engineering with the native fixture.',
             'local_work': [{'task': 'Compose the request', 'result': 'Complete local fixture content.'}],
@@ -31,8 +33,80 @@ class ProductionInteropTests(unittest.TestCase):
         }))
         bound = self.folder / (exchange + '-split-plan.json')
         consult.bind_split_decision(self.root, exchange, input_path=decision, output=bound)
-        return consult.call_once(self.root, exchange, facts=self.facts(), ceiling_usd=.2,
+        return consult.call_once(self.root, exchange, facts={**self.facts(), 'model': model, **facts}, ceiling_usd=.2,
                                  split_path=bound, config_path=self.config)
+
+    def test_second_layer_preview_and_send_for_gemini_and_grok_without_claude(self):
+        pin = '2.4.0@' + 'a' * 40
+        self.root = self.folder / 'two-models'
+        request = self.file('two-models.txt', 'DIGR(Gemini,Grok=2.41): Draft two complete candidates.')
+        session = create_session(self.root, request=request, p_run=pin)
+        scope = self.file('same-scope.md', 'Produce an answer to the same synthetic assignment.')
+        production.start(self.root, 'work', scope_path=scope, actor='native-actual',
+                         dispatch_ref='synthetic-host-dispatch')
+        models = {'Gemini': collaboration.GEMINI_HYDROGEN, 'Grok': collaboration.GROK_4_7}
+        jobs = []
+        for name, model in models.items():
+            consult.prepare_request(self.root, input_path=self.redeliberation, model=model, production_id='work',
+                                    max_tokens=100, exchange_id=name)
+            facts = {**self.facts(), 'model': model}
+            jobs += [{'exchange_id': name, 'facts': facts, 'ceiling_usd': .2},
+                     {'planned_production': {'production_id': 'work', 'stage': 'arbitration', 'model': model,
+                                             'max_tokens': 100, 'purpose': 'Compare the two complete candidates.'},
+                      'facts': facts, 'ceiling_usd': .2}]
+        view = budget.preview(self.root, jobs=jobs, task_ceiling_usd=4, scope='Price two peers',
+                              wallet_id='synthetic-one-account')
+        self.assertEqual(view['content_model_budgets'], {
+            'Gemini': {'ceiling_usd': 1.25, 'remaining_usd': 1.25, 'proposed_reservation_usd': .042},
+            'Grok': {'ceiling_usd': 2.41, 'remaining_usd': 2.41, 'proposed_reservation_usd': .042},
+        })
+        for name, model in models.items():
+            sent = self.send(name, model)
+            self.assertEqual(sent['exchange']['public_status'], 'COMPLETE')
+        self.assertEqual([item['model'] for item in self.server.requests], list(models.values()))
+        self.assertEqual({row['content_model']: row['known_cost_usd']
+                          for row in wallet.inspect_task(self.root, session)['claims']},
+                         {'Gemini': .002, 'Grok': .002})
+
+        consult.prepare_request(self.root, input_path=self.redeliberation, guidance=True,
+                                model=models['Gemini'], max_tokens=100, exchange_id='still-unsent')
+        pending = ingest_message(self.root, source=self.file('grok-only.txt', 'DIGR(Grok=2.41): Continue.'),
+                                 source_ref='grok-only', route_pin=pin)
+        handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                       reason='Withdraw Gemini authorization')
+        with self.assertRaisesRegex(ValueError, 'requires its own'):
+            self.send('still-unsent', models['Gemini'])
+        self.assertEqual(len(self.server.requests), 2)
+
+    def test_wallet_shortage_trims_output_then_closes_production_with_native_candidate(self):
+        pin = '2.4.0@' + 'a' * 40
+        self.root = self.folder / 'wallet-short'
+        request = self.file('short-user.txt', 'DIGR(Claude): Produce a complete native and external candidate.')
+        session = create_session(self.root, request=request, p_run=pin)
+        scope = self.file('short-scope.md', 'Produce a complete result for the shared assignment.')
+        production.start(self.root, 'work', scope_path=scope, actor='native-actual',
+                         dispatch_ref='synthetic-host-dispatch')
+        production.submit_native(self.root, 'work', actor='native-actual', output_path=self.native,
+                                 return_ref='synthetic-host-native-return')
+        consult.prepare_request(self.root, input_path=self.redeliberation, guidance=True,
+                                max_tokens=1000, exchange_id='first-with-remainder')
+        first = self.send('first-with-remainder', wallet_remaining_usd=.022)
+        self.assertEqual(first['exchange']['budget_disposition']['status'], 'BOUNDED')
+        self.assertEqual(self.server.requests[0]['max_tokens'], 200)
+        self.assertIn(self.redeliberation.read_text().strip(), self.server.requests[0]['messages'][-1]['content'])
+        consult.prepare_request(self.root, input_path=self.redeliberation, production_id='work',
+                                max_tokens=1000, exchange_id='candidate')
+        stopped = self.send('candidate', wallet_remaining_usd=.022)
+        self.assertEqual(stopped['exchange']['budget_disposition']['status'], 'BUDGET_STOPPED')
+        self.assertEqual(stopped['exchange']['billing_status'], 'NOT_ATTEMPTED')
+        self.assertEqual(len(self.server.requests), 1)
+        self.assertEqual(len(wallet.inspect_task(self.root, session)['claims']), 1)
+        applied = production.record_applied(self.root, 'work', decision_ref='actual-main-native-selection',
+            output_path=self.native, effect='Apply the complete native candidate after the budget was exhausted.',
+            budget_stops=['candidate'])
+        self.assertTrue(applied['complete'])
+        self.assertEqual(applied['applied']['budget_stops'][0]['exchange_id'], 'candidate')
+        self.assertTrue(return_status(self.root)['production_completion']['complete'])
 
     def test_paid_flow_needs_two_actual_candidates_and_applied_output(self):
         with self.assertRaisesRegex(ValueError, 'register real native'):
@@ -89,3 +163,28 @@ class ProductionInteropTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already started'):
             consult.call_once(self.root, 'verdict', facts=self.facts(), ceiling_usd=.2)
         self.assertEqual(len(self.server.requests), 2)
+
+    def test_budget_fit_still_honors_a_revocation_after_the_hold(self):
+        pin = '2.4.0@' + 'a' * 40
+        self.root = self.folder / 'budget-then-revoke'
+        session = create_session(self.root, request=self.file('before-hold.txt', 'DIGR(Claude): Guide the draft.'),
+                                 p_run=pin)
+        consult.prepare_request(self.root, input_path=self.redeliberation, max_tokens=1000,
+                                guidance=True, exchange_id='fitted')
+        revoke = self.file('after-hold.txt', 'DIGR: Withdraw second-layer permission.')
+        reserve = wallet.reserve
+
+        def revoke_after_reservation(*args, **options):
+            claimed = reserve(*args, **options)
+            pending = ingest_message(self.root, source=revoke, source_ref='after-hold', route_pin=pin)
+            handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                           reason='Revoke second-layer permission')
+            return claimed
+
+        with patch.object(wallet, 'reserve', side_effect=revoke_after_reservation):
+            with self.assertRaisesRegex(ValueError, 'requires its own'):
+                self.send('fitted', wallet_remaining_usd=.022)
+        self.assertEqual(self.server.requests, [])
+        self.assertEqual(consult.inspect_exchange(self.root, 'fitted')['exchange']['billing_status'], 'NOT_ATTEMPTED')
+        claim, = wallet.inspect_task(self.root, session)['claims']
+        self.assertEqual(claim['state'], 'ABORTED')

@@ -11,7 +11,7 @@
 
 先履行所选 DIGR 通道的真实在线获取、同 SHA pin、完整执行协议、任务对齐与持续授权。再取同一 SHA 的 `paper/manifest.json`、`paper/VERSION` 与清单成员，核对版本和散列。`codex/manifest.json` 的 `paper_addon` 声明该入口；技能安装路径和旧论文包都不替代本次获取。缺失的是当前阶段必需的仓库协议时，遵守所属路由的失败规则，不用旧版重建。
 
-当前核心的第二层入口为 `DIGR：：用Sonnet完整处理这篇论文……`，也可按当前任务的真实用户决定接入。按核心 [PROTOCOL](../codex/PROTOCOL.md) 核对角色、范围和费用。子议会中的论文讨论属于第一层评议，整篇导读在实际采用第二层后建立。宿主按用户真实用途绑定整篇对象，取得同 pin 协议并登记来源。`paper acquire --continue-from` 续读原 pin，新前缀按当前路由获取。内部 `--paper-root` 选择本次实际论文。历史 DIGRP 拼写及任务按各自冻结核心的规则恢复。
+Codex 2.4.0+ 可用 `DIGR(Claude)：用 Sonnet 完整处理这篇论文……` 授权第二层，并可按同一方式点名 Gemini 或 Grok。子议会中的论文讨论属于第一层评议，整篇导读在实际采用第二层后建立。宿主按用户真实用途绑定整篇对象，取得同 pin 协议并登记来源。`paper acquire --continue-from` 续读原 pin，新前缀按当前路由获取。内部 `--paper-root` 选择本次实际论文。历史 DIGRP 拼写及任务按各自冻结核心的规则恢复。见 [PROTOCOL](../codex/PROTOCOL.md)。
 
 0.5 的论文创作契约为 `sonnet-native-v1`，来源映射契约为 `source-bound-native-v1`。旧任务保留原 pin 与原数据契约，不自动转换为新协作或新内容。统一DIGR中的其它内容对象不因本增量变成论文导读；论文内容的创作关系以下文为准，共用能力、费用和公开交换仍依核心 [CONSULT](../codex/CONSULT.md)。
 

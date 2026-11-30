@@ -96,7 +96,8 @@ def startup_collaboration_quotes(p_run: str = ''):
 
 
 def claude_council_quote(request: Mapping[str, Any], *, config_path: Path | None = None,
-                         layer_ceiling: float = codex_collaboration.FIRST_OPINION_CEILING_USD) -> dict:
+                         layer_ceiling: float = codex_collaboration.FIRST_OPINION_CEILING_USD,
+                         fit_capacity: bool = False) -> dict:
     """Quote a prepared text-only exchange in a validated first-opinion line.
 
     The existing send path checks current authority and reserves against the quoted facts.
@@ -150,10 +151,12 @@ def claude_council_quote(request: Mapping[str, Any], *, config_path: Path | None
         cost_bound = prompt * input_tokens + completion * max_tokens + request_fee
     except (KeyError, DecimalException, TypeError, ValueError):
         raise ValueError(f'OpenRouter did not supply usable pricing for the prepared request. {_QUOTE_PLAN}') from None
-    if cost_bound > Decimal(str(layer_ceiling)):
+    if cost_bound > Decimal(str(layer_ceiling)) and not fit_capacity:
         raise ValueError(f'The prepared request exceeds its USD {layer_ceiling:.2f} ceiling at current prices. {_QUOTE_PLAN}')
     precision = Decimal('0.000001')
     ceiling = float(max(precision, cost_bound.quantize(precision, rounding=ROUND_CEILING)))
+    if fit_capacity:
+        ceiling = min(ceiling, layer_ceiling)
     covered_claims = codex_wallet.confirmed_coverage(wallet_id)
     credits = _quote_data(opener, 'credits', timeout=timeout, credential=credential)
     try:
@@ -176,6 +179,23 @@ def claude_council_quote(request: Mapping[str, Any], *, config_path: Path | None
 
 def first_opinion_quote(request: Mapping[str, Any], *, config_path: Path | None = None) -> dict:
     return claude_council_quote(request, config_path=config_path)
+
+
+def fit_output(budget: Mapping[str, Any], max_tokens: int, available_usd: float) -> dict | None:
+    """Keep the complete input and bound output by the spendable amount."""
+    limit = Decimal(str(min(available_usd, budget['ceiling_usd'])))
+    prompt_cost = (Decimal(str(budget['prompt_usd_per_million'])) * budget['input_tokens_upper_bound']
+                   / 1_000_000 + Decimal(str(budget['request_usd'])))
+    output_price = Decimal(str(budget['completion_usd_per_million'])) / 1_000_000
+    if limit <= 0 or prompt_cost + output_price > limit:
+        return None
+    if prompt_cost + max_tokens * output_price <= limit:
+        tokens = max_tokens
+    else:
+        tokens = int((limit - prompt_cost) // output_price)
+    cost = prompt_cost + tokens * output_price
+    return {'max_tokens': tokens, 'planned_cost_bound_usd': float(cost),
+            'ceiling_usd': float(cost if cost else min(limit, Decimal('0.000001')))}
 
 
 def _task_binding(session: Mapping[str, Any]) -> dict:
@@ -257,12 +277,14 @@ def _attempt_production(root: Path, session: Mapping[str, Any], lifecycle: Mappi
     return stage
 
 
-def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: float,
+def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: float | None,
             scope: str, wallet_id: str) -> dict:
     """Price prepared requests and projected Council or formal production work."""
     from . import codex_consult as consult
     root, session, lifecycle = consult._task(root, active=True)
     standing = codex_collaboration.standing_claude_budget_policy(session['P_run'])
+    per_model_content = codex_collaboration.per_model_content_policy(session['P_run'])
+    content_limits = lifecycle.get('claude_policy', {}).get('content_model_ceilings_usd') if per_model_content else None
     mode = _policy_mode(lifecycle)
     allowed_modes = ('ALLOW', codex_collaboration.COUNCIL_ONLY) if standing else ('ALLOW',)
     if not codex_collaboration.layered_policy(session['P_run']) or mode not in allowed_modes:
@@ -270,10 +292,15 @@ def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: 
                          'An approval preview is for a Stable double-colon task')
     wallet_id = consult._text('shared wallet alias', wallet_id)
     scope = consult._text('actual budget scope', scope)
-    total = consult._number('task_ceiling_usd', task_ceiling_usd, positive=True)
+    total = (None if per_model_content and task_ceiling_usd is None else
+             consult._number('task_ceiling_usd', task_ceiling_usd, positive=not per_model_content))
     limit = read_decision(root, session, lifecycle, 'limit')
-    if limit is not None and total > limit['task_ceiling_usd'] + 1e-12:
-        raise ValueError('Proposed ceiling exceeds the current explicit task limit')
+    if limit is not None:
+        cap = limit['task_ceiling_usd']
+        if per_model_content:
+            total = cap if total is None else min(total, cap)
+        elif total > cap + 1e-12:
+            raise ValueError('Proposed ceiling exceeds the current explicit task limit')
     if not isinstance(jobs, (tuple, list)) or not jobs:
         raise ValueError('Budget preview needs one or more actual prepared requests')
 
@@ -326,20 +353,26 @@ def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: 
             origin = {'request_basis': 'PREPARED_EXCHANGE', 'exchange_id': exchange,
                       'request_sha256': attempt['request_sha256']}
             production = _attempt_production(root, session, lifecycle, attempt, request['model'])
-        if production is not None:
-            production_id, stage = production['production_id'], production['stage']
-            if (production_id, stage) in seen_stages:
-                raise ValueError('Budget preview counts each formal production stage only once')
-            if production_models.setdefault(production_id, request['model']) != request['model']:
-                raise ValueError('A production candidate and its arbitration must quote the same Claude model')
-            seen_stages.add((production_id, stage))
-            origin['production'] = production
         codex_collaboration.require_claude_permission(session['P_run'], request['model'], lifecycle,
             participation_role=role)
+        content_model = (codex_collaboration.content_model_parameter(request['model'])
+                         if per_model_content and role == 'consult_guidance' else None)
+        if production is not None:
+            production_id, stage = production['production_id'], production['stage']
+            production_key = production_id, content_model
+            if (production_key, stage) in seen_stages:
+                raise ValueError('Budget preview counts each formal production stage only once per collaborator')
+            if production_models.setdefault(production_key, request['model']) != request['model']:
+                raise ValueError('A production candidate and its arbitration must quote the same external model')
+            seen_stages.add((production_key, stage))
+            origin['production'] = production
+        if content_model is not None:
+            origin['content_model'] = content_model
         if standing and job['facts'].get('wallet_id', wallet_id) != wallet_id:
             raise ValueError('Budget facts name a different wallet configuration')
         facts = {**job['facts'], 'authorization_ref': 'PREVIEW_ONLY', 'budget_total_usd': total}
-        budget = consult._budget(facts, request, (), job.get('ceiling_usd'), canonical_wallet=True)
+        budget = consult._budget(facts, request, (), job.get('ceiling_usd'), canonical_wallet=True,
+                                 wallet_only=per_model_content, fit_capacity=per_model_content)
         budgets.append(budget)
         rows.append({**origin,
                      'role': role, 'model': request['model'], 'input_tokens_upper_bound': budget['input_tokens_upper_bound'],
@@ -347,16 +380,39 @@ def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: 
                      'checked_at': budget['checked_at'], 'estimated_upper_usd': budget['planned_cost_bound_usd'],
                      'reservation_ceiling_usd': budget['ceiling_usd']})
 
-    positions = codex_wallet.review_capacity(root, session, wallet_id=wallet_id, budgets=budgets)
-    remaining = min(position['task_available_before_usd'] for position in positions)
+    positions = codex_wallet.review_capacity(root, session, wallet_id=wallet_id, budgets=budgets,
+                                              content_model_limits=content_limits)
+    remaining = min((position['task_available_before_usd'] for position in positions
+                     if position['task_available_before_usd'] is not None), default=None)
     safe_available = min(position[key] for position in positions
                          for key in ('wallet_available_before_usd', 'account_available_before_usd')
                          if position[key] is not None)
-    reserved_upper = sum(job['ceiling_usd'] for job in budgets)
+    if per_model_content:
+        available = safe_available if remaining is None else min(remaining, safe_available)
+        scoped = {**positions[0]['layer_available_before_usd'],
+                  **positions[0].get('content_model_available_before_usd', {})}
+        ordered = sorted(zip(rows, budgets),
+                         key=lambda job: codex_collaboration.funding_priority(job[0]['role'], job[0]['model']))
+        rows = []
+        for row, budget in ordered:
+            lane = row.get('content_model', 'COUNCIL')
+            requested = row['max_output_tokens']
+            fitted = fit_output(budget, requested, min(available, scoped[lane]))
+            effective = fitted['max_tokens'] if fitted is not None else 0
+            reserved = fitted['ceiling_usd'] if fitted is not None else 0.0
+            row.update(requested_max_output_tokens=requested, max_output_tokens=effective,
+                       estimated_upper_usd=fitted['planned_cost_bound_usd'] if fitted is not None else 0.0,
+                       reservation_ceiling_usd=reserved,
+                       budget_status=('BUDGET_STOPPED' if fitted is None else
+                                      'BOUNDED' if effective < requested else 'READY'))
+            available -= reserved
+            scoped[lane] -= reserved
+            rows.append(row)
+    reserved_upper = sum(row['reservation_ceiling_usd'] for row in rows)
     # An old approval preview offers a whole affordable envelope. A standing
     # preview tests the requests actually planned against current wallet capacity.
     wallet_check = reserved_upper if standing else remaining
-    if reserved_upper > remaining + 1e-12 or wallet_check > safe_available + 1e-12:
+    if not per_model_content and (reserved_upper > remaining + 1e-12 or wallet_check > safe_available + 1e-12):
         raise ValueError('The combined task envelope exceeds current capacity after known costs and reservations')
     value = {'format': PREVIEW_FORMAT, 'task': _task_binding(session),
              'presented_after_message_id': lifecycle['message_id'], 'input_ref': input_ref,
@@ -380,6 +436,16 @@ def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: 
             layer_budgets[layer] = {'ceiling_usd': ceiling, 'remaining_usd': available,
                                     'proposed_reservation_usd': proposed}
         value['layer_budgets'] = layer_budgets
+    if per_model_content:
+        model_budgets = {}
+        for name, ceiling in content_limits.items():
+            proposed = sum(row['reservation_ceiling_usd'] for row in rows if row.get('content_model') == name)
+            available = positions[0]['content_model_available_before_usd'][name]
+            if proposed > available + 1e-12:
+                raise ValueError(f'The proposed {name} work exceeds its second-layer budget (USD {ceiling:g} per task)')
+            model_budgets[name] = {'ceiling_usd': ceiling, 'remaining_usd': available,
+                                   'proposed_reservation_usd': proposed}
+        value['content_model_budgets'] = model_budgets
     return {**value, 'preview_id': consult._hash(consult._json_bytes(value))}
 
 
@@ -509,10 +575,15 @@ def resolve(root: Path, session: Mapping[str, Any], lifecycle: Mapping[str, Any]
             raise ValueError('New user input supersedes this paid Claude scope; prepare a current exchange')
         policy = lifecycle['claude_policy']
         layer = codex_collaboration.CLAUDE_LAYER_BY_ROLE[role]
+        if layer == 'CONTENT' and codex_collaboration.per_model_content_policy(session['P_run']):
+            content_model = codex_collaboration.content_model_parameter(model)
+            layer_limit = {'content_model': content_model,
+                           'layer_ceiling_usd': policy['content_model_ceilings_usd'][content_model]}
+        else:
+            layer_limit = {'layer_ceiling_usd': codex_collaboration.layer_ceilings(session['P_run'])[layer]}
         authority = {'kind': 'STANDING_CLAUDE_LAYER_LIMIT', 'mode': mode, 'message_id': policy['message_id'],
                      'source_ref': policy['source']['source_ref'], 'source_sha256': policy['source']['sha256'],
-                     'input_ref': input_ref, 'layer': layer,
-                     'layer_ceiling_usd': codex_collaboration.layer_ceilings(session['P_run'])[layer]}
+                     'input_ref': input_ref, 'layer': layer, **layer_limit}
         production = _attempt_production(root, session, lifecycle, attempt, model)
         if production is not None:
             authority['production'] = production

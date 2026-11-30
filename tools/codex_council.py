@@ -160,9 +160,13 @@ def main(argv=None):
                                        jobs=jobs, on_public_event=emit)
             if relay is not None:
                 relay.flush()
+                rounds = result.get('rounds', ())
+                round_jobs = rounds[args.round_id - 1]['jobs'] if len(rounds) >= args.round_id else {}
+                stopped = [job['exchange_id'] for job in round_jobs.values() if job['status'] == 'BUDGET_STOPPED']
                 print(json.dumps({'event': 'result', 'council_id': args.council_id,
                     'phase': result.get('phase'), 'cycle_id': result.get('cycle_id'),
                     'round_id': args.round_id, 'local_path': result.get('local_path'),
+                    **({'budget_stopped': stopped} if stopped else {}),
                     'visibility': 'public_text is ready for host commentary, not proof it was displayed',
                     'recovery': 'live read --reader commentary --exchange-id ACTUAL_EXCHANGE'
                                 + (' --format commentary' if stable else '')},

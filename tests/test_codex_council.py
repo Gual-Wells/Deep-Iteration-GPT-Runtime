@@ -241,6 +241,21 @@ class CouncilRuntimeTests(unittest.TestCase):
                        reason='Continue with the saved choice')
         self.assertEqual(task_parameters(self.root)['parameters']['U'], 0)
 
+    def test_scarce_council_dispatch_preserves_priority_and_recovers_unused_hold(self):
+        self.foundation_intent_task('u0-tight-wallet', '(U=1):', version='2.4.0')
+        council.create_council(self.root, council_id='u0-0', native_actors=['native-1'], foundation_intent=True)
+        prepared = council.prepare_round(self.root, 'u0-0', max_tokens=1000)
+        jobs = self.jobs(prepared)
+        for job in jobs.values():
+            job['facts']['wallet_remaining_usd'] = .024
+        result = council.run_round(self.root, 'u0-0', round_id=1, jobs=dict(reversed(list(jobs.items()))))
+        self.assertEqual([item['model'] for item in self.server.requests],
+                         [collaboration.SONNET_5_5, collaboration.GEMINI_HYDROGEN])
+        self.assertLess(self.server.requests[1]['max_tokens'], self.server.requests[0]['max_tokens'])
+        outcomes = {job['model']: job for job in result['rounds'][0]['jobs'].values()}
+        self.assertEqual(outcomes[collaboration.GROK_4_7]['status'], 'BUDGET_STOPPED')
+        self.assertEqual(outcomes[collaboration.GROK_4_7]['billing_status'], 'NOT_ATTEMPTED')
+
     def test_parallel_foundation_uses_first_layer_before_confirmation_under_both_delimiters(self):
         from runtime.codex_foundation import propose_foundation
 

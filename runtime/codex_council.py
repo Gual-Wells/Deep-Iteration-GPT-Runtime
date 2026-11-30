@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+from threading import Event
 import time
 from typing import Any, Callable, Mapping, Sequence
 import uuid
@@ -825,6 +826,9 @@ def run_round(root: Path, council_id: str, *, round_id: int,
             require_member_scope(root, record['jobs'][member_id]['scope'])
             if not isinstance(jobs[member_id], Mapping) or not {'facts', 'ceiling_usd', 'split_path'} <= set(jobs[member_id]):
                 raise ValueError('Every member needs current facts, ceiling_usd and its actual Split plan')
+        fit_capacity = codex_collaboration.per_model_content_policy(state['P_run'])
+        quoted, capacities = [], []
+        individual_shortage = False
         if codex_collaboration.layered_policy(state['P_run']):
             from . import codex_consult_budget, codex_wallet
             _, session, _ = _task(root, active=True)
@@ -836,20 +840,25 @@ def run_round(root: Path, council_id: str, *, round_id: int,
                 authorized = codex_consult_budget.resolve(root, session, lifecycle, attempt, job['facts'],
                     config.get('wallet_id'), ceiling_usd=job['ceiling_usd'], max_tokens=request['max_tokens'])
                 budget = consult._budget(authorized, request, (), job['ceiling_usd'],
-                                         canonical_wallet=True, wallet_only=True)
+                                         canonical_wallet=True, wallet_only=True, fit_capacity=fit_capacity)
                 scope = record['jobs'][member_id]['scope']
                 if scope['round_kind'] == codex_council_work.ROUND_KIND:
                     native_work_context(root, scope, exchange)
+                if fit_capacity or scope['round_kind'] == codex_council_work.ROUND_KIND:
                     capacity, = codex_wallet.review_capacity(root, session,
                         wallet_id=config['wallet_id'], budgets=[budget])
                     remaining = capacity['layer_available_before_usd']['COUNCIL']
-                    if budget['ceiling_usd'] > remaining + 1e-12:
+                    if fit_capacity:
+                        quoted.append(budget['planned_cost_bound_usd'])
+                        capacities.append(min(remaining, codex_wallet.shared_capacity(capacity)))
+                        individual_shortage |= budget['planned_cost_bound_usd'] > budget['ceiling_usd'] + 1e-12
+                    elif budget['ceiling_usd'] > remaining + 1e-12:
                         raise ValueError('Native work return exceeds the remaining COUNCIL layer budget')
         record['status'] = 'RUNNING'
         record['started_at'] = _now()
         _write(directory / 'council.json', state)
 
-    def invoke(member_id: str) -> tuple[str, dict]:
+    def invoke(member_id: str, admitted: Event | None) -> tuple[str, dict]:
         job = jobs[member_id]
         member_job = record['jobs'][member_id]
         exchange_id = member_job['exchange_id']
@@ -857,18 +866,21 @@ def run_round(root: Path, council_id: str, *, round_id: int,
                          'member_id': member_id, 'council_id': council_id, 'round_id': round_id}
         emit = (lambda event: on_public_event({**public_source, **event})) if on_public_event else None
         try:
-            consult.call_once(root, exchange_id, facts=job['facts'], ceiling_usd=job['ceiling_usd'],
+            result = consult.call_once(root, exchange_id, facts=job['facts'], ceiling_usd=job['ceiling_usd'],
                 split_path=Path(job['split_path']),
                 config_path=Path(job['config_path']) if job.get('config_path') else None,
-                on_public_event=emit, _council_round=(council_id, round_id))
+                on_public_event=emit, _council_round=(council_id, round_id),
+                _wallet_admitted=admitted.set if admitted is not None else None)
             attempt, _ = _exchange_public(root, exchange_id)
-            status = ('COMPLETE' if attempt['public_status'] == 'COMPLETE' else
+            budget_disposition = result['exchange'].get('budget_disposition', {})
+            status = ('BUDGET_STOPPED' if budget_disposition.get('status') == 'BUDGET_STOPPED' else
+                      'COMPLETE' if attempt['public_status'] == 'COMPLETE' else
                       'PARTIAL' if attempt['public_status'] == 'PARTIAL' else
                       'OUTCOME_UNKNOWN' if attempt['transport_status'] == 'OUTCOME_UNKNOWN' else 'FAILED')
             return member_id, {'status': status, 'transport_status': attempt['transport_status'],
                 'public_status': attempt['public_status'], 'billing_status': attempt['billing_status'],
                 'known_cost_usd': attempt.get('known_cost_usd'), 'reserved_usd': attempt.get('reserved_usd'),
-                'exchange_id': exchange_id}
+                'exchange_id': exchange_id, **({'budget_disposition': budget_disposition} if budget_disposition else {})}
         except (OSError, ValueError, KeyError, TypeError) as error:
             return member_id, {'status': 'FAILED', 'error': str(error), 'error_class': type(error).__name__,
                                'exchange_id': exchange_id,
@@ -932,14 +944,33 @@ def run_round(root: Path, council_id: str, *, round_id: int,
                 round_record['finished_at'] = _now()
             _write(directory / 'council.json', current)
 
-    def worker(member_id: str) -> None:
-        identity, outcome = invoke(member_id)
-        record_outcome(identity, outcome)
+    batch_deadline = datetime.fromisoformat(_cycle(state)['deadline_at'])
 
-    pool = ThreadPoolExecutor(max_workers=len(ready), thread_name_prefix='digr-council')
-    futures = [pool.submit(worker, member_id) for member_id in sorted(ready)]
-    remaining = max(0.0, (datetime.fromisoformat(_cycle(state)['deadline_at'])
-                          - datetime.now(timezone.utc)).total_seconds())
+    def worker(member_id: str, before: Event | None, admitted: Event | None) -> None:
+        if before is not None:
+            before.wait(max(0.0, (batch_deadline - datetime.now(timezone.utc)).total_seconds()))
+        try:
+            identity, outcome = invoke(member_id, admitted)
+            record_outcome(identity, outcome)
+        finally:
+            if admitted is not None:
+                admitted.set()
+
+    ordered = sorted(ready)
+    scarce = fit_capacity and (individual_shortage or sum(quoted) > min(capacities) + 1e-12)
+    if fit_capacity:
+        ordered.sort(key=lambda mid: codex_collaboration.funding_priority('council_member',
+                                                                          record['jobs'][mid]['model']))
+    pool = ThreadPoolExecutor(max_workers=1 if scarce else len(ready), thread_name_prefix='digr-council')
+    # Scarce rounds recalculate after each answer so the next member can use
+    # released funds. With full funding, send in parallel after ordered holds.
+    futures = []
+    before = None
+    for member_id in ordered:
+        admitted = Event() if fit_capacity and not scarce else None
+        futures.append(pool.submit(worker, member_id, before, admitted))
+        before = admitted
+    remaining = max(0.0, (batch_deadline - datetime.now(timezone.utc)).total_seconds())
     completed, pending = wait(futures, timeout=remaining)
     # No context-manager shutdown(wait=True): the phase can end while transport
     # remains unknown. Callbacks preserve the original cycle when it arrives.
@@ -1109,7 +1140,8 @@ def automatic_round_plan(root: Path, council_id: str, *, round_id: int,
         if returning and (not previous or previous['exchange_id'] != job['scope']['first_opinion_exchange_id']):
             raise ValueError('A native work return needs the requesting collaborator’s original wallet claim')
         quote = codex_consult_budget.claude_council_quote(
-            request, config_path=config_path, layer_ceiling=cap)
+            request, config_path=config_path, layer_ceiling=cap,
+            fit_capacity=codex_collaboration.per_model_content_policy(state['P_run']))
         plan[mid] = {**quote, 'split_path': split_paths[mid], 'config_path': config_path}
     return ('foundation_intent_quote' if intent else 'first_opinion_quote'), plan
 

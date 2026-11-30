@@ -55,7 +55,7 @@ class ClaudeSelectionTests(unittest.TestCase):
             for separator in (':', '：', '::', '：：', ':：', '：:'):
                 with self.subTest(alias=alias, separator=separator):
                     raw_task = '  原件：保持双冒号::与末尾换行\n'
-                    pin = '1.9.0@' + '1' * 40 if alias == 'DIGRP' else None
+                    pin = '1.9.0@' + '1' * 40
                     value = classify_invocation('  ' + alias + '(Less)(X)' + separator + raw_task, p_run=pin)
                     self.assertEqual(value['classification'], 'EXECUTING')
                     self.assertEqual(value['task'], raw_task)
@@ -73,6 +73,21 @@ class ClaudeSelectionTests(unittest.TestCase):
         self.assertEqual(classify_invocation('DIGR：正文提及DIGR：：')['claude_selection'], 'COUNCIL_ONLY')
         self.assertEqual(self.server.post_calls, [])
         self.assertFalse((self.root / 'consult').exists())
+
+    def test_current_model_parameters_require_a_single_colon_and_the_actual_header(self):
+        task = '  保留原文里的 :: 和 Claude 名称\n'
+        result = classify_invocation('DIGR（Less，Claude＝2．41，gemini，Grok）（X=0）：' + task)
+        self.assertEqual(result['classification'], 'EXECUTING')
+        self.assertEqual(result['content_model_ceilings_usd'], {'Claude': 2.41, 'Gemini': 1.25, 'Grok': 1.25})
+        self.assertEqual(result['depth_preferences']['preset'], 'Less')
+        self.assertEqual(result['task'], task)
+        self.assertEqual(classify_invocation('DIGR:' + task)['content_model_ceilings_usd'], {})
+        for raw in ('DIGR::task', 'DIGR：：任务', 'DIGR(Claude)：:任务',
+                    'DIGR(Claude,claude=2.41):task', 'DIGR(Claude=):task',
+                    'DIGR(Gemini=-1):task', 'DIGR(Grok=nan):task', 'DIGR(Grok=1e99):task',
+                    'DIGR(S(n=2, Claude)):task'):
+            with self.subTest(raw=raw):
+                self.assertEqual(classify_invocation(raw)['classification'], 'INVALID')
 
     def test_one_colon_blocks_claude_families_before_preparation_or_credentials(self):
         self.select('DIGR：继续，由Codex完成。')

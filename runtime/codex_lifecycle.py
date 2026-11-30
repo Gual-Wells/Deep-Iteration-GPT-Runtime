@@ -9,6 +9,7 @@ Legacy pinned sessions are readable without being silently upgraded.
 from __future__ import annotations
 
 from hashlib import sha256
+import math
 from pathlib import Path
 import re
 import time
@@ -68,7 +69,7 @@ def _apply_claude_selection(value: dict, metadata: Mapping[str, Any], message: M
     is a caller's interpretation of this selected user message, not a grant
     inferred from credentials, task materials or another model's response.
     """
-    from .codex_collaboration import allowed_selections, delimiter_policy, layered_policy
+    from .codex_collaboration import allowed_selections, delimiter_policy, layered_policy, per_model_content_policy
     from .codex_profile import classify_invocation
     if not delimiter_policy(metadata['P_run']):
         if selection is not None:
@@ -76,21 +77,30 @@ def _apply_claude_selection(value: dict, metadata: Mapping[str, Any], message: M
         return
     if selection is not None and selection not in allowed_selections(metadata['P_run']):
         raise ValueError('Claude selection is unavailable under this frozen task pin')
+    per_model_content = per_model_content_policy(metadata['P_run'])
+    if per_model_content and selection == 'ALLOW':
+        raise ValueError('Second-layer authorization requires Claude, Gemini or Grok in the current invocation header')
     surface = classify_invocation(message['source']['text'], p_run=metadata['P_run'])
     if surface['classification'] in {'HELP', 'INVALID'} and selection is not None:
         raise ValueError('help/malformed source cannot change Claude selection')
     incoming = surface.get('claude_selection')
     if incoming is not None:
         if selection is not None and selection != incoming:
-            raise ValueError('Claude choice conflicts with the current user separator')
+            source = 'invocation' if per_model_content else 'separator'
+            raise ValueError(f'Claude choice conflicts with the current user {source}')
         selection = incoming
     if selection is not None:
         layered = layered_policy(metadata['P_run'])
         previous_mode = value.get('claude_policy', {}).get('mode')
+        invocation_basis = 'INVOCATION_HEADER' if per_model_content else 'INVOCATION_SEPARATOR'
         value['claude_policy'] = {'mode': selection, 'message_id': message['id'],
             'source': dict(message['source']),
-            'basis': 'INVOCATION_SEPARATOR' if incoming is not None else 'CURRENT_USER_DECISION',
+            'basis': invocation_basis if incoming is not None else 'CURRENT_USER_DECISION',
             'scope': 'current selected user choice; not authentication or fee authorization'}
+        if per_model_content:
+            value['claude_policy']['content_model_ceilings_usd'] = surface.get('content_model_ceilings_usd', {})
+            if selection == 'ALLOW':
+                value['claude_policy']['scope'] = 'current selected second-layer models within their own budgets'
         if not layered:
             value['claude_policy']['work_profile'] = 'CLAUDE_GUIDED' if selection == 'ALLOW' else 'EXECUTION'
         if layered and (selection == 'DENY' or previous_mode == 'ALLOW' and selection != 'ALLOW'):
@@ -308,12 +318,24 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
     supplement = parse_do_supplement(current['source']['text'], p_run=metadata['P_run'])
     if current.get('supplement') != supplement:
         raise ValueError('DO supplement does not match the selected user source')
-    from .codex_collaboration import allowed_selections, delimiter_policy, layered_policy
+    from .codex_collaboration import (
+        CONTENT_MODEL_PARAMETERS, allowed_selections, delimiter_policy, layered_policy, per_model_content_policy,
+    )
     if delimiter_policy(metadata['P_run']):
         policy = value.get('claude_policy', {})
+        per_model_content = per_model_content_policy(metadata['P_run'])
+        invocation_basis = 'INVOCATION_HEADER' if per_model_content else 'INVOCATION_SEPARATOR'
         if policy.get('mode') not in allowed_selections(metadata['P_run']) or policy.get('basis') not in {
-                'INVOCATION_SEPARATOR', 'CURRENT_USER_DECISION'}:
+                invocation_basis, 'CURRENT_USER_DECISION'}:
             raise ValueError('missing/invalid current Claude choice')
+        if per_model_content:
+            ceilings = policy.get('content_model_ceilings_usd')
+            if not isinstance(ceilings, dict) or any(
+                    name not in CONTENT_MODEL_PARAMETERS or type(cap) is not float or not math.isfinite(cap) or cap < 0
+                    for name, cap in ceilings.items()):
+                raise ValueError('invalid current second-layer model limits')
+            if policy['basis'] != invocation_basis and (ceilings or policy['mode'] == 'ALLOW'):
+                raise ValueError('second-layer authorization must be bound to a user invocation header')
         if (not layered_policy(metadata['P_run'])
                 and policy.get('work_profile') != ('CLAUDE_GUIDED' if policy['mode'] == 'ALLOW' else 'EXECUTION')):
             raise ValueError('Claude work profile differs from its current choice')
@@ -322,11 +344,14 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
         if (type(policy.get('message_id')) is not int or policy['message_id'] > value['handled_message_id']
                 or observed != {'sha256': policy['source']['sha256'], 'message_id': policy['message_id']}):
             raise ValueError('Claude choice is not bound to a handled user source')
-        if policy['basis'] == 'INVOCATION_SEPARATOR':
+        if policy['basis'] == invocation_basis:
             from .codex_profile import classify_invocation
             selected = classify_invocation(policy['source']['text'], p_run=metadata['P_run'])
             if selected.get('claude_selection') != policy['mode']:
-                raise ValueError('Claude choice differs from its user separator')
+                source = 'invocation' if per_model_content else 'separator'
+                raise ValueError(f'Claude choice differs from its user {source}')
+            if per_model_content and selected.get('content_model_ceilings_usd') != ceilings:
+                raise ValueError('second-layer model limits differ from the actual user invocation')
     if layered_policy(metadata['P_run']):
         work = content_message(value)
         _validate_snapshot(work['source'])

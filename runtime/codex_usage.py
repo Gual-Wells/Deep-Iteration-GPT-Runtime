@@ -960,6 +960,8 @@ def _claude_costs(root: Path) -> dict:
             indexed[exchange] = row
             rows.append(row)
         row['wallet_claim_state'] = claim['state']
+        if claim.get('content_model') is not None:
+            row['content_model'] = claim['content_model']
         if claim['state'] == 'KNOWN':
             known = _number(claim.get('known_cost_usd'))
             if known is None:

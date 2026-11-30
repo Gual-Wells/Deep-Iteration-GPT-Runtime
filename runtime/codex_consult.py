@@ -1135,7 +1135,7 @@ def bind_split_decision(root: Path, exchange_id: str, *, input_path: Path, outpu
 
 
 def _budget(facts: Mapping[str, Any], request: Mapping[str, Any], attempts: Sequence[dict], ceiling: float, *,
-            canonical_wallet: bool = False, wallet_only: bool = False) -> dict:
+            canonical_wallet: bool = False, wallet_only: bool = False, fit_capacity: bool = False) -> dict:
     """Use explicit current external facts; never infer a wallet or API grant."""
     if not isinstance(facts, Mapping):
         raise ValueError('current cost and budget facts must be an object')
@@ -1161,7 +1161,7 @@ def _budget(facts: Mapping[str, Any], request: Mapping[str, Any], attempts: Sequ
     request_fee = _number('request_usd', facts.get('request_usd', 0))
     estimate = (input_tokens * prompt_price + request['max_tokens'] * completion_price) / 1_000_000 + request_fee
     ceiling = _number('ceiling_usd', ceiling, positive=True)
-    if estimate > ceiling + 1e-12:
+    if estimate > ceiling + 1e-12 and not fit_capacity:
         raise ValueError('The caller-supplied input/output cost bound exceeds this call ceiling')
     task_available = wallet_available = None
     if not canonical_wallet:
@@ -1319,12 +1319,14 @@ def _usage(data: Mapping[str, Any]) -> dict:
 def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling_usd: float,
               config_path: Path | None = None, split_path: Path | None = None,
               on_public_event: Callable[[dict], None] | None = None,
-              _council_round: tuple[str, int] | None = None) -> dict:
+              _council_round: tuple[str, int] | None = None,
+              _wallet_admitted: Callable[[], None] | None = None) -> dict:
     """Perform at most one generation POST; never automatically retry any outcome."""
     root, session, lifecycle = _task(root, active=True)
     parallel = codex_collaboration.council_enabled(session['P_run'])
     layered = codex_collaboration.layered_policy(session['P_run'])
     stable_public = codex_collaboration.first_opinion_policy(session['P_run'])
+    fit_capacity = codex_collaboration.per_model_content_policy(session['P_run'])
     with (_exchange_writer(root, exchange_id) if parallel else _writer(root)):
         directory, attempt, request = _load(root, exchange_id)
         role = attempt.get('participation_role', 'consult_guidance')
@@ -1353,7 +1355,8 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
             config, secret = _config(config_path)
             authorized = codex_consult_budget.resolve(root, session, lifecycle, attempt, facts, config.get('wallet_id'),
                                                      ceiling_usd=ceiling_usd, max_tokens=request['max_tokens'])
-            budget = _budget(authorized, request, (), ceiling_usd, canonical_wallet=True, wallet_only=True)
+            budget = _budget(authorized, request, (), ceiling_usd, canonical_wallet=True, wallet_only=True,
+                             fit_capacity=fit_capacity)
         else:
             budget = _budget(facts, request, _all_attempts(root), ceiling_usd, canonical_wallet=parallel)
             config, secret = _config(config_path)
@@ -1388,25 +1391,23 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
         request['provider']['max_price'] = {'prompt': budget['prompt_usd_per_million'],
                                             'completion': budget['completion_usd_per_million'],
                                             'request': budget['request_usd']}
-        request_raw = _json_bytes(request)
         opener = _opener(config, deadline_guard=read_deadline) if read_deadline is not None else _opener(config)
-        req = Request(config['endpoint'], data=request_raw, method='POST',
-                      headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json',
-                               'X-Title': 'DIGR private Consult'})
-        # An interruption while finalizing a still-unsent request can leave
-        # either hash. No generation is possible before the later ATTEMPTED
-        # intent. This keeps preflight recovery distinct from inference replay.
-        attempt['pending_request_sha256'] = _hash(request_raw)
-        _write(directory / 'attempt.json', attempt)
-        _write_bytes(directory / 'request.json', request_raw)
-        # Finish even timestamp/URI/intent construction before the last task
-        # check. Only the later durable write commits this prepared intent.
-        attempt.update(request_sha256=_hash(request_raw), transport_status='ATTEMPTED',
-                       billing_status='UNKNOWN', reserved_usd=float(ceiling_usd), started_at=_now(),
-                       budget_facts=budget, endpoint_origin=urlunsplit((*urlsplit(config['endpoint'])[:2], '', '', '')))
-        attempt.pop('pending_request_sha256', None)
-        for source in attempt['sources']:
-            source['transmission'] = 'ATTEMPTED_RECEIPT_UNCONFIRMED'
+        endpoint_origin = urlunsplit((*urlsplit(config['endpoint'])[:2], '', '', ''))
+        req = None
+
+        def stage_request() -> str:
+            nonlocal req
+            request_raw = _json_bytes(request)
+            req = Request(config['endpoint'], data=request_raw, method='POST',
+                          headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json',
+                                   'X-Title': 'DIGR private Consult'})
+            # The exact staged request remains PREPARED until the send intent.
+            digest = _hash(request_raw)
+            attempt['pending_request_sha256'] = digest
+            _write(directory / 'attempt.json', attempt)
+            _write_bytes(directory / 'request.json', request_raw)
+            return digest
+
         def check_current_send(*, reserved=False):
             _, current_session, current_lifecycle = _task(root, active=True)
             codex_collaboration.require_claude_permission(current_session['P_run'], request['model'], current_lifecycle,
@@ -1436,13 +1437,49 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
                         or refreshed['budget_total_usd'] != budget['budget_total_usd']):
                     raise ValueError('Budget authority changed before sending; verify the new scope and bound')
 
-        # Finish constructing the transport before this managed send fence.
+        if not fit_capacity:
+            stage_request()
+            intent_started_at = _now()
         check_current_send()
         if parallel:
             reservation_scope = {'purpose': purpose} if first_opinion else {}
-            attempt['wallet_claim'] = codex_wallet.reserve(root, session, exchange_id=exchange_id,
-                request_sha256=attempt['request_sha256'], wallet_id=config['wallet_id'], budget=budget,
-                **reservation_scope)
+            if fit_capacity:
+                requested_max = request['max_tokens']
+                fitted = None
+
+                def stage_with_capacity(available):
+                    nonlocal fitted
+                    fitted = codex_consult_budget.fit_output(budget, requested_max, available)
+                    effective_max = fitted['max_tokens'] if fitted is not None else 0
+                    attempt['budget_disposition'] = {
+                        'status': ('BUDGET_STOPPED' if fitted is None else
+                                   'BOUNDED' if effective_max < requested_max else 'READY'),
+                        'requested_max_tokens': requested_max, 'effective_max_tokens': effective_max,
+                        'available_usd': max(0.0, available), 'recorded_at': _now(),
+                    }
+                    if fitted is None:
+                        return None
+                    request['max_tokens'] = effective_max
+                    return fitted['ceiling_usd'], stage_request()
+
+                reservation_scope['stage_with_capacity'] = stage_with_capacity
+            claim = codex_wallet.reserve(root, session, exchange_id=exchange_id,
+                request_sha256=attempt.get('pending_request_sha256', attempt['request_sha256']),
+                wallet_id=config['wallet_id'], budget=budget, **reservation_scope)
+            if claim is None:
+                _write(directory / 'attempt.json', attempt)
+                return inspect_exchange(root, exchange_id)
+            attempt['wallet_claim'] = claim
+            if fit_capacity:
+                ceiling_usd = fitted['ceiling_usd']
+                budget.update(ceiling_usd=ceiling_usd, planned_cost_bound_usd=fitted['planned_cost_bound_usd'])
+                intent_started_at = _now()
+        attempt.update(request_sha256=attempt.pop('pending_request_sha256'), transport_status='ATTEMPTED',
+                       billing_status='UNKNOWN', reserved_usd=float(ceiling_usd), started_at=intent_started_at,
+                       budget_facts=budget, endpoint_origin=endpoint_origin)
+        for source in attempt['sources']:
+            source['transmission'] = 'ATTEMPTED_RECEIPT_UNCONFIRMED'
+        if parallel:
             # A correction or revocation during reservation is still unsent.
             try:
                 check_current_send(reserved=True)
@@ -1459,6 +1496,8 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
         _write(directory / 'attempt.json', attempt)
         if parallel and not first_opinion:
             codex_wallet.update(attempt['wallet_claim'], state='COMMITTED')
+        if _wallet_admitted is not None:
+            _wallet_admitted()
         sequence = 0
         public_hash = sha256()
         public_bytes = 0

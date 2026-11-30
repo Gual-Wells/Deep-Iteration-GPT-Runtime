@@ -1,4 +1,4 @@
-"""Apply current-user Claude selection, then derive actual collaboration duties."""
+"""Apply the current user's collaborator selection and derive its duties."""
 from __future__ import annotations
 import re
 from typing import Any, Mapping
@@ -6,6 +6,7 @@ from typing import Any, Mapping
 FORMAT = 'digr-actual-collaboration-1'
 SONNET_MODEL = re.compile(r'anthropic/claude-(?:sonnet-[0-9]+(?:\.[0-9]+)*|[0-9]+(?:\.[0-9]+)*-sonnet)(?:-[0-9]{8})?')
 CLAUDE_MODEL = re.compile(r'(?:^|/)claude(?:[-/:]|$)', re.IGNORECASE)
+_ANTHROPIC_CLAUDE_MODEL = re.compile(r'anthropic/claude-[a-z0-9][a-z0-9._:-]*')
 COUNCIL_ONLY = 'COUNCIL_ONLY'
 SONNET_5_5 = 'anthropic/claude-sonnet-5.5'
 GEMINI_CARBON = 'google/gemini-4-carbon'
@@ -23,6 +24,8 @@ OPENROUTER_SNAPSHOTS = {
 CLAUDE_LAYER_BY_ROLE = {'council_member': 'COUNCIL', 'consult_guidance': 'CONTENT'}
 DOUBLE_COLON_LAYER_CEILINGS_USD = {'COUNCIL': 0.20, 'CONTENT': 1.00}
 SHARED_LAYER_CEILINGS_USD = {'COUNCIL': 0.25, 'CONTENT': 1.25}
+CONTENT_MODEL_PARAMETERS = ('Claude', 'Gemini', 'Grok')
+CONTENT_MODEL_DEFAULT_CEILING_USD = 1.25
 FOUNDATION_INTENT_PURPOSE = 'foundation_intent'
 FIRST_OPINION_PURPOSE = 'first_opinion'
 FIRST_OPINION_NATIVE_WORK_RETURN_PURPOSE = 'first_opinion_native_work_return'
@@ -80,6 +83,10 @@ def peer_collaboration(p_run: str) -> bool:
     return _since(p_run, (1, 9, 0))
 
 
+def per_model_content_policy(p_run: str) -> bool:
+    return _since(p_run, (2, 4, 0))
+
+
 def external_models(p_run: str) -> Mapping[str, str]:
     return _FLEX_EXTERNAL_MODELS if flex_collaboration_policy(p_run) else EXTERNAL_MODELS
 
@@ -100,6 +107,8 @@ def require_foundation_intent_enabled(lifecycle: Mapping[str, Any]) -> None:
 
 
 def layer_ceilings(p_run: str) -> dict[str, float]:
+    if per_model_content_policy(p_run):
+        return {'COUNCIL': SHARED_LAYER_CEILINGS_USD['COUNCIL']}
     return SHARED_LAYER_CEILINGS_USD if parallel_external_policy(p_run) else DOUBLE_COLON_LAYER_CEILINGS_USD
 
 
@@ -117,8 +126,20 @@ def external_participant(p_run: str, model: str | None) -> str | None:
 
 
 def authorized_model(p_run: str, model: str) -> bool:
-    return bool(re.fullmatch(r'anthropic/claude-[a-z0-9][a-z0-9._:-]*', model)) or (
+    return bool(_ANTHROPIC_CLAUDE_MODEL.fullmatch(model)) or (
         parallel_external_policy(p_run) and model in external_models(p_run).values())
+
+
+def content_model_parameter(model: str) -> str | None:
+    if _ANTHROPIC_CLAUDE_MODEL.fullmatch(model):
+        return 'Claude'
+    return {GEMINI_HYDROGEN: 'Gemini', GROK_4_7: 'Grok'}.get(model)
+
+
+def funding_priority(role: str, model: str) -> tuple[bool, int]:
+    parameter = content_model_parameter(model)
+    rank = CONTENT_MODEL_PARAMETERS.index(parameter) if parameter is not None else len(CONTENT_MODEL_PARAMETERS)
+    return role == 'council_member', rank
 
 
 def observed_model_matches(p_run: str, requested: str, observed: str | None) -> bool:
@@ -140,6 +161,8 @@ def require_first_opinion_permission(lifecycle: Mapping[str, Any]) -> None:
     if not first_opinion_policy(lifecycle['P_run']):
         raise ValueError('The first-opinion opportunity requires a frozen Codex 1.2.0+ task')
     if lifecycle.get('claude_policy', {}).get('mode') != COUNCIL_ONLY:
+        if per_model_content_policy(lifecycle['P_run']):
+            raise ValueError('The first-opinion opportunity requires the current council-only selection')
         raise ValueError('The first-opinion opportunity requires the current single-colon choice')
 
 
@@ -162,13 +185,19 @@ def require_claude_permission(p_run: str, model: str, lifecycle: Mapping[str, An
     also checks the budget policy of the frozen task.
     """
     if layered_policy(p_run):
+        policy = lifecycle.get('claude_policy', {})
         if participation_role == 'council_member':
             require_council_permission(lifecycle)
-            if (lifecycle['claude_policy']['mode'] == COUNCIL_ONLY
+            if (policy['mode'] == COUNCIL_ONLY
                     and not CLAUDE_MODEL.search(model)
                     and not (parallel_external_policy(p_run) and model in external_models(p_run).values())):
                 raise ValueError('The council-only wallet grant covers the task’s external members')
-        elif participation_role != 'consult_guidance' or lifecycle.get('claude_policy', {}).get('mode') != 'ALLOW':
+        elif per_model_content_policy(p_run):
+            parameter = content_model_parameter(model)
+            if (participation_role != 'consult_guidance' or policy.get('mode') != 'ALLOW'
+                    or policy.get('content_model_ceilings_usd', {}).get(parameter, 0) <= 0):
+                raise ValueError(f'Formal content participation for {model} requires its own Claude, Gemini or Grok parameter with a positive budget')
+        elif participation_role != 'consult_guidance' or policy.get('mode') != 'ALLOW':
             raise ValueError('Formal content participation requires the current two-layer DIGR:: choice')
         if standing_claude_budget_policy(p_run) and not authorized_model(p_run, model):
             supported = 'configured Anthropic Claude models'
