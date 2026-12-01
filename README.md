@@ -1,6 +1,6 @@
-# DIGR 3.2 · 连续研究与 Chat 执行主干
+# DIGR 4.0 · 连续 Main、确定分工与宿主收口
 
-Main 连贯理解委托、深入材料、发展竞争路线、制作并交付结果。默认 **L4/M1**，需要同一套理解的工作留在主线，按问题选择工具、作者与独立意见。**L1.4** 是供单 Chat 直接使用的完整同语义方案。
+Main 连贯理解委托、研究、制作并综合结果。默认 **L4** 按当前任务计划分工，独立 D/V、外部协调、时钟、复审和交付各有正常入口。**L1.4** 是单 Chat 主线配合可绑定宿主的执行模式，正式提交由宿主检查实际义务。
 
 [执行协议](codex/PROTOCOL.md) · [使用说明](codex/HELP.md) · [参数责任](codex/PARAMETERS.md) · [完整 Chat 规约](codex/CHAT_DEEP.md) · [Chat 新一代设计与适配](docs/CODEX_CHAT_GENERATION.md) · [L4 基础](docs/CODEX_L4_GENERATION.md)
 
@@ -16,7 +16,7 @@ DIGR(0)：完成任务，关闭第一层外部协作。
 DIGR(Claude=2.41,Gemini)：按所委托的作者范围研究与制作。
 ```
 
-五档为投入取向，默认不添加 N/R/D/V 数字下限。记录中的 0 表示零最低计数，完整委托与研究品质仍须完成。显式数量、原件范围、完整证明和硬时长按原意履行。所有档位 C 默认 0，X/F/U 默认 0。实际模型与 effort 保持宿主设置。
+五档提供不同的实质工作参考。N/R/D/V/S/F 结合任务机会推导，C 和 U 分别随已知复审风险与意图歧义确定，X 由实际授权决定。用户显式数量、原件范围、完整证明和硬时长有效。L1.4 只接受显式硬时间。实际模型与 effort 沿宿主选择。
 
 N 实质推进，R 重研整体，D 发展足以竞争的强替代，V 持续进入异质领域，S/F 研究真实来源与社区项目并把具体知识用于成果。T/t 记实际 WORK+SOURCE / SOURCE 区间并集。L4/L1.4 表示执行方式，实际独立性单独说明。C1 按争点响应，限制常规补充与复议，决定性新证据或新推论可以重开。
 
@@ -31,7 +31,7 @@ python -B tools/codex.py profile export chat-deep --out D:/task/DIGR-L1.4.md
 本版重写完整 L1.4，并同源导出手机/网页的完整配置、短引导与继续文本：
 
 ```powershell
-python -B tools/codex.py chat export --pin 3.2.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
+python -B tools/codex.py chat export --pin 4.0.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
 ```
 
 较大配置内置完整规约；较小配置保留执行核并要求实际取得全文。固定全文与在线仓库入口选一种，日常偏好独立保留。导出、版本与字节检查不等于 Chat 行为验证。3.0 Chat 实际试用失败已纳入本次设计，5.6 回退不作为方案。旧根 stable 路由保留历史身份，不用于新 L1.4。
@@ -45,6 +45,7 @@ python -B tools/codex.py chat export --pin 3.2.0@FULL_40_CHARACTER_COMMIT_SHA --
 ```powershell
 python -B tools/codex.py profile check
 python -B tools/codex.py acquire --stage startup --out D:/task/acquired
+python -B tools/codex.py governance plan --root D:/task/run --input D:/task/plan.json
 python -B tools/codex.py line create --root D:/task/run --id M01 --owner Main
 python -B tools/codex.py continuity packet --root D:/task/run
 ```
@@ -59,7 +60,7 @@ python -B tools/codex.py continuity packet --root D:/task/run
 
 X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本人 Gmail 发送真正最终文件并读回。未知结果先查询，不自动重发。C1 使用当前争点判决，实际交付与内容完成分别报告。
 
-本分支活动 profile 为 [codex/manifest.json](codex/manifest.json) 的 **3.2.0**。已冻结任务保留原工具和完整 pin。根 [manifest.json](manifest.json) 的 **5.0.0-alpha.5** 与旧附属执行器保留独立旧语义，不是 L4/L1.4 入口。[兼容说明](docs/CODEX_STABLE_COMPATIBILITY.md)。
+本分支交付 [Codex profile](codex/manifest.json) **4.0.0**。已冻结任务按原工具和完整 pin 执行。根 [manifest.json](manifest.json) 记录独立的 **5.0.0-alpha.5**。从[退化复盘与工程依据](docs/research/digr-generation-4/RETROSPECTIVE.md)了解本代为何采用新的控制方式。
 
 维护时在指定的测试环境安装 requirements-test.txt，修改正文后刷新执行包，再运行源码全套、仓库验证与完整冷包检查：
 
@@ -67,7 +68,7 @@ X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本
 python -B tools/codex.py profile refresh
 python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -B -X utf8 tests/validate_repo.py
-python -B tools/build_release.py --output D:/task/DIGR-3.2.0.zip
+python -B tools/build_release.py --output D:/task/DIGR-4.0.0.zip
 ```
 
 测试证明相应入口和状态行为，模型质量与节省幅度依各自实际证据报告。[CHANGELOG](CHANGELOG.md) · [本轮研究与验证](docs/research/chat-generation-20261201/WORK.md)

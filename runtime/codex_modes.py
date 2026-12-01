@@ -19,6 +19,14 @@ def execution_generation(p_run: str | None) -> bool:
     return bool(match and tuple(map(int, match.groups())) >= (3, 1, 0))
 
 
+def governed_generation(p_run: str | None) -> bool:
+    """Task-derived estimates and separately attributable responsibilities."""
+    if p_run is None:
+        return True
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)@[0-9a-f]{40}', p_run)
+    return bool(match and tuple(map(int, match.groups())) >= (4, 0, 0))
+
+
 def execution_mode(value: object, *, continuous: bool) -> int | str:
     if continuous:
         if type(value) is int and value == 4:

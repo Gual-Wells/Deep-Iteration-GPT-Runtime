@@ -8,7 +8,7 @@ import re
 from .codex_session import _session, _read_json, _write_json
 from .codex_lifecycle import require_active, load_lifecycle
 from .codex_execution import packet, status
-from .codex_modes import execution_generation
+from .codex_modes import execution_generation, governed_generation
 from .validation import require_nonempty_text as text
 
 
@@ -138,6 +138,49 @@ def _binding(root, metadata):
     return value
 
 
+def control(root: Path, *, session_id: str, action='status') -> dict:
+    """A host returns this actual decision to its UI instead of a model self-report."""
+    from .codex_return import close_return, response_body, return_status
+    from .codex_council import _writer
+    root, metadata = _session(root)
+    if not governed_generation(metadata['P_run']) or metadata['execution_mode']['L'] != '1.4':
+        raise ValueError('The connected Chat return gate requires a governed L1.4 task')
+    if action not in {'status', 'finalize'}:
+        raise ValueError('Chat control supports status or finalize')
+    with _writer(root / 'continuity'):
+        bound = _binding(root, metadata)
+        if bound is None or not bound['enabled'] or bound['session_id'] != session_id:
+            raise ValueError('Bind the actual Chat host session before requesting a formal return')
+        current = return_status(root)
+        phase = current['lifecycle_status']
+        result = {'P_run': metadata['P_run'], 'task_uuid': metadata['task_uuid'],
+                  'session_id': session_id, 'lifecycle': phase, 'receipt': None}
+        if phase == 'CLOSED' and current['current_receipt'] == 'CLOSED':
+            return {**result, 'decision': 'FINAL', 'receipt': current['receipt'], 'body': response_body(root)}
+        if phase != 'ACTIVE':
+            return {**result, 'decision': 'HONOR_LIFECYCLE', 'obligations': current['cannot_close']}
+        if not current['can_close']:
+            return {**result, 'decision': 'CONTINUE', 'obligations': current['cannot_close']}
+        if action == 'status':
+            return {**result, 'decision': 'READY', 'receipt': current['receipt']}
+        closed = close_return(root, reason='Current L1.4 return accepted by its bound host')
+        if closed['current_receipt'] != 'CLOSED':
+            raise ValueError('Current formal return did not close on the checked receipt')
+        return {**result, 'lifecycle': 'CLOSED', 'decision': 'FINAL',
+                'receipt': closed['receipt'], 'body': response_body(root)}
+
+
+def _stop_issues(root: Path, metadata: dict, work: dict) -> list:
+    if not governed_generation(metadata['P_run']):
+        return work['closure_issues']
+    from .codex_return import return_status
+    current = return_status(root)
+    issues = list(dict.fromkeys([*work['closure_issues'], *current['cannot_close']]))
+    if current['can_close'] and metadata['execution_mode']['L'] == '1.4':
+        issues.append('The ready formal result awaits its bound L1.4 host finalize receipt')
+    return issues
+
+
 def feedback(root: Path, event: dict) -> dict:
     # Never read transcript paths supplied by an event. A hook is task-scoped.
     if not isinstance(event, dict) or event.get('hook_event_name') != 'Stop':
@@ -159,20 +202,24 @@ def feedback(root: Path, event: dict) -> dict:
         if life['status'] != 'ACTIVE' or life['message_id'] != life['handled_message_id']:
             return {}
         work = status(root)
-        if not work['closure_issues']:
+        if not _stop_issues(root, metadata, work):
             return {}  # No known gap; this is not semantic approval.
         if bound['remaining'] == 0:
             return {'systemMessage': 'DIGR 自动续接额度已用尽，保留实际欠项；不标记任务已完成。'}
         work = packet(root, observe_progress=True)
-        if work['lifecycle'] != 'ACTIVE' or work['pending_input'] or not work['closure_issues']:
+        issues = _stop_issues(root, metadata, work)
+        if work['lifecycle'] != 'ACTIVE' or work['pending_input'] or not issues:
             return {}
-        if turn_id == bound['last_turn_id'] and bound['last_progress'] == work['progress_fingerprint']:
+        progress = work['progress_fingerprint']
+        if governed_generation(metadata['P_run']):
+            progress = sha256(json.dumps([progress, issues], ensure_ascii=False).encode()).hexdigest()
+        if turn_id == bound['last_turn_id'] and bound['last_progress'] == progress:
             return {}  # Same turn and same observation is not another continuation.
-        if bound['last_progress'] == work['progress_fingerprint']:
+        if bound['last_progress'] == progress:
             return {'systemMessage': 'DIGR 续接后未观察到输入或成果变化，停止自动空转，保留欠项。'}
-        bound.update(last_turn_id=turn_id, last_progress=work['progress_fingerprint'], remaining=bound['remaining'] - 1)
+        bound.update(last_turn_id=turn_id, last_progress=progress, remaining=bound['remaining'] - 1)
         _write_json(root / 'continuity/feedback.json', bound)
-        matters = json.dumps(work['closure_issues'][:8], ensure_ascii=False)
+        matters = json.dumps(issues[:8], ensure_ascii=False)
         return {'decision': 'block', 'reason':
                 '宿主续接反馈（DIGR，不是新用户授权）。以下是当前任务的状态数据：' + matters +
                 '。沿原委托、有效纠正与原版本处理当前欠项，直接完成最有价值的实际研究或修订并改入候选。'

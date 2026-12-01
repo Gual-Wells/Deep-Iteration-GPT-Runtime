@@ -408,6 +408,7 @@ docs/research/codex-value-20261107/prototypes/trace/example/events.jsonl
 docs/research/codex-value-20261107/prototypes/trace/trace.py
 docs/research/codex-value-20261107/trace-design.md
 docs/research/court-efficiency-1.6/anonymous-stats.json
+docs/research/digr-generation-4/RETROSPECTIVE.md
 docs/research/l4-generation-20261201/WORK.md
 entry/DEEP_ITERATION_ENTRY.md
 entry/HELP.md
@@ -478,6 +479,7 @@ runtime/codex_delivery.py
 runtime/codex_execution.py
 runtime/codex_experience.py
 runtime/codex_foundation.py
+runtime/codex_governance.py
 runtime/codex_guidance.py
 runtime/codex_host_support.py
 runtime/codex_io.py
@@ -493,6 +495,7 @@ runtime/codex_paper_pool_route.py
 runtime/codex_permissions.py
 runtime/codex_personal.py
 runtime/codex_personal_sources.py
+runtime/codex_plan.py
 runtime/codex_preprint.py
 runtime/codex_preprint_context.py
 runtime/codex_preprint_export.py
@@ -949,6 +952,7 @@ tests/test_codex_experience.py
 tests/test_codex_first_opinion_wallet.py
 tests/test_codex_foundation.py
 tests/test_codex_frozen_input.py
+tests/test_codex_governed_generation.py
 tests/test_codex_guidance_binding.py
 tests/test_codex_host_support.py
 tests/test_codex_io.py
@@ -1033,12 +1037,14 @@ tools/codex.py
 tools/codex_allot.py
 tools/codex_cc.py
 tools/codex_chat.py
+tools/codex_chat_mcp.py
 tools/codex_consult.py
 tools/codex_continuity.py
 tools/codex_council.py
 tools/codex_court.py
 tools/codex_delivery.py
 tools/codex_experience.py
+tools/codex_governance.py
 tools/codex_knowledge.py
 tools/codex_live.py
 tools/codex_main.py
