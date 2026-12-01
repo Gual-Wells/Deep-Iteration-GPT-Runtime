@@ -21,10 +21,11 @@ from .codex_presets import resolve_defaults, preset_catalog
 from .codex_modes import continuous_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v33'
+PROFILE_PROTOCOL = 'digr-codex-native-v34'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',
+    'codex/EXECUTION.md',
     'codex/FOUNDATION.md',
     'codex/METHOD.md', 'codex/CHARACTER.md', 'codex/PARAMETERS.md',
     'codex/PERMISSIONS.md',
@@ -38,7 +39,8 @@ FEATURE_MODULES = {
     'court': ['codex/COURT.md'], 'paper-pool': ['codex/PAPER_POOL.md'],
     'student-study': [POLICY_PATH, CATALOG_PATH],
     'community-cry': ['codex/COMMUNITY_CRY.md', 'codex/COMMUNITY_CRY.json'],
-    'main': ['codex/MAIN.md'], 'chat': ['codex/CHAT.md', 'codex/CHAT_DEEP.md'],
+    'main': ['codex/MAIN.md'],
+    'chat': ['codex/CHAT.md', 'codex/CHAT_DEEP.md', 'codex/CHAT_KERNEL.txt', 'codex/CHAT_RESUME.txt', 'codex/OPENING.md'],
     'delivery': ['codex/DELIVERY.md'],
 }
 PROFILE_FILES = (
@@ -49,6 +51,7 @@ PROFILE_FILES = (
     'codex/PROTOCOL.md',
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',
+    'codex/EXECUTION.md',
     'codex/MAIN.md',
     'codex/FOUNDATION.md',
     'codex/PAPER_POOL.md',
@@ -73,6 +76,9 @@ PROFILE_FILES = (
     'codex/CHAT.md',
     'codex/CHAT_LIGHT.md',
     'codex/CHAT_DEEP.md',
+    'codex/CHAT_KERNEL.txt',
+    'codex/CHAT_RESUME.txt',
+    'codex/OPENING.md',
     'codex/LIVE.md',
 )
 CAPABILITY_NAMES = (
@@ -483,6 +489,9 @@ def verify_distribution(root: Path) -> dict[str, Any]:
         raw.decode('utf-8')
         if sha256(raw).hexdigest() != hashes[rel]:
             raise ValueError(f'profile file hash mismatch: {rel}')
+    kernel = (root / 'codex/CHAT_KERNEL.txt').read_text(encoding='utf-8').rstrip()
+    if not kernel or (root / 'codex/CHAT_DEEP.md').read_text(encoding='utf-8').count(kernel) != 1:
+        raise ValueError('complete Chat protocol and execution kernel must have one identical source')
     # This validates local transport bytes, not a live repository acquisition.
     verify_execution_bundle((root / layout['execution_bundle']).read_bytes(),
         commit_sha='0' * 40, manifest_bytes=(root / 'codex/manifest.json').read_bytes(),
@@ -570,6 +579,8 @@ def instruction_text(root: Path, layer: str) -> str:
         'experimental-router': 'codex/ROUTER.experimental.txt',
         'chat-light': 'codex/CHAT_LIGHT.md',
         'chat-deep': 'codex/CHAT_DEEP.md',
+        'chat-kernel': 'codex/CHAT_KERNEL.txt',
+        'chat-resume': 'codex/CHAT_RESUME.txt',
     }
     if layer not in paths:
         raise ValueError('layer must be light, experimental-router or codex-agents')

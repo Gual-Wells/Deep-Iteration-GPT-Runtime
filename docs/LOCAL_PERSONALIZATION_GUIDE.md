@@ -1,3 +1,7 @@
+# Historical root-stable guide
+
+Current Chat L1.4 uses [codex/CHAT.md](../codex/CHAT.md) and the versioned chat export command. The following guide retains its root-stable scope.
+
 # Local Personalization Guide
 
 The local file is deliberately thin and version-neutral. It matches only after leading whitespace: exact-uppercase `DIGR` or exact `深度迭代`.

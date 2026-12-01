@@ -8,9 +8,11 @@
 
 ## schema 4 与正常入口
 
-3.0 任务采用 `schema_version:4`。返回输入必须有实际 `result` Markdown；可选 key_changes/work_process/argument_scope/parameters 只在有用时给出。artifacts 声明最终文件，sources 是内部来源；delivery_files 可以补充真正成品。include_usage=true 可附工具生成的完整用量表，已知实际费用仍由 Main 按任务说明。
+3.0+ 任务采用 `schema_version:4`。返回输入必须有实际 `result` Markdown；可选 key_changes/work_process/argument_scope/parameters 只在有用时给出。artifacts 声明最终文件，sources 是内部来源；delivery_files 可以补充真正成品。include_usage=true 可附工具生成的完整用量表，已知实际费用仍由 Main 按任务说明。
 
 `return seal/status/body/close` 保存当前正文、任务事实和产物，检查真实未决对象，再由宿主直接把 body 发回。保存文件不认证语义完成或 UI 送达。C1 接入本版争点复审，X1 依 DELIVERY 实际发送并读回；文件发生改变时核对真正影响。普通文字任务无需制造文件或外发。
+
+3.1+ 正常 status/close 同时读取原工作线 unhandled 和连续性 pending。已知欠项未解决或检查点仍对应旧工作输入时不能正常关闭；先处理当前要求和受影响记录。没有检查点不要求补造，空列表不是研究充分证明。可以展示阶段成果，不能将阶段报告包装成已全部完成。Stop/Cancel 不以封存为前置。旧 3.0 及更早任务沿原 pin。
 
 Paper Pool 原路径结果和其实际研究与采用沿当前任务要求处理。已登记的外部作者、议会与用户明确依赖有实际处置；只收到回复不等于已经落实。预算停发后用可得结果继续，重要欠项如实保留，不能伪造用户接受的降级决定。
 

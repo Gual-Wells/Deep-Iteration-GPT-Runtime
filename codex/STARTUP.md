@@ -1,4 +1,4 @@
-# DIGR 3.0 — 启动与恢复
+# DIGR 3.1 — 启动与恢复
 
 本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。
 

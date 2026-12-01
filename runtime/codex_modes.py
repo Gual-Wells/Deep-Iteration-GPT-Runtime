@@ -11,6 +11,14 @@ def continuous_generation(p_run: str | None) -> bool:
     return bool(match and tuple(map(int, match.groups())) >= (3, 0, 0))
 
 
+def execution_generation(p_run: str | None) -> bool:
+    """Known-work closure and Chat exports start at 3.1; keep frozen pins."""
+    if p_run is None:
+        return True
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)@[0-9a-f]{40}', p_run)
+    return bool(match and tuple(map(int, match.groups())) >= (3, 1, 0))
+
+
 def execution_mode(value: object, *, continuous: bool) -> int | str:
     if continuous:
         if type(value) is int and value == 4:

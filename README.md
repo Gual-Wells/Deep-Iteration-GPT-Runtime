@@ -1,8 +1,8 @@
-# DIGR 3.0 · 连续研究与成果生产
+# DIGR 3.1 · 连续研究与 Chat 执行主干
 
 Main 连贯理解委托、深入材料、发展竞争路线、制作并交付结果。默认 **L4/M1**，需要同一套理解的工作留在主线，按问题选择工具、作者与独立意见。**L1.4** 是供单 Chat 直接使用的完整同语义方案。
 
-[执行协议](codex/PROTOCOL.md) · [使用说明](codex/HELP.md) · [参数责任](codex/PARAMETERS.md) · [完整 Chat 规约](codex/CHAT_DEEP.md) · [本代实现与迁移](docs/CODEX_L4_GENERATION.md)
+[执行协议](codex/PROTOCOL.md) · [使用说明](codex/HELP.md) · [参数责任](codex/PARAMETERS.md) · [完整 Chat 规约](codex/CHAT_DEEP.md) · [Chat 新一代设计与适配](docs/CODEX_CHAT_GENERATION.md) · [L4 基础](docs/CODEX_L4_GENERATION.md)
 
 ## 在 Codex 中使用
 
@@ -27,7 +27,15 @@ N 实质推进，R 重研整体，D 发展足以竞争的强替代，V 持续进
 python -B tools/codex.py profile export chat-deep --out D:/task/DIGR-L1.4.md
 ```
 
-有实际执行连接的 Chat、Claude API 或其它宿主，可用 main claim/packet/apply/reconcile 接入同一任务。外部 Main 读取材料与真实结果、继续判断并提交实际候选，执行宿主落实工具工作。桥不发模型请求、不改远端 Chat 配置、不授予主干 API 预算。详见 [MAIN](codex/MAIN.md)。
+本版重写完整 L1.4，并同源导出手机/网页的完整配置、短引导与继续文本：
+
+```powershell
+python -B tools/codex.py chat export --pin 3.1.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
+```
+
+较大配置内置完整规约；较小配置保留执行核并要求实际取得全文。固定全文与在线仓库入口选一种，日常偏好独立保留。导出、版本与字节检查不等于 Chat 行为验证。3.0 Chat 实际试用失败已纳入本次设计，5.6 回退不作为方案。旧根 stable 路由保留历史身份，不用于新 L1.4。
+
+有实际执行连接的 Chat、Claude API 或其它宿主，可用 main claim/packet/apply/reconcile 接入同一任务。外部 Main 读取材料与真实结果、继续判断并提交实际候选，执行宿主落实工具工作。桥不发模型请求、不改远端 Chat 配置、不授予主干 API 预算。3.1 的 chat packet 与正常 return close 读取既有工作线和恢复记录中的真实欠项；可选 Stop 反馈限定任务/会话并有限续接，不自动安装或授予普通 Chat 后台能力。详见 [MAIN](codex/MAIN.md)。
 
 ## 本地工具与长任务
 
@@ -50,7 +58,7 @@ python -B tools/codex.py continuity packet --root D:/task/run
 
 X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本人 Gmail 发送真正最终文件并读回。未知结果先查询，不自动重发。C1 使用当前争点判决，实际交付与内容完成分别报告。
 
-本分支活动 profile 为 [codex/manifest.json](codex/manifest.json) 的 **3.0.0**。已冻结任务保留原工具和完整 pin。根 [manifest.json](manifest.json) 的 **5.0.0-alpha.5** 与旧附属执行器保留独立旧语义，不是 L4/L1.4 入口。[兼容说明](docs/CODEX_STABLE_COMPATIBILITY.md)。
+本分支活动 profile 为 [codex/manifest.json](codex/manifest.json) 的 **3.1.0**。已冻结任务保留原工具和完整 pin。根 [manifest.json](manifest.json) 的 **5.0.0-alpha.5** 与旧附属执行器保留独立旧语义，不是 L4/L1.4 入口。[兼容说明](docs/CODEX_STABLE_COMPATIBILITY.md)。
 
 维护时在指定的测试环境安装 requirements-test.txt，修改正文后刷新执行包，再运行源码全套、仓库验证与完整冷包检查：
 
@@ -58,7 +66,7 @@ X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本
 python -B tools/codex.py profile refresh
 python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -B -X utf8 tests/validate_repo.py
-python -B tools/build_release.py --output D:/task/DIGR-3.0.0.zip
+python -B tools/build_release.py --output D:/task/DIGR-3.1.0.zip
 ```
 
-测试证明相应入口和状态行为，模型质量与节省幅度依各自实际证据报告。[CHANGELOG](CHANGELOG.md) · [本轮研究与验证](docs/research/l4-generation-20261201/WORK.md)
+测试证明相应入口和状态行为，模型质量与节省幅度依各自实际证据报告。[CHANGELOG](CHANGELOG.md) · [本轮研究与验证](docs/research/chat-generation-20261201/WORK.md)

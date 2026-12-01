@@ -311,9 +311,13 @@ def export_personalization(root: Path, output: Path, *, full: bool=False) -> str
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--output', required=True, type=Path)
-    ap.add_argument('--personalization-output', type=Path)
-    ap.add_argument('--full-personalization-output', type=Path)
+    ap.add_argument('--personalization-output', type=Path, help='legacy root-stable thin router')
+    ap.add_argument('--full-personalization-output', type=Path, help='expanded legacy root-stable thin router')
+    ap.add_argument('--chat-kit-output', type=Path, help='new directory for current complete L1.4 and mobile/web configurations')
+    ap.add_argument('--chat-pin', help='caller-selected installed-version@full-commit-SHA for the Chat kit')
     args = ap.parse_args()
+    if bool(args.chat_kit_output) != bool(args.chat_pin):
+        ap.error('--chat-kit-output and --chat-pin must be supplied together')
     digest = build_release(ROOT, args.output)
     extras=[]
     if args.personalization_output is not None:
@@ -322,6 +326,10 @@ def main() -> int:
     if args.full_personalization_output is not None:
         fdigest = export_personalization(ROOT, args.full_personalization_output, full=True)
         extras.append(f'full_personalization={args.full_personalization_output.resolve()} sha256={fdigest}')
+    if args.chat_kit_output is not None:
+        from runtime.codex_chat import export_kit
+        export_kit(ROOT, args.chat_kit_output, args.chat_pin)
+        extras.append(f'chat_kit={args.chat_kit_output.resolve()} pin={args.chat_pin}')
     extra=('; '+'; '.join(extras)) if extras else ''
     print(f'built {args.output.resolve()} ({len(release_files(ROOT))} files, sha256={digest}){extra}')
     return 0

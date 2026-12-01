@@ -37,6 +37,8 @@ def checkpoint(root: Path, supplied: dict) -> dict:
                  'pending': pending, 'references': [_ref(i, root) for i in refs],
                  'source_ref': text('actual public work reference', supplied.get('source_ref')),
                  'formation': 'PUBLIC_WORKING_KNOWLEDGE_NOT_MODEL_WEIGHTS'}
+        if 'next_action' in supplied:
+            value['next_action'] = text('actual next action', supplied['next_action'])
         _write_json(root / 'continuity' / 'current.json', value)
     return packet(root)
 
@@ -58,7 +60,7 @@ def packet(root: Path) -> dict:
             except (OSError, ValueError):
                 ref['current'] = False
     # Keep actual notes as read-back references. No full-history replication.
-    return {'format': 'digr-continuity-packet-1', 'P_run': metadata['P_run'],
+    result = {'format': 'digr-continuity-packet-1', 'P_run': metadata['P_run'],
             'task_uuid': metadata['task_uuid'], 'mode': metadata['execution_mode'],
             'lifecycle': lifecycle['status'], 'latest_user_source': lifecycle['current_message']['source'],
             'current_task_input': lifecycle['task_input_ref'],
@@ -68,3 +70,8 @@ def packet(root: Path) -> dict:
                       for path in sorted((root / 'lines').glob('*/line.json'))],
             'recovery': 'Review changed requirements/materials; retain supported judgments and reconsider stalled assumptions.',
             'semantic_completion': False}
+    from .codex_modes import execution_generation
+    if execution_generation(metadata['P_run']):
+        from .codex_execution import status as execution_status
+        result['execution'] = execution_status(root)
+    return result
