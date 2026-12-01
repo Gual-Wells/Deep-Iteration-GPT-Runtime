@@ -531,15 +531,20 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
         result['cannot_close'].append('managed task is ' + lifecycle['status'])
     if lifecycle.get('managed') and lifecycle.get('message_id') != lifecycle.get('handled_message_id'):
         result['cannot_close'].append('new user message is pending; process its actual consequence first')
-    from .codex_modes import execution_generation
+    from .codex_modes import execution_generation, governed_generation
     if execution_generation(metadata['P_run']):
         from .codex_execution import status as execution_status
         try:
-            work = execution_status(root)
+            work = execution_status(root, verify_evidence=governed_generation(metadata['P_run']))
             result['execution_work'] = work
             result['cannot_close'].extend(work['closure_issues'])
         except (OSError, ValueError, TypeError, KeyError) as error:
             result['cannot_close'].append('restore unreadable current work before normal closure: ' + str(error))
+    if governed_generation(metadata['P_run']) and metadata['execution_mode']['L'] == '1.4':
+        from .codex_chat import _binding
+        host = _binding(root, metadata)
+        if not host or not host['enabled']:
+            result['cannot_close'].append('Bind the actual L1.4 host to make a formal return')
     if _resources_enabled(metadata):
         from .codex_council import completion_status
         councils = completion_status(root)
@@ -593,6 +598,10 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     require_active(root)
     path = _path(Path.cwd(), input_path)
     data, paths, raw = _input(root, path)
+    from .codex_governance import return_dependency
+    dependency = return_dependency(root, metadata)
+    if dependency is not None:
+        paths.add(dependency)
     controls = {root / name for name in ('lifecycle.json', 'current-return.json', 'CURRENT_RETURN.md')}
     if any(selected.resolve() in controls for selected in paths):
         raise ValueError('select source/result snapshots, not mutable lifecycle or return control files')
@@ -643,6 +652,10 @@ def response_body(root: Path) -> str:
     status = return_status(root)
     if status['current_receipt'] not in {'READY_UNCLOSED', 'CLOSED'}:
         raise ValueError('a current sealed return is required before emitting the response body')
+    from .codex_modes import governed_generation
+    if (governed_generation(status['P_run']) and status['current_receipt'] != 'CLOSED'
+            and not status['can_close']):
+        raise ValueError('Formal return awaits the current work obligations: ' + ', '.join(status['cannot_close']))
     court = status['court_completion']
     if court['required'] and (court.get('cc_blocked_products') or any(
             item['outcome'] == 'SUSPENDED' or item['admission_due']

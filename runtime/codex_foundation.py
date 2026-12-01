@@ -157,7 +157,8 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
     from .codex_modes import continuous_generation
     if continuous_generation(session['P_run']) and material and intent_council is None:
         lifecycle = require_open_decision(root)
-        if lifecycle.get('u0_parameter_source', {}).get('value') == 1:
+        from .codex_governance import effective as planned
+        if planned(root, 'U', lifecycle.get('u0_parameter_source', {}).get('value')) == 1:
             supplied_review = proposal.get('intent_review')
             if not isinstance(supplied_review, Mapping):
                 raise ValueError('U=1 needs an actual additional intent review or real council result')

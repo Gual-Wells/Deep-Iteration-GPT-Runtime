@@ -45,6 +45,8 @@ class CouncilHandler(BaseHTTPRequestHandler):
                 time.sleep(self.server.delay)
             generation = 'gen-council-' + str(index)
             body = 'PUBLIC MEMBER WORK ' + str(index) + '\n条件、反例与研究领域。\n'
+            if hasattr(self.server, 'reply_body'):
+                body = self.server.reply_body(index, request)
             self.send_response(200)
             self.send_header('Content-Type', 'text/event-stream')
             self.send_header('X-Generation-Id', generation)

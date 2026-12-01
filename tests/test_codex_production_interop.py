@@ -95,6 +95,45 @@ class ProductionInteropTests(unittest.TestCase):
         self.assertEqual(sent['exchange']['public_status'], 'COMPLETE')
         self.assertEqual([item['model'] for item in self.server.requests], [model])
 
+    def test_governed_collaborator_support_is_completed_on_the_original_scope(self):
+        from runtime import codex_governance as governance
+        from test_codex_council_work import request_work
+        from test_codex_governed_generation import PIN, assessment
+
+        self.root = self.folder / 'governed-content'
+        request = self.file('governed-content.txt', 'DIGR(0,Claude=0.6): Compose a source-grounded technical result.')
+        create_session(self.root, request=request, p_run=PIN)
+        model = collaboration.SONNET_5_5
+        with self.assertRaisesRegex(ValueError, 'Calibrate'):
+            consult.prepare_request(self.root, input_path=self.redeliberation, exchange_id='first', model=model, guidance=True)
+        job = {'id': 'first', 'layer': 'CONTENT', 'model': model, 'coordinator': 'worker',
+               'context': 'dedicated-scope', 'dispatch_ref': 'actual-test-window', 'scope': 'Resolve the assigned proof'}
+        governance.configure(self.root, {**assessment(), 'collaborations': [job]})
+        self.server.reply_body = lambda index, payload: (request_work('Check the source equation') if index == 1
+                                                         else 'The full argument from the returned source.')
+        consult.prepare_request(self.root, input_path=self.redeliberation, exchange_id='first',
+                                model=model, guidance=True, max_tokens=100)
+        self.send('first', model)
+        control = governance.collaboration_status(self.root)['scopes']['first']
+        self.assertEqual(control['next_action'], 'RETURN_ACTUAL_HOST_WORK')
+        decision = {'id': 'first', 'actor': 'Main', 'exchange_id': 'first',
+                    'outcome': 'adopted', 'effect': 'Apply the completed argument to the current result'}
+        with self.assertRaisesRegex(ValueError, 'awaiting actual requested host work'):
+            governance.operate(self.root, 'resolve-collaboration', decision)
+        support_id, = control['pending_support']
+        result = self.file('checked-equation.md', 'Verified the equation upon reading the actual source.')
+        return_jobs = self.file('support-return.json', json.dumps({support_id: {
+            'outcome': 'COMPLETE', 'output': result.name, 'sources': []}}))
+        consult.prepare_request(self.root, input_path=self.redeliberation, exchange_id='continued',
+                                model=model, guidance=True, max_tokens=100,
+                                continue_from='first', work_return_path=return_jobs)
+        self.send('continued', model)
+        self.assertEqual(governance.collaboration_status(self.root)['scopes']['first']['next_action'],
+                         'MAIN_REVIEWS_PUBLIC_RETURN')
+        state = governance.operate(self.root, 'resolve-collaboration', {**decision, 'exchange_id': 'continued'})
+        self.assertEqual(state['collaborations']['first']['disposition']['exchange_id'], 'continued')
+        self.assertEqual([call['model'] for call in self.server.requests], [model, model])
+
     def test_wallet_shortage_trims_output_then_closes_production_with_native_candidate(self):
         pin = '2.4.0@' + 'a' * 40
         self.root = self.folder / 'wallet-short'

@@ -32,7 +32,7 @@ from .codex_workbench import context_packet, create_workbench
 from .codex_presets import merge_explicit_parameters
 from .duration import parse_canonical_duration_seconds
 from .validation import require_binary, require_nonempty_text, require_nonnegative_int
-from .codex_modes import continuous_generation, execution_mode, mode_contract
+from .codex_modes import continuous_generation, execution_mode, governed_generation, mode_contract
 
 FORMAT = 'digr-codex-session-1'
 MANAGED_FORMAT = 'digr-codex-session-2'
@@ -450,6 +450,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
         metadata['return_schema'] = 4 if continuous_generation(p_run) else ERROR_REPORT_SCHEMA if ordered_error_policy(p_run) else 2
     if continuous_generation(p_run):
         metadata['execution_mode'] = mode_contract(execution_mode(explicit.get('L', 4), continuous=True))
+        if governed_generation(p_run):
+            metadata['execution_mode']['collaboration'] = 'SOURCE_BOUND_ROLE_PLAN'
     root.mkdir(parents=True, exist_ok=False)
     (root / 'lines').mkdir()
     (root / 'common').mkdir()
@@ -466,7 +468,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
             keys += ('U',)
         initial = {'format': TASK_PARAMETERS_FORMAT, 'P_run': p_run,
                    'reference': {key: reference[key] for key in keys},
-                   'parameters': {'F': explicit.get('F', 0) if continuous_generation(p_run) else explicit.get('F')},
+                   'parameters': {'F': (explicit.get('F', 0) if continuous_generation(p_run)
+                                        and not governed_generation(p_run) else explicit.get('F'))},
                    'input_explicit': {'F': 'F' in explicit},
                    'explicit_parameters': {key: explicit[key] for key in ('F',) if key in explicit},
                    'parameter_reasons': {'F': 'Original user declaration'} if 'F' in explicit else {},
@@ -479,6 +482,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
 def set_main_target(root: Path, *, count: int, reason: str) -> dict[str, Any]:
     """Record the Main count inferred from the task after foundation work."""
     root, metadata = _session(root)
+    if governed_generation(metadata['P_run']):
+        raise ValueError('The current execution plan sets the actual M routes')
     if 'preference_baseline' not in (metadata.get('parameter_selection') or {}):
         raise ValueError('main-target requires the task-inference profile; use the original pin for older tasks')
     from .codex_lifecycle import require_active
@@ -497,6 +502,11 @@ def set_main_target(root: Path, *, count: int, reason: str) -> dict[str, Any]:
 
 
 def _effective_main_target(root: Path, metadata: dict[str, Any]) -> dict[str, Any]:
+    if governed_generation(metadata['P_run']):
+        from .codex_governance import current
+        state = current(root, metadata)
+        if state is not None:
+            return {**metadata, 'M_target': len(state['routes']), 'M_target_reason': state['plan']['reason']}
     if 'preference_baseline' in (metadata.get('parameter_selection') or {}):
         path = root / 'main-target.json'
         if path.is_file():
@@ -538,6 +548,14 @@ def task_delivery_policy(root: Path) -> dict | None:
     return json.loads(json.dumps(lifecycle.get('delivery_policy', metadata['initial_delivery_policy'])))
 
 
+def _governed_f_choice(raw: Mapping, life: Mapping) -> Mapping:
+    source = life.get('governed_F_source', {})
+    revisions = [item['user_revision_input'] for item in raw.get('changes', []) if item.get('user_revision_input')]
+    if revisions and revisions[-1]['message_id'] > source.get('message_id', -1):
+        return {**revisions[-1], 'value': raw['explicit_parameters']['F']}
+    return source
+
+
 def task_parameters(root: Path) -> dict[str, Any] | None:
     """Read effective task-wide X/F/C without promoting references to targets."""
     root, metadata = _session(root)
@@ -571,6 +589,23 @@ def task_parameters(root: Path) -> dict[str, Any] | None:
         result['parameters']['U'] = u_source['value']
         result['input_explicit']['U'] = u_source['input_explicit']
         result['U_source'] = json.loads(json.dumps(u_source))
+    if governed_generation(metadata['P_run']):
+        from .codex_governance import current
+        f_choice = _governed_f_choice(value, lifecycle)
+        if f_choice:
+            result['parameters']['F'] = f_choice['value']
+            result['input_explicit']['F'] = True
+            result['explicit_parameters'] = {**result['explicit_parameters'], 'F': f_choice['value']}
+            result['F_source'] = dict(f_choice)
+        state = current(root, metadata, lifecycle)
+        if state is not None:
+            inferred = state['plan']['parameters']
+            result['parameters'].update(F=inferred['F'], C=inferred['C'], U=inferred['U'])
+            for key in ('C', 'U'):
+                if not result['input_explicit'][key]:
+                    result[key + '_source'] = {'value': inferred[key], 'basis': 'CURRENT_TASK_PLAN',
+                                              'plan_revision': state['revision']}
+            result.update(F_initialized=True, plan_revision=state['revision'])
     return result
 
 
@@ -578,6 +613,8 @@ def set_task_parameters(root: Path, *, parameters: Mapping[str, Any],
                         reasons: Mapping[str, str], user_revision: str | None = None) -> dict[str, Any]:
     """Record Main's F inference; X/C/U choices retain their user-source path."""
     root, metadata = _session(root)
+    if governed_generation(metadata['P_run']) and user_revision is None:
+        raise ValueError('Derive F through the current task plan')
     if not formal_task_parameters(metadata['P_run']):
         raise ValueError('task X/F parameters require 1.5+; keep older pins unchanged')
     from .codex_collaboration import u0_council_parameter
@@ -653,6 +690,18 @@ def create_line(root: Path, line_id: str, *, parameters: Mapping[str, Any] | Non
                 corrections_topics: Iterable[str] = (), experiences: Iterable[str | Path] = ()) -> dict[str, Any]:
     """Accept this owner's complete initialization; do not clone another line."""
     root, session = _session(root)
+    if governed_generation(session['P_run']):
+        from .codex_governance import require_current
+        from .codex_lifecycle import require_active
+        from .codex_plan import line_parameters
+        state = require_current(root, session, require_active(root))
+        route = state['routes'].get(line_id)
+        if route is None or (owner is not None and owner != route['actor']):
+            raise ValueError('Create the planned line under its assigned Main actor')
+        planned = line_parameters(state['plan'])
+        if parameters is not None and parameters != planned:
+            raise ValueError('Line parameters must match the current task-derived plan')
+        owner, parameters = route['actor'], planned
     if parameters is None and continuous_generation(session['P_run']):
         if session.get('parameter_selection', {}).get('unparsed_tokens'):
             raise ValueError('interpret unresolved parameter controls before supplying this line configuration')
@@ -695,7 +744,7 @@ def create_line(root: Path, line_id: str, *, parameters: Mapping[str, Any] | Non
     selection = session.get('parameter_selection') or {}
     if 'preference_baseline' in selection:
         package['parameter_inference'] = {
-            'basis': 'MAIN_SUPPLIED_INITIAL_PARAMETERS',
+            'basis': 'CURRENT_TASK_PLAN' if governed_generation(session['P_run']) else 'MAIN_SUPPLIED_INITIAL_PARAMETERS',
             'reasons': dict(parameter_reasons or {}),
         }
     line.mkdir(exist_ok=False)
@@ -725,9 +774,19 @@ def update_line(root: Path, line_id: str, *, candidate: Path | None,
                 content_status: str, responsibility_status: str, next_action: str,
                 unhandled: list[str] | tuple[str, ...] = (), owner: str | None = None) -> dict[str, Any]:
     """Save a current artifact and the author's states; no automatic completion."""
-    root, _ = _session(root)
+    root, metadata = _session(root)
     path = _line_dir(root, line_id) / 'line.json'
     package = _read_json(path)
+    if governed_generation(metadata['P_run']):
+        from .codex_governance import require_current
+        from .codex_lifecycle import require_active
+        life = require_active(root)
+        state = require_current(root, metadata, life)
+        route = state['routes'].get(line_id)
+        if (route is None or owner not in (None, route['actor'])
+                or (package['owner'] != route['actor'] and owner != route['actor'])):
+            raise ValueError('Only the assigned Main route updates its candidate')
+        package['work_input_ref'] = life['task_input_ref']
     content_status = require_nonempty_text('content_status', content_status)
     responsibility_status = require_nonempty_text('responsibility_status', responsibility_status)
     next_action = require_nonempty_text('next_action', next_action)
@@ -751,6 +810,13 @@ def set_line_parameters(root: Path, line_id: str, *, parameters: Mapping[str, An
     path = _line_dir(root, line_id) / 'line.json'
     package = _read_json(path)
     values = _parameters(parameters, p_run=session['P_run'])
+    if governed_generation(session['P_run']):
+        from .codex_governance import require_current
+        from .codex_lifecycle import require_active
+        from .codex_plan import line_parameters
+        state = require_current(root, session, require_active(root))
+        if line_id not in state['routes'] or values != line_parameters(state['plan']):
+            raise ValueError('Recalibrate the plan before changing line parameters')
     if user_revision is not None:
         user_revision = require_nonempty_text('user_revision', user_revision)
     for key in ('N', 'R', 'D', 'V'):
