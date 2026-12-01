@@ -385,7 +385,7 @@ def create_session(root: Path, *, request: Path, p_run: str,
             }
             if 'claude_selection' in invocation:
                 metadata['initial_invocation'].update({key: invocation[key] for key in
-                    ('task_separator', 'claude_selection', 'work_profile', 'content_model_ceilings_usd')
+                    ('task_separator', 'claude_selection', 'work_profile', 'content_model_ceilings_usd', 'council_disabled')
                     if key in invocation})
                 metadata['execution_profile']['claude_selection'] = invocation['claude_selection']
             if 'work_profile' in invocation:
@@ -393,13 +393,17 @@ def create_session(root: Path, *, request: Path, p_run: str,
             if codex_collaboration.layered_policy(p_run):
                 metadata['execution_profile']['native_model_selection'] = 'ACTIVE_CODEX_SETTINGS'
                 metadata['execution_profile'].pop('fee_authorization', None)
+                council_disabled = invocation.get('council_disabled', False)
                 if codex_collaboration.standing_claude_budget_policy(p_run):
                     per_model_content = codex_collaboration.per_model_content_policy(p_run)
                     metadata['execution_profile']['initial_fee_basis'] = (
                         'COUNCIL_AND_SELECTED_CONTENT_MODEL_LIMITS' if per_model_content else 'STANDING_CLAUDE_LAYER_LIMITS')
+                    if council_disabled:
+                        metadata['execution_profile']['initial_fee_basis'] = 'SELECTED_CONTENT_MODEL_LIMITS'
                     metadata['execution_profile']['initial_claude_layer_ceilings_usd'] = {
                         layer: ceiling for layer, ceiling in codex_collaboration.layer_ceilings(p_run).items()
-                        if invocation['claude_selection'] == 'ALLOW' or layer == 'COUNCIL'
+                        if (layer == 'COUNCIL' and not council_disabled
+                            or layer != 'COUNCIL' and invocation['claude_selection'] == 'ALLOW')
                     }
                     if per_model_content:
                         metadata['execution_profile']['initial_content_model_ceilings_usd'] = (
@@ -408,7 +412,7 @@ def create_session(root: Path, *, request: Path, p_run: str,
                     metadata['execution_profile']['initial_fee_basis'] = (
                         'COUNCIL_WALLET_ONLY' if invocation['claude_selection'] == 'COUNCIL_ONLY'
                         else 'USER_BUDGET_DECISION')
-                if (codex_collaboration.first_opinion_policy(p_run)
+                if (codex_collaboration.first_opinion_policy(p_run) and not council_disabled
                         and invocation['claude_selection'] == codex_collaboration.COUNCIL_ONLY):
                     metadata['execution_profile']['first_opinion'] = {
                         'when': 'BEFORE_AN_OPEN_MATERIAL_DECISION',

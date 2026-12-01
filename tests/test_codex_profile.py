@@ -20,6 +20,21 @@ class CodexBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.active = ActiveContext('turn-1', 'DEEP', 'ACTIVE')
 
+    def test_bare_zero_is_only_a_current_header_switch(self):
+        pin = '3.2.0@' + 'a' * 40
+        selected = classify_invocation('DIGR（0，N=0，U=1，Claude=0.4）（X=0）：任务', p_run=pin)
+        self.assertEqual(selected['classification'], 'EXECUTING')
+        self.assertTrue(selected['council_disabled'])
+        self.assertEqual(selected['content_model_ceilings_usd'], {'Claude': .4})
+        self.assertEqual(selected['depth_preferences']['explicit_overrides'], {'N': 0, 'U': 1, 'X': 0})
+        for text in ('DIGR：任务含 0', 'DIGR(N=0,C=0,Claude=0)：任务', 'DIGR(S(0),0=1)：任务'):
+            with self.subTest(text=text):
+                self.assertFalse(classify_invocation(text, p_run=pin)['council_disabled'])
+        self.assertEqual(classify_invocation('DIGR(0,0)：任务', p_run=pin)['classification'], 'INVALID')
+        frozen = classify_invocation('DIGR(0)：任务', p_run='3.1.0@' + 'a' * 40)
+        self.assertNotIn('council_disabled', frozen)
+        self.assertEqual(frozen['depth_preferences']['unparsed_tokens'], ['0'])
+
     def test_host_new_turn_preserves_unfinished_deep_task(self):
         result = decide_boundary('NEW_TURN', '继续整理文件', active=self.active)
         self.assertEqual((result.mode, result.action), ('DEEP', 'CONTINUE'))

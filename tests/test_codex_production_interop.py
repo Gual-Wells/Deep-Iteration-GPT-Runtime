@@ -78,6 +78,23 @@ class ProductionInteropTests(unittest.TestCase):
             self.send('still-unsent', models['Gemini'])
         self.assertEqual(len(self.server.requests), 2)
 
+    def test_bare_zero_leaves_explicit_second_layer_available(self):
+        self.root = self.folder / 'content-with-first-layer-off'
+        request = self.file('content-with-first-layer-off.txt', 'DIGR(0,Claude=0.4): Draft the selected content.')
+        session = create_session(self.root, request=request, p_run='3.2.0@' + 'a' * 40)
+        self.assertEqual(session['execution_profile']['initial_claude_layer_ceilings_usd'], {})
+        model = collaboration.SONNET_5_5
+        consult.prepare_request(self.root, input_path=self.redeliberation, model=model, guidance=True,
+                                max_tokens=100, exchange_id='content-only')
+        view = budget.preview(self.root, jobs=[{'exchange_id': 'content-only',
+            'facts': {**self.facts(), 'model': model}, 'ceiling_usd': .2}], task_ceiling_usd=None,
+            scope='Price the selected content only', wallet_id='synthetic-one-account')
+        self.assertEqual(view['layer_budgets'], {})
+        self.assertEqual(view['content_model_budgets']['Claude']['ceiling_usd'], .4)
+        sent = self.send('content-only', model)
+        self.assertEqual(sent['exchange']['public_status'], 'COMPLETE')
+        self.assertEqual([item['model'] for item in self.server.requests], [model])
+
     def test_wallet_shortage_trims_output_then_closes_production_with_native_candidate(self):
         pin = '2.4.0@' + 'a' * 40
         self.root = self.folder / 'wallet-short'

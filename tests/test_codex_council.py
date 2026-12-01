@@ -263,6 +263,41 @@ class CouncilRuntimeTests(unittest.TestCase):
         self.assertEqual(council._public_member_source(collaboration.GEMINI_NEON, prepared['P_run']),
                          'gemini_neon')
 
+    def test_bare_zero_blocks_all_first_layer_entry_points(self):
+        self.foundation_intent_task('zero-first-layer', '(0,U=1):', version='3.2.0')
+        self.assertEqual(task_parameters(self.root)['parameters']['U'], 1)
+        for use in ({'enable_claude': True}, {'first_opinion': 'Which candidate?'},
+                    {'foundation_intent': True}):
+            with self.subTest(use=use), self.assertRaisesRegex(ValueError, 'External council members are disabled'):
+                council.create_council(self.root, council_id='u0-0', native_actors=['Main'], **use)
+        native = council.create_council(self.root, council_id='native', native_actors=['Main'])
+        self.assertFalse(native['members'])
+        self.assertFalse(self.server.requests)
+
+    def test_bare_zero_blocks_a_prepared_round_after_a_followup(self):
+        pin = '3.2.0@' + 'e' * 40
+        self.foundation_intent_task('zero-after-prepare', version='3.2.0')
+        council.create_council(self.root, council_id='one', native_actors=['native-1'], enable_claude=True)
+        jobs = self.jobs(council.prepare_round(self.root, 'one', max_tokens=100))
+        message = self.file('disable-first-layer.txt', 'DIGR(0): Continue with first-layer collaboration off.')
+        pending = ingest_message(self.root, source=message, source_ref='disable-first-layer', route_pin=pin)
+        handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                       reason='Use the user’s first-layer opt-out')
+        followup = self.file('inherit-first-layer.txt', 'DO: Continue with the current choice.')
+        pending = ingest_message(self.root, source=followup, source_ref='inherit-first-layer')
+        handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                       reason='Keep the selected collaboration choice')
+        with self.assertRaisesRegex(ValueError, 'External council members are disabled'):
+            council.run_round(self.root, 'one', round_id=1, jobs=jobs)
+        self.assertFalse(self.server.requests)
+
+        message = self.file('default-first-layer.txt', 'DIGR: Continue under the new header.')
+        pending = ingest_message(self.root, source=message, source_ref='default-first-layer', route_pin=pin)
+        handle_message(self.root, message_id=pending['message_id'], action='ordinary',
+                       reason='Apply the new invocation header')
+        enabled = council.create_council(self.root, council_id='enabled', native_actors=['Main'], enable_claude=True)
+        self.assertTrue(enabled['members'])
+
     def test_u0_revocation_blocks_existing_prepared_round(self):
         self.foundation_intent_task('u0-revoked', '(U=1):', version='1.8.0')
         council.create_council(self.root, council_id='u0-0', native_actors=['native-1'],

@@ -997,11 +997,16 @@ def _claude_costs(root: Path) -> dict:
         initial = session.get('initial_invocation') or {}
         lifecycle_path = root / 'lifecycle.json'
         selection = initial.get('claude_selection')
+        council_disabled = initial.get('council_disabled', False)
         if lifecycle_path.is_file():
             try:
-                selection = _read(lifecycle_path)['claude_policy']['mode']
+                policy = _read(lifecycle_path)['claude_policy']
+                selection = policy['mode']
+                council_disabled = policy.get('council_disabled', False)
             except (OSError, ValueError, KeyError):
                 selection = None
+        first_opinion_available = selection == codex_collaboration.COUNCIL_ONLY and not council_disabled
+
         def first_record(current):
             if current is None:
                 return {'state': 'UNUSED' if wallet.get('status') in {'READ', 'ABSENT'} else 'UNCONFIRMED'}
@@ -1014,10 +1019,10 @@ def _claude_costs(root: Path) -> dict:
                 'observed_usd': reply['observed_usd'], 'unresolved_reserved_usd': reply['unresolved_reserved_usd']}
         if codex_collaboration.parallel_external_policy(session['P_run']):
             claims = wallet.get('first_opinion_claims', {})
-            if claims or selection == codex_collaboration.COUNCIL_ONLY:
+            if claims or first_opinion_available:
                 report['first_opinions'] = {
                     name: first_record(claims.get(name)) for name in codex_collaboration.external_models(session['P_run'])}
-        elif claim is not None or selection == codex_collaboration.COUNCIL_ONLY:
+        elif claim is not None or first_opinion_available:
             report['first_opinion'] = first_record(claim)
     return report
 

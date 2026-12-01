@@ -98,6 +98,10 @@ def host_support_policy(p_run: str) -> bool:
     return _since(p_run, (2, 4, 2))
 
 
+def council_zero_parameter(p_run: str) -> bool:
+    return _since(p_run, (3, 2, 0))
+
+
 def default_effort(p_run: str, model: str) -> str:
     if neon_collaboration_policy(p_run) and _ANTHROPIC_CLAUDE_MODEL.fullmatch(model):
         return 'xhigh'
@@ -180,6 +184,8 @@ def first_opinion_purpose(p_run: str, participant: str | None = None) -> str:
 def require_first_opinion_permission(lifecycle: Mapping[str, Any]) -> None:
     if not first_opinion_policy(lifecycle['P_run']):
         raise ValueError('The first-opinion opportunity requires a frozen Codex 1.2.0+ task')
+    if lifecycle.get('claude_policy', {}).get('council_disabled') is True:
+        require_council_permission(lifecycle)
     if lifecycle.get('claude_policy', {}).get('mode') != COUNCIL_ONLY:
         if per_model_content_policy(lifecycle['P_run']):
             raise ValueError('The first-opinion opportunity requires the current council-only selection')
@@ -190,11 +196,17 @@ def allowed_selections(p_run: str) -> set[str]:
     return {'ALLOW', 'DENY', COUNCIL_ONLY} if layered_policy(p_run) else {'ALLOW', 'DENY'}
 
 
+def council_permitted(lifecycle: Mapping[str, Any]) -> bool:
+    policy = lifecycle.get('claude_policy', {})
+    if policy.get('council_disabled') is True:
+        return False
+    mode = policy.get('mode')
+    return mode == 'ALLOW' or (layered_policy(lifecycle['P_run']) and mode == COUNCIL_ONLY)
+
+
 def require_council_permission(lifecycle: Mapping[str, Any]) -> None:
-    mode = lifecycle.get('claude_policy', {}).get('mode')
-    if mode == 'ALLOW' or (layered_policy(lifecycle['P_run']) and mode == COUNCIL_ONLY):
-        return
-    raise ValueError('External council members are disabled by the current task choice; native council remains usable')
+    if not council_permitted(lifecycle):
+        raise ValueError('External council members are disabled by the current task choice; native council remains usable')
 
 
 def require_claude_permission(p_run: str, model: str, lifecycle: Mapping[str, Any], *,

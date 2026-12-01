@@ -1,4 +1,4 @@
-# DIGR 3.1 · 连续研究与 Chat 执行主干
+# DIGR 3.2 · 连续研究与 Chat 执行主干
 
 Main 连贯理解委托、深入材料、发展竞争路线、制作并交付结果。默认 **L4/M1**，需要同一套理解的工作留在主线，按问题选择工具、作者与独立意见。**L1.4** 是供单 Chat 直接使用的完整同语义方案。
 
@@ -12,6 +12,7 @@ Main 连贯理解委托、深入材料、发展竞争路线、制作并交付结
 DIGR：深入研究这个问题，形成有依据、可使用的完整结果。
 DIGR(Max,F=10,D=2)：研究社区经验与强替代，完成本任务。
 DIGR(C=1)：完成任务，并针对实际争点复审。
+DIGR(0)：完成任务，关闭第一层外部协作。
 DIGR(Claude=2.41,Gemini)：按所委托的作者范围研究与制作。
 ```
 
@@ -30,7 +31,7 @@ python -B tools/codex.py profile export chat-deep --out D:/task/DIGR-L1.4.md
 本版重写完整 L1.4，并同源导出手机/网页的完整配置、短引导与继续文本：
 
 ```powershell
-python -B tools/codex.py chat export --pin 3.1.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
+python -B tools/codex.py chat export --pin 3.2.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
 ```
 
 较大配置内置完整规约；较小配置保留执行核并要求实际取得全文。固定全文与在线仓库入口选一种，日常偏好独立保留。导出、版本与字节检查不等于 Chat 行为验证。3.0 Chat 实际试用失败已纳入本次设计，5.6 回退不作为方案。旧根 stable 路由保留历史身份，不用于新 L1.4。
@@ -54,11 +55,11 @@ python -B tools/codex.py continuity packet --root D:/task/run
 
 ## 资源、交付与版本
 
-现有第一层每任务共享 0.25 美元。第二层只授权调用头点名的 Claude/Gemini/Grok，默认各 1.25 美元，显式金额覆盖，真实钱包与更窄限额共同约束。请教按问题价值启动，无固定首发要求。准备、Split、单次发送、公开增量原文转播及未知费用预留继续生效。主干 API 预算单独建立。
+第一层默认每任务共享 0.25 美元。调用头中的独立 `0` 只关闭第一层外部协作。第二层只授权调用头点名的 Claude/Gemini/Grok，默认各 1.25 美元，显式金额覆盖，真实钱包与更窄限额共同约束。请教按问题价值启动，无固定首发要求。准备、Split、单次发送、公开增量原文转播及未知费用预留继续生效。主干 API 预算单独建立。
 
 X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本人 Gmail 发送真正最终文件并读回。未知结果先查询，不自动重发。C1 使用当前争点判决，实际交付与内容完成分别报告。
 
-本分支活动 profile 为 [codex/manifest.json](codex/manifest.json) 的 **3.1.0**。已冻结任务保留原工具和完整 pin。根 [manifest.json](manifest.json) 的 **5.0.0-alpha.5** 与旧附属执行器保留独立旧语义，不是 L4/L1.4 入口。[兼容说明](docs/CODEX_STABLE_COMPATIBILITY.md)。
+本分支活动 profile 为 [codex/manifest.json](codex/manifest.json) 的 **3.2.0**。已冻结任务保留原工具和完整 pin。根 [manifest.json](manifest.json) 的 **5.0.0-alpha.5** 与旧附属执行器保留独立旧语义，不是 L4/L1.4 入口。[兼容说明](docs/CODEX_STABLE_COMPATIBILITY.md)。
 
 维护时在指定的测试环境安装 requirements-test.txt，修改正文后刷新执行包，再运行源码全套、仓库验证与完整冷包检查：
 
@@ -66,7 +67,7 @@ X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本
 python -B tools/codex.py profile refresh
 python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -B -X utf8 tests/validate_repo.py
-python -B tools/build_release.py --output D:/task/DIGR-3.1.0.zip
+python -B tools/build_release.py --output D:/task/DIGR-3.2.0.zip
 ```
 
 测试证明相应入口和状态行为，模型质量与节省幅度依各自实际证据报告。[CHANGELOG](CHANGELOG.md) · [本轮研究与验证](docs/research/chat-generation-20261201/WORK.md)

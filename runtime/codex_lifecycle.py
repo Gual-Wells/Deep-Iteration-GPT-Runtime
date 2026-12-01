@@ -69,7 +69,9 @@ def _apply_claude_selection(value: dict, metadata: Mapping[str, Any], message: M
     is a caller's interpretation of this selected user message, not a grant
     inferred from credentials, task materials or another model's response.
     """
-    from .codex_collaboration import allowed_selections, delimiter_policy, layered_policy, per_model_content_policy
+    from .codex_collaboration import (
+        allowed_selections, council_zero_parameter, delimiter_policy, layered_policy, per_model_content_policy,
+    )
     from .codex_profile import classify_invocation
     if not delimiter_policy(metadata['P_run']):
         if selection is not None:
@@ -91,12 +93,16 @@ def _apply_claude_selection(value: dict, metadata: Mapping[str, Any], message: M
         selection = incoming
     if selection is not None:
         layered = layered_policy(metadata['P_run'])
-        previous_mode = value.get('claude_policy', {}).get('mode')
+        previous_policy = value.get('claude_policy', {})
+        previous_mode = previous_policy.get('mode')
         invocation_basis = 'INVOCATION_HEADER' if per_model_content else 'INVOCATION_SEPARATOR'
         value['claude_policy'] = {'mode': selection, 'message_id': message['id'],
             'source': dict(message['source']),
             'basis': invocation_basis if incoming is not None else 'CURRENT_USER_DECISION',
             'scope': 'current selected user choice; not authentication or fee authorization'}
+        if council_zero_parameter(metadata['P_run']):
+            value['claude_policy']['council_disabled'] = surface.get(
+                'council_disabled', previous_policy.get('council_disabled', False))
         if per_model_content:
             value['claude_policy']['content_model_ceilings_usd'] = surface.get('content_model_ceilings_usd', {})
             if selection == 'ALLOW':
@@ -106,7 +112,9 @@ def _apply_claude_selection(value: dict, metadata: Mapping[str, Any], message: M
         if layered and (selection == 'DENY' or previous_mode == 'ALLOW' and selection != 'ALLOW'):
             value['latest_claude_revocation_message_id'] = message['id']
         if layered and selection == 'COUNCIL_ONLY':
-            value['claude_policy']['scope'] = 'Claude council roles within the existing wallet and effective limits'
+            value['claude_policy']['scope'] = (
+                'First-layer calls disabled by the user header' if value['claude_policy'].get('council_disabled')
+                else 'Claude council roles within the existing wallet and effective limits')
 
 
 def _input_ref(message: Mapping[str, Any]) -> dict[str, Any]:
@@ -319,7 +327,8 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
     if current.get('supplement') != supplement:
         raise ValueError('DO supplement does not match the selected user source')
     from .codex_collaboration import (
-        CONTENT_MODEL_PARAMETERS, allowed_selections, delimiter_policy, layered_policy, per_model_content_policy,
+        CONTENT_MODEL_PARAMETERS, allowed_selections, council_zero_parameter, delimiter_policy, layered_policy,
+        per_model_content_policy,
     )
     if delimiter_policy(metadata['P_run']):
         policy = value.get('claude_policy', {})
@@ -328,6 +337,9 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
         if policy.get('mode') not in allowed_selections(metadata['P_run']) or policy.get('basis') not in {
                 invocation_basis, 'CURRENT_USER_DECISION'}:
             raise ValueError('missing/invalid current Claude choice')
+        council_zero = council_zero_parameter(metadata['P_run'])
+        if council_zero and type(policy.get('council_disabled')) is not bool:
+            raise ValueError('invalid current first-layer collaboration choice')
         if per_model_content:
             ceilings = policy.get('content_model_ceilings_usd')
             if not isinstance(ceilings, dict) or any(
@@ -352,6 +364,8 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
                 raise ValueError(f'Claude choice differs from its user {source}')
             if per_model_content and selected.get('content_model_ceilings_usd') != ceilings:
                 raise ValueError('second-layer model limits differ from the actual user invocation')
+            if council_zero and selected.get('council_disabled') is not policy['council_disabled']:
+                raise ValueError('first-layer collaboration choice differs from the actual user invocation')
     if layered_policy(metadata['P_run']):
         work = content_message(value)
         _validate_snapshot(work['source'])
