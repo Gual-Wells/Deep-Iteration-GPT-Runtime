@@ -1,4 +1,4 @@
-# DIGR 3.0.0 使用说明
+# DIGR 3.1.0 使用说明
 
 默认 L4：一个 Main 连贯研究、判断和制作，按实际问题选择工具与协作者。L1.4 在单 Chat 中承担相同实质责任。新任务的默认数值下限为 0，仍完成完整委托；显式数量和硬时长按原意履行。旧任务沿原 pin 恢复。
 
@@ -27,5 +27,7 @@ N 推进，R 重研整体，D 强竞争路线，V 持续异质研究，S 来源�
 Codex 在线入口沿 ROUTER.experimental，完整 pin 决定语义。普通本机工具从同版 tools/codex.py 进入：profile、task/line、workbench、visits、continuity、main、review/court、paper-pool、consult、council、delivery、return 和 usage。工具不派发模型或认证内容质量，实际调用除 consult call/council run-round 外不发送模型请求。
 
 `profile export chat-deep --out D:/task/DIGR-L1.4.md` 导出可独立载入的完整 Chat 规约。`continuity checkpoint/packet` 保存与恢复公开理解；`main claim/packet/apply` 支持真实 Chat/API Main 的宿主交接和候选应用。运行示例与版本边界见 WORKBENCH/MAIN。导出不改远端 Chat 设置。
+
+chat export --pin VERSION@SHA --out NEW_DIRECTORY 同源导出手机/网页完整配置、短引导和继续文本；chat packet 读取当前候选与已知欠项。chat opening 只读返回 INT 的真实来源与边界，不确认 U0 或选定路线。普通 Chat 是提示约束；可选 chat bind/feedback/unbind 需要实际支持 Stop 的宿主，不自动安装或创建后台能力。
 
 过程及时说明实质发现和落实，结尾先交成果及理由。无需固定六节、逐单位自提醒或机械工作表。C1 当前判决与 X1 实际发送读回仍按实际完成。旧 L3、七角色庭审、固定 schema 3 和根 5.0.0-alpha.5 协议均属于其冻结旧入口，不静默迁移。

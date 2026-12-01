@@ -1,4 +1,4 @@
-# DIGR 3.0 工作工具手册
+# DIGR 3.1 工作工具手册
 
 工具负责材料、状态、版本、字节和真实时间边界；Main 负责研究、判断与制作。普通问题直接完成，需要长任务接续时再用这些入口。依本机存储要求选择实际内部路径。
 
@@ -15,6 +15,18 @@
 ## Main 宿主与候选应用
 
 见 [MAIN](MAIN.md)。`main claim` 绑定真实用户选择、host/actor 并产生新 epoch；`main packet` 提供当前理解及 decision_token；外部 Main 实际研究后，`main apply` 校验当前任务、授权与 candidate_sha256，将真实候选写入工作线。`main reconcile` 只依据实际文件与工作线核对不确定应用，不自动重放。更换 Main 保留已发生和未决操作。
+
+## Chat 配置和可选宿主续接
+
+用 chat export --pin VERSION@FULL_SHA --out NEW_DIRECTORY 生成完整 L1.4、1500/5000 字符配置、调用模板和继续文本；导出不取得在线权威，不改账户。profile instructions/export chat-kernel 或 chat-resume 可读取同源短文。较大配置含全文；较小配置需实际取得同一版本全文。
+
+chat packet --root TASK 读取原委托、最新输入、候选、已知欠项、当前参数和下一动作；Main packet、continuity packet 与 return status 共用这些状态。line update 的 unhandled 和 checkpoint 的 pending 在 3.1+ 正常关闭时保留。checkpoint 可附 next_action，不要求逐轮填写。新输入影响旧记录时先据实际原件修订，不只把列表清空。
+
+chat opening --root TASK 是只读 INT 来源包，用于必要的快速首段。只定位任务、已定约束和决定性未定问题，不生成套话、不确认 U0、不消费输入或选择算法。取材后依真实委托形成 U0；已有决定或充分依据时直接回应，继续中的任务不反复重做开场。
+
+只有真实支持 Stop 的宿主才使用可选反馈。例如 chat bind --root TASK --session-id ACTUAL_HOST_SESSION --max-continuations HOST_ALLOWANCE 明确绑定任务、宿主会话与有限续接额度。之后由实际 Hook 将 Stop JSON 经 stdin 传给 tools/codex.py chat feedback --root TASK --event -。命令输出是 Hook JSON，不是用户要求，也不建立新的 API/费用权限。chat unbind --root TASK 停用反馈，不改变任务生命周期。
+
+bind 不安装 Hook；须由宿主实际配置与信任命令后才生效。普通手机/网页 Chat 个性化没有此能力。不要全局绑定一个任务去拦截其他聊天。反馈忽略助手“全部完成”的自述，检查同一 session、生命周期及当前输入；重复事件不重放，无可观察变化或额度用尽时停止自动续接。文件变化不证明研究进展，空欠项不认证完成；不要写空日志骗取重试。暂停、取消及用户输入等待优先处理，Hook 不能阻止真实中断。
 
 ## 来源、作者与议会
 
@@ -34,7 +46,7 @@ visits begin/end 使用同一实际文件和 run_id 统计 WORK+SOURCE/SOURCE �
 
 ## 2.x 及更早冻结任务
 
-下面保留历史工具手册用于理解旧记录，示例中的 L3、双边候选、七角色庭审、逐单位流和固定返回仅属于其当时版本。新任务以上面的 3.0 入口及同版正文为准；旧任务使用原 pin 的安装与文档。[2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
+下面保留历史工具手册用于理解旧记录，示例中的 L3、双边候选、七角色庭审、逐单位流和固定返回仅属于其当时版本。新任务以上面的 3.1 入口及同版正文为准；旧任务使用原 pin 的安装与文档。[2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
 
 # 工作工具：取回问题、继续制作、保留真实后果
 

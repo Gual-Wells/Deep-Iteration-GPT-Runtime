@@ -962,6 +962,17 @@ def _consult_snapshot(root: Path, metadata: Mapping[str, Any]) -> dict | None:
                 'scope': 'Consult files unavailable; no guidance or fee outcome inferred'}
 
 
+def _with_execution_work(root: Path, report: dict) -> dict:
+    from .codex_modes import execution_generation
+    if execution_generation(report['session']['P_run']):
+        from .codex_execution import status
+        try:
+            report['execution_work'] = status(root)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            report['execution_work'] = {'status': 'UNREADABLE', 'reason': str(error), 'semantic_completion': False}
+    return report
+
+
 def session_report(root: Path) -> dict[str, Any]:
     """Read packages and available activity without hiding an unreadable owner.
 
@@ -976,7 +987,7 @@ def session_report(root: Path) -> dict[str, Any]:
         report = _visit_session_report(root, metadata)
         if formal_task_parameters(metadata['P_run']):
             report['task_parameters'] = task_parameters(root)
-        return report
+        return _with_execution_work(root, report)
     streams, packages, issues = {}, {}, []
     unavailable = {}
 
@@ -1040,7 +1051,7 @@ def session_report(root: Path) -> dict[str, Any]:
                  'reason': str(exc), 'effect': 'managed continuation unknown/blocked; no repair or legacy upgrade'}
         issues.append(issue)
         lifecycle = {'managed': True, 'status': 'UNREADABLE', 'issue': issue}
-    return {'session': metadata, 'line_packages': packages, 'timing': timing, 'lifecycle': lifecycle,
+    report = {'session': metadata, 'line_packages': packages, 'timing': timing, 'lifecycle': lifecycle,
             **({'task_parameters': task_parameters(root)} if formal_task_parameters(metadata['P_run']) else {}),
             'consult': _consult_snapshot(root, metadata),
             'foundation_timing': foundation_timing,
@@ -1048,6 +1059,7 @@ def session_report(root: Path) -> dict[str, Any]:
             'report_status': 'PARTIAL_READ' if issues else 'READABLE', 'issues': issues,
             'report_scope': 'registered packages and readable activity only; not whole-task completeness',
             'count_scope': 'registered packages do not prove effective independent main lines'}
+    return _with_execution_work(root, report)
 
 
 def _visit_session_report(root: Path, metadata: Mapping[str, Any]) -> dict[str, Any]:

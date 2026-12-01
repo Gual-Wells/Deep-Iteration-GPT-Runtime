@@ -20,7 +20,9 @@ codex/ALLOT.md
 codex/CHARACTER.md
 codex/CHAT.md
 codex/CHAT_DEEP.md
+codex/CHAT_KERNEL.txt
 codex/CHAT_LIGHT.md
+codex/CHAT_RESUME.txt
 codex/COLLABORATION.md
 codex/COMMUNITY_CRY.json
 codex/COMMUNITY_CRY.md
@@ -33,12 +35,14 @@ codex/DELIVERY.md
 codex/DESIGN_0_16.md
 codex/DESIGN_0_17.md
 codex/DESIGN_0_18.md
+codex/EXECUTION.md
 codex/EXECUTION_PROTOCOL.json
 codex/FOUNDATION.md
 codex/HELP.md
 codex/LIVE.md
 codex/MAIN.md
 codex/METHOD.md
+codex/OPENING.md
 codex/PAPER_POOL.md
 codex/PARAMETERS.md
 codex/PERMISSIONS.md
@@ -91,6 +95,7 @@ docs/CLOCK_RELIABILITY.md
 docs/CODEX_0_8_UPGRADE.md
 docs/CODEX_ADAPTATION.md
 docs/CODEX_ANTI_DEFENSIVE_UPGRADE.md
+docs/CODEX_CHAT_GENERATION.md
 docs/CODEX_COURT_EFFICIENCY_1_6.md
 docs/CODEX_FAMILY_UPGRADE_0_11_1.md
 docs/CODEX_L4_GENERATION.md
@@ -119,6 +124,7 @@ docs/RUN_SESSION_ARCHITECTURE.md
 docs/SECURITY_AND_BOUNDARIES.md
 docs/SOURCE_REQUIREMENTS_MATRIX.md
 docs/TEST_MATRIX.md
+docs/research/chat-generation-20261201/WORK.md
 docs/research/codex-evaluation-20261109/README.md
 docs/research/codex-evaluation-20261109/archive-manifest.json
 docs/research/codex-evaluation-20261109/archive-verification.json
@@ -460,6 +466,7 @@ runtime/clock_probe.py
 runtime/codex_allot.py
 runtime/codex_allot_labor.py
 runtime/codex_cc.py
+runtime/codex_chat.py
 runtime/codex_collaboration.py
 runtime/codex_consult.py
 runtime/codex_consult_budget.py
@@ -468,6 +475,7 @@ runtime/codex_council.py
 runtime/codex_council_work.py
 runtime/codex_court.py
 runtime/codex_delivery.py
+runtime/codex_execution.py
 runtime/codex_experience.py
 runtime/codex_foundation.py
 runtime/codex_guidance.py
@@ -921,6 +929,7 @@ tests/test_codex_allot_primary_model.py
 tests/test_codex_allot_recovery.py
 tests/test_codex_carrier.py
 tests/test_codex_cc.py
+tests/test_codex_chat_generation.py
 tests/test_codex_claude_selection.py
 tests/test_codex_cli.py
 tests/test_codex_consult.py
@@ -1023,6 +1032,7 @@ tools/build_release.py
 tools/codex.py
 tools/codex_allot.py
 tools/codex_cc.py
+tools/codex_chat.py
 tools/codex_consult.py
 tools/codex_continuity.py
 tools/codex_council.py

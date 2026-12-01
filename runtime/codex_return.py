@@ -69,7 +69,7 @@ def _tool_paths() -> set[Path]:
     files.update(path for path in (runtime / 'assets').glob('codex_timeline*') if path.is_file())
     for name in ('codex_usage', 'codex_council', 'codex_allot', 'codex_wallet', 'codex_live', 'codex_io',
                  'codex_guidance', 'codex_consult', 'codex_permissions', 'codex_consult_budget', 'codex_production',
-                 'codex_modes', 'codex_continuity', 'codex_main', 'codex_review'):
+                 'codex_modes', 'codex_continuity', 'codex_main', 'codex_review', 'codex_execution', 'codex_chat'):
         path = runtime / (name + '.py')
         if path.is_file():
             files.add(path)
@@ -531,6 +531,15 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
         result['cannot_close'].append('managed task is ' + lifecycle['status'])
     if lifecycle.get('managed') and lifecycle.get('message_id') != lifecycle.get('handled_message_id'):
         result['cannot_close'].append('new user message is pending; process its actual consequence first')
+    from .codex_modes import execution_generation
+    if execution_generation(metadata['P_run']):
+        from .codex_execution import status as execution_status
+        try:
+            work = execution_status(root)
+            result['execution_work'] = work
+            result['cannot_close'].extend(work['closure_issues'])
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result['cannot_close'].append('restore unreadable current work before normal closure: ' + str(error))
     if _resources_enabled(metadata):
         from .codex_council import completion_status
         councils = completion_status(root)

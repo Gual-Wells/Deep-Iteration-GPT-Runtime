@@ -20,6 +20,7 @@ from runtime.codex_session import create_session
 import test_codex_consult as fixtures
 
 PIN = '0.16.0@' + 'f' * 40
+STREAM_DEADLINE_SECONDS = 3  # Fixture preparation must not consume the entire streaming window.
 
 
 class ParallelHandler(BaseHTTPRequestHandler):
@@ -58,15 +59,15 @@ class ParallelHandler(BaseHTTPRequestHandler):
                 raw = ('data: ' + json.dumps({'id': 'gen-slow-byte', 'model': consult.DEFAULT_MODEL,
                        'choices': [{'index': 0, 'delta': {'content': 'Late public body'}}]}) + '\n\n').encode()
                 try:
-                    for byte in raw[:60]:
+                    for byte in raw[:120]:
                         self.wfile.write(bytes([byte]))
                         self.wfile.flush()
                         time.sleep(.05)
-                    self.wfile.write(raw[60:])
+                    self.wfile.write(raw[120:])
                 except ConnectionError:
                     pass
                 return
-            for index in range(40):
+            for index in range(200):
                 try:
                     value = {'id': 'gen-deadline', 'model': consult.DEFAULT_MODEL,
                              'choices': [{'delta': {'content': 'Part ' + str(index) + '\n'}, 'index': 0}]}
@@ -426,7 +427,7 @@ class ParallelConsultTests(unittest.TestCase):
     def test_continuous_sse_stops_at_actual_member_deadline_and_preserves_unknown_cost(self):
         from runtime import codex_council as council
         council.create_council(self.root, council_id='timed', native_actors=['native-1'],
-            enable_claude=True, member_count=1, deadline_seconds=1)
+            enable_claude=True, member_count=1, deadline_seconds=STREAM_DEADLINE_SECONDS)
         state = council.prepare_round(self.root, 'timed', max_tokens=200)
         job = state['rounds'][-1]['jobs']['member-1']
         label = job['exchange_id']
@@ -438,7 +439,7 @@ class ParallelConsultTests(unittest.TestCase):
         self.server.release.set()
         started = time.monotonic()
         result = self.call(label, plan, config=self.config('deadline'))
-        self.assertLess(time.monotonic() - started, 1.8)
+        self.assertLess(time.monotonic() - started, STREAM_DEADLINE_SECONDS + .8)
         self.assertEqual(result['exchange']['transport_status'], 'OUTCOME_UNKNOWN')
         self.assertEqual(result['exchange']['public_status'], 'PARTIAL')
         self.assertEqual(result['exchange']['billing_status'], 'UNKNOWN')
@@ -448,7 +449,7 @@ class ParallelConsultTests(unittest.TestCase):
     def timed_job(self):
         from runtime import codex_council as council
         council.create_council(self.root, council_id='slow', native_actors=['native-1'],
-            enable_claude=True, member_count=1, deadline_seconds=1)
+            enable_claude=True, member_count=1, deadline_seconds=STREAM_DEADLINE_SECONDS)
         state = council.prepare_round(self.root, 'slow', max_tokens=200)
         job = state['rounds'][-1]['jobs']['member-1']
         brief = consult.split_brief(self.root, job['exchange_id'])
@@ -463,7 +464,7 @@ class ParallelConsultTests(unittest.TestCase):
         self.server.release.set()
         start = time.monotonic()
         result = self.call(job['exchange_id'], plan, config=self.config('slow-byte'))
-        self.assertLess(time.monotonic() - start, 1.8)
+        self.assertLess(time.monotonic() - start, STREAM_DEADLINE_SECONDS + .8)
         self.assertEqual(result['exchange']['transport_status'], 'OUTCOME_UNKNOWN')
         self.assertEqual(result['exchange']['billing_status'], 'UNKNOWN')
         self.assertAlmostEqual(result['totals']['unresolved_reserved_usd'], .2)
@@ -472,14 +473,14 @@ class ParallelConsultTests(unittest.TestCase):
     def test_round_process_exits_promptly_after_slow_byte_deadline(self):
         config = self.config('slow-byte')
         facts = self.file('slow-facts.json', json.dumps(self.facts()))
-        # Start the actual one-second council inside the child. Python startup
+        # Start the actual timed council inside the child. Python startup
         # must not consume the fixture's deadline before any POST can begin.
         script = '''import json,sys,time
 from pathlib import Path
 from runtime import codex_council as c, codex_consult as t
 root=Path(sys.argv[1])
 s=time.monotonic()
-c.create_council(root,council_id='slow',native_actors=['native-1'],enable_claude=True,member_count=1,deadline_seconds=1)
+c.create_council(root,council_id='slow',native_actors=['native-1'],enable_claude=True,member_count=1,deadline_seconds=int(sys.argv[4]))
 state=c.prepare_round(root,'slow',max_tokens=200)
 job=state['rounds'][-1]['jobs']['member-1']
 brief=t.split_brief(root,job['exchange_id'])
@@ -490,15 +491,20 @@ plan.write_text(json.dumps({'format':t.codex_split.CONTRACT,'binding':brief['bin
  'context_decision':'Actual test packet supplied.'}),encoding='utf-8')
 r=c.run_round(root,'slow',round_id=1,jobs={'member-1':{'facts':json.loads(Path(sys.argv[2]).read_text()),
  'ceiling_usd':.2,'config_path':Path(sys.argv[3]),'split_path':plan}})
-print(json.dumps({'elapsed':time.monotonic()-s,'phase':r['phase']}),flush=True)
+print(json.dumps({'elapsed':time.monotonic()-s,'started_monotonic':s,'phase':r['phase']}),flush=True)
 '''
         self.server.release.set()
-        start = time.monotonic()
-        process = subprocess.Popen([sys.executable, '-c', script, str(self.root), str(facts), str(config)],
+        process = subprocess.Popen([sys.executable, '-c', script, str(self.root), str(facts), str(config), str(STREAM_DEADLINE_SECONDS)],
             cwd=fixtures.ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        out, error = process.communicate(timeout=5)
+        out, error = process.communicate(timeout=STREAM_DEADLINE_SECONDS + 5)
         self.assertEqual(process.returncode, 0, error)
-        self.assertLess(time.monotonic() - start, 2.5)
+        observed = json.loads(out)
+        # This deadline includes actual interpreter teardown/reader threads,
+        # but excludes imports before the child starts the timed work. The
+        # outer communicate timeout still bounds startup too. Both streams
+        # exceed twice the deadline, so inactivity timeout/EOF cannot pass it.
+        self.assertLess(time.monotonic() - observed['started_monotonic'], STREAM_DEADLINE_SECONDS + 1.5)
+        self.assertEqual(observed['phase'], 'REDELIBERATION')
         self.assertEqual(len(self.server.requests), 1)
 
     def test_repeated_reconciliation_and_corrected_invoice_use_confirmed_snapshot_deltas(self):

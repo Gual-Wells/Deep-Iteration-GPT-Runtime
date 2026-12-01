@@ -18,6 +18,8 @@ apply 输入给实际 actor/epoch/decision_token、operation_id、公开 decisio
 
 示例：`python -B tools/codex.py main claim --root TASK --input HOST.json`，再 `main packet`，外部 Main 实际研究后用 `main apply --input DECISION.json`。真实网络发信、部署、付费推理仍经过各自原有许可、单次尝试和读回入口，不能把 apply 当全能执行权限。
 
+3.1 的 packet 经同源 continuity/execution 给出实际原要求、当前输入、候选、已知工作欠项及下一动作。候选回传不消除其未完成责任。chat packet 提供相同只读工作关系；普通 Chat 没有本机连接时不伪装已调用。
+
 ## 停止、在途与可观察性
 
 任务暂停、当前消息待处理、取消或终止时，不接受新的成果应用。已经在途的工具、发送与费用分别查真实状态，断开连接不证明取消或免费。来源、模型、实际候选与采用后果公开可追溯。长任务恢复沿同一任务身份和原 pin，不靠主干换宿主清除旧责任。

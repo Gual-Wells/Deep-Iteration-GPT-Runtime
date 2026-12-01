@@ -22,4 +22,6 @@ S/F 原件的具体方法和构造继续进入使用。新事实触及它们时�
 
 `continuity checkpoint --root TASK --input STATE.json` 保存公开理解与真实材料引用。输入含 `understanding`（理解、条件与选择理由）、`pending`（实际未决事项数组）、`references`（实际文件路径数组）和 `source_ref`。`continuity packet --root TASK` 返回当前用户输入、模式、工作线、检查点及引用是否变化。原件按需读取，变化只使有关引用待重研，不把全部认识自动判废。
 
+3.1 可附 next_action，保存当前最有价值的实际下一步。恢复 packet 和 Main packet 同时给出 EXECUTION 的原始要求、当前输入、工作线欠项及恢复问题。pending/unhandled 未解决时阻止正常关闭；输入变化先修订受影响记录，不靠删除标签消除责任。没有检查点不要求补造一份，空欠项不证明研究充分。
+
 这是材料与状态工具，不是每项任务的前置门槛，不执行研究或认证知识内化。文件访问、后台运行、长期记忆和计时按真实宿主能力说明。实际成果的必要检查直接服务使用路径。
