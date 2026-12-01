@@ -101,7 +101,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
                      u0_council: bool = False, per_model_content: bool = False,
-                     continuous: bool = False) -> dict:
+                     continuous: bool = False, council_zero: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -113,8 +113,14 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         text = text[1:-1]
     selected, parsed, unparsed = [], {}, []
     content_ceilings = {}
+    council_disabled = False
     soft_target, hard_minimum = None, None
     for token in _tokens(text):
+        if council_zero and token == '0':
+            if council_disabled:
+                raise ValueError('duplicate 0 parameter declarations')
+            council_disabled = True
+            continue
         content_name = _content_parameter_name(token) if per_model_content else None
         if content_name is not None:
             if content_name in content_ceilings:
@@ -252,6 +258,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         return {"preset": chosen, "preset_explicit": bool(selected),
                 "preference_baseline": baseline, "explicit_overrides": explicit,
                 **({"content_model_ceilings_usd": content_ceilings} if per_model_content else {}),
+                **({'council_disabled': council_disabled} if council_zero else {}),
                 "unparsed_tokens": unparsed, "source_default": "AUTO" if chosen == "Light" else "REQUIRED",
                 "time_default": "TASK_DERIVED_SOFT",
                 **({'research_intensity': INTENSITIES[chosen],

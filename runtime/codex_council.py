@@ -830,6 +830,7 @@ def run_round(root: Path, council_id: str, *, round_id: int,
     directory, _, _ = _load(root, council_id, active=True)
     with _writer(directory):
         _, state, lifecycle = _load(root, council_id, active=True)
+        codex_collaboration.require_council_permission(lifecycle)
         if type(round_id) is not int or round_id < 1 or round_id > len(state['rounds']):
             raise ValueError('Unknown council round')
         record = state['rounds'][round_id - 1]
@@ -923,9 +924,9 @@ def run_round(root: Path, council_id: str, *, round_id: int,
                 if ('native_work' in current and current_lifecycle['status'] == 'ACTIVE'
                         and current_lifecycle['handled_message_id'] == current_lifecycle['message_id']
                         and current['packets'][-1]['input_ref'] == _input_ref(current_lifecycle)
-                        and current_lifecycle['claude_policy']['mode'] in (
-                            {codex_collaboration.COUNCIL_ONLY} if 'first_opinion_decision' in current
-                            else {codex_collaboration.COUNCIL_ONLY, 'ALLOW'})):
+                        and codex_collaboration.council_permitted(current_lifecycle)
+                        and ('first_opinion_decision' not in current
+                             or current_lifecycle['claude_policy']['mode'] == codex_collaboration.COUNCIL_ONLY)):
                     requests = codex_council_work.observed_requests(attempt, body)
                     for identity, request in requests.items():
                         current['native_work'].setdefault(identity, {**request, 'result': None,

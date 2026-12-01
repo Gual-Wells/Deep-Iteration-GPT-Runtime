@@ -286,9 +286,12 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         if stack:
             return {**base, 'classification': 'INVALID', 'reason': 'unclosed parameter parentheses'}
         return {**base, 'reason': 'protocol discussion without a complete invocation surface'}
-    from .codex_collaboration import COUNCIL_ONLY, delimiter_policy, layered_policy, per_model_content_policy
+    from .codex_collaboration import (
+        COUNCIL_ONLY, council_zero_parameter, delimiter_policy, layered_policy, per_model_content_policy,
+    )
     modern_separator = p_run is None or delimiter_policy(p_run)
     per_model_content = p_run is None or per_model_content_policy(p_run)
+    council_zero = p_run is None or council_zero_parameter(p_run)
     separator_length = 1
     if modern_separator:
         while separator + separator_length < len(tail) and tail[separator + separator_length] in ':：':
@@ -316,7 +319,7 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
                                  project_research=project_research,
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
                                  u0_council=u0_council, per_model_content=per_model_content,
-                                 continuous=continuous_generation(p_run))
+                                 continuous=continuous_generation(p_run), council_zero=council_zero)
         if formal_task_parameters:
             declared = depth['explicit_overrides']
             if standalone_x is not None:
@@ -335,6 +338,8 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         selection = {'task_separator': tail[separator],
                      'claude_selection': 'ALLOW' if any(ceilings.values()) else COUNCIL_ONLY,
                      'content_model_ceilings_usd': ceilings}
+        if council_zero:
+            selection['council_disabled'] = depth['council_disabled']
     elif modern_separator:
         double = separator_length == 2
         selection = {'task_separator': tail[separator:separator + separator_length],

@@ -426,6 +426,8 @@ def preview(root: Path, *, jobs: Sequence[Mapping[str, Any]], task_ceiling_usd: 
         # Layer availability comes from the same task rows for the whole preview.
         remaining_by_layer = positions[0]['layer_available_before_usd']
         for layer, ceiling in codex_collaboration.layer_ceilings(session['P_run']).items():
+            if layer == 'COUNCIL' and not codex_collaboration.council_permitted(lifecycle):
+                continue
             if standing and mode == codex_collaboration.COUNCIL_ONLY and layer != 'COUNCIL':
                 continue
             proposed = sum(row['reservation_ceiling_usd'] for row in rows

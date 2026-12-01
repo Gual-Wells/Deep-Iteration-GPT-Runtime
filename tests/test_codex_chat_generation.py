@@ -178,7 +178,9 @@ class ChatGenerationTests(unittest.TestCase):
 
     def test_kit_is_complete_bounded_read_back_and_not_an_install(self):
         output = self.base / 'kit'
-        info = export_kit(REPO, output, PIN)
+        version = (REPO / 'codex/VERSION').read_text(encoding='utf-8').strip()
+        pin = version + '@' + 'e' * 40
+        info = export_kit(REPO, output, pin)
         self.assertFalse(info['account_settings_changed'])
         self.assertEqual(info['chat_behavior_validation'], 'NOT_ESTABLISHED')
         self.assertEqual((output / 'DIGR-L1.4-FULL.txt').read_bytes(), (REPO / 'codex/CHAT_DEEP.md').read_bytes())
@@ -186,9 +188,9 @@ class ChatGenerationTests(unittest.TestCase):
             if item['field_limit']:
                 self.assertLessEqual(item['utf16_units'], item['field_limit'])
         starter = (output / 'START.txt').read_text(encoding='utf-8').replace('请在这里替换为本次真实任务。', 'Actual fixture task.')
-        self.assertEqual(classify_invocation(starter, p_run=PIN)['classification'], 'EXECUTING')
+        self.assertEqual(classify_invocation(starter, p_run=pin)['classification'], 'EXECUTING')
         with self.assertRaises(FileExistsError):
-            export_kit(REPO, output, PIN)
+            export_kit(REPO, output, pin)
         with self.assertRaises(ValueError):
             export_kit(REPO, self.base / 'wrong-kit', OLD)
 
