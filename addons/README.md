@@ -1,8 +1,11 @@
 # DIGR Codex 附属项目
 
-[Paper Pool](../codex/PAPER_POOL.md)是当前 DIGR Codex 唯一附属。它根据研究问题检索论文池，返回可回查的摘要、解释及其来源。摘要证据的适用范围以实际取得的材料为准。
+| 项目 | 职责 |
+| --- | --- |
+| [Paper Pool](../codex/PAPER_POOL.md) | 根据研究问题检索论文池，返回可回查的摘要、解释及来源 |
+| [多联数据库](multi-database/README.md) | 管理第二系列的共享存储策略、容量与恢复入口 |
 
-在仓库根目录或同版分发目录运行以下命令，查看论文池的操作入口。
+在仓库根目录或同版分发目录运行以下命令，查看论文池的操作入口。摘要证据的适用范围以实际取得的材料为准。
 
 ```text
 python -B tools/codex.py paper-pool --help

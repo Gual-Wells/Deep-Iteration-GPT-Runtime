@@ -16,4 +16,6 @@ EXECUTING 同 SHA 取得 entrypoint 与全部 core，核对 execution_bundle 及
 
 执行核心只承载通用任务责任。实际开展 D/V/M 协作前读 collaboration；使用外部作者读 consult，议会读 council；C1 读 court；论文池读 paper-pool；选技能读 student-study 及实际技能；CC 具体调查读 community-cry；Main 换宿主读 main；Chat 载入读 chat；X1 文件操作读 delivery。manifest.feature_modules 列出准确文件，各按原 pin 的散列核对，不取 mutable ref 的混合正文。
 
+共享存储的分配、容量、归档与恢复管理委托读取 `multi-database`。项目绑定和分配策略随模块取回，操作使用项目原有的授权入口。
+
 可用 `acquire --stage module --module NAME --continue-from VERIFIED_EXECUTION --out NEW_DIRECTORY` 继续已验证的执行获取。只读取同 SHA 及声明模块，不重新解析 HEAD。GitHub 连接器也可按同 SHA 取模块并核对散列。已经完整读取且版本未变的规则按实际记忆与需要回取，不每次工具动作机械重读。新原始前缀的在线获取义务保持。

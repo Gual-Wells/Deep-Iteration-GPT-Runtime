@@ -338,7 +338,7 @@
     "codex/VERSION": "33bdaf9e2d6bcbde2e4e613e865e403f8fe21fc621078d34c30b0bdc7f68d903",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "0f3cecbeeb97d6291ab2196746c41c13166f0212703cbc13570502772b1cbb6c",
+    "codex/STARTUP.md": "b67b2784c5ca0e03506c4d9158fa475dbc88a87fc658effad77645ec9958d9fa",
     "codex/PROTOCOL.md": "95a772ff31429097b02235436244581cc9c34e7970663c63701bd0bd1c762a81",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
@@ -346,6 +346,7 @@
     "codex/MAIN.md": "951c242684727ebd1a4ffc6772de52ffded890d3fab7923e2db073055e22506f",
     "codex/FOUNDATION.md": "32defc0b55443841b5eef660aea65a9af1291661589cb79200686659f0bc915e",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
+    "codex/MULTI_DATABASE.md": "5ec260d78c2780f9ad1b9152d0217bf46adbc50863c5e43e98ca2d0cf42e6a39",
     "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
@@ -519,6 +520,7 @@
     "codex/CHAT_KERNEL.txt",
     "codex/CHAT_RESUME.txt",
     "codex/OPENING.md",
+    "codex/MULTI_DATABASE.md",
     "codex/student-study/catalog.json",
     "codex/student-study/skills/open-book-exam-study/SKILL.md",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md"
@@ -543,6 +545,9 @@
     ],
     "paper-pool": [
       "codex/PAPER_POOL.md"
+    ],
+    "multi-database": [
+      "codex/MULTI_DATABASE.md"
     ],
     "student-study": [
       "codex/STUDENT_STUDY.md",
