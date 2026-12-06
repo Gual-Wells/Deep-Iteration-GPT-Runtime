@@ -75,6 +75,11 @@ def collect_provider(provider, configuration, observed):
     if provider == 'hf':
         os.environ['HF_HOME'] = str(directory / 'hf-cache'); os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
         os.environ['HF_HUB_DISABLE_PROGRESS_BARS'] = '1'
+        if os.name == 'nt' and not os.environ.get('HTTPS_PROXY') and not os.environ.get('https_proxy'):
+            from urllib.request import getproxies_registry
+            proxy = getproxies_registry().get('https')
+            if proxy:
+                os.environ['HTTPS_PROXY'] = proxy
         import huggingface_hub
         if getattr(huggingface_hub, '__version__', None) != setting.get('sdkVersion', '2.4.0'): raise ValueError('Unexpected official HF SDK version')
         token = pathlib.Path(setting['tokenFile']).read_text(encoding='utf-8-sig').strip()
