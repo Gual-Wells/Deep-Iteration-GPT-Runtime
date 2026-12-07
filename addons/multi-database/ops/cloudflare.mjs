@@ -19,16 +19,24 @@ export const cloudflare=(route,options)=>cloudflareRequest('/accounts/'+account+
 
 export function d1(database=databaseId) {
  if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(database))throw Error('D1 数据库身份无效');
- return {prepare(sql){
-  let params=[];
-  async function run(){
-   const response=await cloudflare('/d1/database/'+database+'/query',{
-    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sql,params})
-   });
-   const value=await response.json();
-   if(!value.success||value.result?.length!==1||!value.result[0].success)throw Error('D1 查询未完成');
-   return value.result[0];
-  }
-  return {bind(...values){params=values;return this;},run,all:run,async first(){return (await run()).results?.[0]??null;}};
- }};
+ async function execute(body){
+  const response=await cloudflare('/d1/database/'+database+'/query',{
+   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)
+  });
+  const value=await response.json();
+  if(!value.success||!Array.isArray(value.result)||value.result.some(row=>!row.success))throw Error('D1 查询未完成');
+  return value.result;
+ }
+ return {
+  prepare(sql){
+   let params=[];
+   async function run(){
+    const result=await execute({sql,params});
+    if(result.length!==1)throw Error('D1 查询未完成');
+    return result[0];
+   }
+   return {bind(...values){params=values;return this;},run,all:run,async first(){return (await run()).results?.[0]??null;}};
+  },
+  batch(batch){return execute({batch});},
+ };
 }
