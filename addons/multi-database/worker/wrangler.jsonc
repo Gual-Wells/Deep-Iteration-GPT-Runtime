@@ -1,0 +1,30 @@
+{
+  "name": "second-series-files",
+  "main": "entry.js",
+  "compatibility_date": "2026-10-31",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "FILE_PROCESSOR",
+        "class_name": "ProjectFileProcessor"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-project-file-processor",
+      "new_sqlite_classes": [
+        "ProjectFileProcessor"
+      ]
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "SERIES_DB",
+      "database_name": "digr-multi-database",
+      "database_id": "2c64e0bb-49ba-4f64-b974-61c6521a27ab"
+    }
+  ]
+}

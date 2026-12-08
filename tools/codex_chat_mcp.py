@@ -28,7 +28,7 @@ def reply(message, gate):
     if method == 'initialize':
         requested = params.get('protocolVersion')
         value = {'protocolVersion': requested if requested in VERSIONS else VERSIONS[0],
-                 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'DIGR Chat gate', 'version': '4.0.0'}}
+                 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'DIGR Chat gate', 'version': '4.0.1'}}
     elif method == 'ping':
         value = {}
     elif method == 'tools/list':

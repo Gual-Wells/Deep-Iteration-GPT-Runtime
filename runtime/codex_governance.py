@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 from . import codex_plan
 from .codex_lifecycle import load_lifecycle, require_active
-from .codex_modes import governed_generation
+from .codex_modes import governed_generation, hosted_live_generation
 from .codex_session import _current_requirements, _governed_f_choice, _parameters, _read_json, _session, _write_json
 from .validation import require_nonempty_text as text
 
@@ -205,6 +205,13 @@ def configure(root: Path, supplied: Mapping) -> dict:
                  'revision': prior['revision'] + 1 if prior else 1, 'selection': selection,
                  'plan': plan, 'routes': routes, 'collaborations': jobs, 'units': units,
                  'main_selection': None, 'revision_basis': revised}
+        if hosted_live_generation(metadata['P_run']):
+            from .codex_live import add_stage
+            state['stage_events'] = list(prior.get('stage_events', [])) if prior else []
+            effective = '、'.join(f'{key}={plan["parameters"][key]}' for key in ('N', 'R', 'D', 'V', 'F'))
+            add_stage(state, kind='INIT', unit='plan', stage='COMPLETE', actor=routes['M01']['actor'],
+                      text=f'按当前委托和 {plan["preset"]} 档校准工作。{effective}。{plan["reason"]}',
+                      source_ref='governance/current.json')
         _write_json(_folder(root) / 'current.json', state)
         return state
 
@@ -405,19 +412,63 @@ def _record_unit(root: Path, state: dict, action: str, supplied: Mapping) -> Non
     unit['observations'].append({'evidence': artifact, 'result': result})
 
 
+def _record_start(state: dict, supplied: Mapping) -> None:
+    line, kind = supplied.get('line'), supplied.get('kind')
+    unit_id = _identifier('unit id', supplied.get('id'))
+    route = state['routes'].get(line)
+    if (route is None or kind not in _KINDS - {'D', 'V'} or supplied.get('actor') != route['actor']
+            or f'{line}:{kind}:{unit_id}' in state['units']):
+        raise ValueError('Main starts an unfinished planned N/R/S/F unit; D/V use actual dispatch')
+    text('actual work underway', supplied.get('question'))
+
+
+def _public_operation(state: dict, action: str, supplied: Mapping) -> None:
+    from .codex_live import add_stage
+    line, actor = supplied.get('line', ''), supplied['actor']
+    if action == 'select-main':
+        add_stage(state, kind='ARBITRATION', unit=line, stage='HANDLED', actor=actor,
+                  text=state['main_selection']['reason'], source_ref='governance/current.json')
+        return
+    if action == 'resolve-collaboration':
+        decision = state['collaborations'][supplied['id']]['disposition']
+        add_stage(state, kind='SIDECAR', unit=supplied['id'],
+                  stage='BLOCKED' if decision['outcome'] == 'blocked' else 'HANDLED', actor=actor,
+                  text=decision['effect'], source_ref='governance/current.json')
+        return
+    kind, unit = supplied['kind'], supplied['id']
+    if kind.startswith('S.'):
+        unit, kind = kind + '-' + unit, 'S'
+    stage = {'start': 'START', 'dispatch': 'START', 'apply': 'HANDLED', 'abandon': 'BLOCKED'}.get(action)
+    if action == 'record':
+        stage = 'RETURN' if kind in {'D', 'V'} else 'COMPLETE'
+        message = supplied['result']
+        if stage == 'COMPLETE':
+            message += '\n\n' + supplied['effect']
+    else:
+        message = supplied['question'] if action in {'start', 'dispatch'} else supplied['effect']
+    if action == 'start' and any(item['line'] == line and item['kind'] == kind and item['unit'] == unit
+                                 and item['stage'] == 'START' for item in state['stage_events']):
+        stage = 'REENTER'
+    add_stage(state, kind=kind, unit=unit, stage=stage, actor=actor, text=message, line=line,
+              source_ref='governance/current.json')
+
+
 def operate(root: Path, action: str, supplied: Mapping) -> dict:
     from .codex_council import _writer
     root, metadata = _session(root)
     with _writer(_folder(root)):
         life = require_active(root)
         state = require_current(root, metadata, life)
+        changed = True
         if action == 'select-main':
             routes = state['routes']
             if len(routes) < 2 or supplied.get('actor') != routes['M01']['actor'] or supplied.get('line') not in routes:
                 raise ValueError('The coordinating Main selects among the planned complete M routes')
-            state['main_selection'] = {'line': supplied['line'],
-                                       'reason': text('comparison of complete candidates', supplied.get('effect')),
-                                       'evidence': _evidence(root, supplied.get('evidence'))}
+            choice = {'line': supplied['line'],
+                      'reason': text('comparison of complete candidates', supplied.get('effect')),
+                      'evidence': _evidence(root, supplied.get('evidence'))}
+            changed = state['main_selection'] != choice
+            state['main_selection'] = choice
         elif action == 'resolve-collaboration':
             key = _identifier('collaboration id', supplied.get('id'))
             job = state['collaborations'].get(key)
@@ -426,11 +477,16 @@ def operate(root: Path, action: str, supplied: Mapping) -> dict:
             decision = _collaboration_result(root, state, key, job, supplied)
             if job['disposition'] not in (None, decision):
                 raise ValueError('The collaborator result is already reconciled')
+            changed = job['disposition'] != decision
             job['disposition'] = decision
+        elif action == 'start' and hosted_live_generation(metadata['P_run']):
+            _record_start(state, supplied)
         else:
             _record_unit(root, state, action, supplied)
         if _selection(root, metadata, require_active(root)) != state['selection']:
             raise ValueError('New task input arrived before applying this work')
+        if changed and hosted_live_generation(metadata['P_run']):
+            _public_operation(state, action, supplied)
         _write_json(_folder(root) / 'current.json', state)
         return state
 

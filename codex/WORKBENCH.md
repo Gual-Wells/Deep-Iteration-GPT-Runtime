@@ -27,6 +27,8 @@
 
 **实际工作与处置。** N、R、S.n、S.r、F 用 `governance record`，提供 `line/kind/id/actor/evidence/result/effect`。S.r 另给实际较早来源题的 `source_id`，F 另给 `project/mechanism/adoption`。证据指向任务内真实产物或所依据的原段副本。D/V 先由宿主实际指派独立上下文，再用 `governance dispatch` 登记 `line/kind/id/actor/context/formation/dispatch_ref/question`。工作者沿同一任务和身份登记结果，V 至少两笔有内容的工作。Main 用 `apply` 记录真实采用或拒绝及后果。失败或过时工作可用 `abandon` 保留实际依据，接着做仍欠的责任。多条 M 比较完整候选后用 `select-main` 保存判断。宿主记录真实能力和身份，CLI 检查任务绑定、角色及证据。
 
+4.0.1 可用 `governance start` 记录 Main 已实际开始的 N/R/S/F，提交 `line/kind/id/actor/question`。前置、参数计划、工作派发、返回和处置沿 [LIVE](LIVE.md) 发布。`result/effect/question` 在相应阶段会成为公开说明，必要原件及私有过程仍留在材料侧。已有退出路径可用 `return status` 查看尚未投递的批次。
+
 **外部协作。** 计划在 `collaborations` 声明每个已知必要范围，字段为 `id/layer/model/coordinator/context/dispatch_ref/scope`。COUNCIL 使用议会 ID，CONTENT 使用首份 exchange ID 或现有 production ID。同一个作者的续答沿原 exchange 根作用域。授权、Split、容量、真实钱包、原文转播与一次发送仍走 Consult/Council 的正常入口。用 `governance collaborations` 从实际交换读回下一步，用 `resolve-collaboration` 绑定实际交换及 `adopted/declined/blocked` 和处理效果。外部作者的结构化未办原件请求沿同线实质回传后才采用。已有回包、部分返回和账目保持各自事实。
 
 **L1.4 接入。** `chat bind --root TASK --session-id SESSION --max-continuations N` 绑定真实宿主。连接后的 UI 使用 `chat gate --root TASK --session-id SESSION` 检查，确定就绪后用 `--finalize` 发回其 FINAL 正文与回执。支持 MCP 的本地宿主可启动 `chat mcp --root TASK --session-id SESSION`，工具为 `digr_status` 和 `digr_finalize`。可选 `--port PORT --token-file TOKEN` 提供仅环回的有鉴权 HTTP；远端 Chat 需实际获授权且兼容鉴权的连接。支持 Stop 的宿主继续用原 feedback，重复无变化或额度用尽保留真实欠项。模型自己的完成表述，以及纯普通 Chat 的回合结束，仍按阶段状态处理。
@@ -77,7 +79,7 @@ visits begin/end 使用同一实际文件和 run_id 统计 WORK+SOURCE/SOURCE �
 
 ## 2.x 及更早冻结任务
 
-下面保留历史工具手册用于理解旧记录，示例中的 L3、双边候选、七角色庭审、逐单位流和固定返回仅属于其当时版本。新任务以上面的 3.1 入口及同版正文为准；旧任务使用原 pin 的安装与文档。[2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
+下面保留历史工具手册用于理解旧记录。新任务使用上面的 4.0 入口及同版正文，旧任务使用原 pin 的安装与文档。 [2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
 
 # 工作工具：取回问题、继续制作、保留真实后果
 

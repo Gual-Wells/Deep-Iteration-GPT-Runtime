@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "multi-database",
+  "name": "多联数据库",
+  "sourceName": "第二系列多联存储",
+  "managedBy": "DIGR",
+  "adoptedOn": "2026-12-07",
+  "policyPath": "addons/multi-database/series-storage.json",
+  "runtime": {
+    "worker": "second-series-files",
+    "controlDatabase": "digr-multi-database",
+    "languageEntrypoint": "LanguageFiles",
+    "databaseId": "2c64e0bb-49ba-4f64-b974-61c6521a27ab"
+  },
+  "origin": {
+    "repository": "Gual-Wells/The-Second-Language",
+    "handoffCommit": "b555b029142c4aaab34d478f352ddbe4da8be3f5",
+    "policyPath": "protocol/series-storage.json"
+  }
+}

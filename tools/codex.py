@@ -32,7 +32,7 @@ from runtime.codex_lifecycle import (
 
 TOOL_GROUPS = ('profile', 'workbench', 'experience', 'timeline', 'return', 'visits',
                'paper-pool', 'cc', 'delivery', 'consult', 'council', 'production', 'usage',
-               'allot', 'live', 'court', 'review', 'continuity', 'main', 'chat', 'governance')
+               'allot', 'live', 'court', 'review', 'continuity', 'main', 'chat', 'governance', 'host')
 
 
 def read_object(path: Path) -> dict:

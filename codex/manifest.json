@@ -1,6 +1,6 @@
 {
   "name": "DIGR Continuous Research — Codex and Chat",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "protocol": "digr-codex-native-v34",
   "status": "stable",
   "language": "zh-CN",
@@ -347,6 +347,17 @@
       "chat_soft_time": false,
       "actual_actor_provenance": "HOST_DECLARED"
     },
+    "hosted_publication": {
+      "since": "4.0.1",
+      "selector": "tools/codex.py host run",
+      "executor_identity": "ACQUIRED_PIN_AND_VERIFIED_DISTRIBUTION_BYTES",
+      "native_stages": "SAVED_WITH_WORK_TRANSITION",
+      "reader": "tools/codex.py live watch",
+      "publication_evidence": "EXACT_ASSISTANT_COMMENTARY_IN_BOUND_CODEX_SESSION",
+      "paid_send_requires_verified_initial_publication": true,
+      "drain_before_formal_return": true,
+      "delivery_cursor_in_product_fingerprint": false
+    },
     "chat_distribution": {
       "complete": "codex/CHAT_DEEP.md",
       "kernel": "codex/CHAT_KERNEL.txt",
@@ -364,42 +375,43 @@
     }
   },
   "file_sha256": {
-    "codex/VERSION": "e1d49c569ae09b2ede16e2d83820a3809b35eb6c44c13ba9b5330598d6b8f43c",
+    "codex/VERSION": "cd6321af37482f49efc326524a9fcd7fc86902a48da8d4bbd3dc718d290c3fea",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "db81703ad897c524c951ef56462f2828810e5cb2a03a57c900b19982d6342f1f",
-    "codex/PROTOCOL.md": "e73f2197fe779492c7c35f73886f6cca39c2aec150279ca169e3ea5659bb4493",
+    "codex/STARTUP.md": "3232a67f0d64f4292bfd775d39b2fc624a65de63ce6c9f636999de0218c4ffcc",
+    "codex/PROTOCOL.md": "82520cff6f8cb0930a2bfb858c2e59878a843c1a90b698215d9c60570a8b69e4",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
     "codex/EXECUTION.md": "eea75d395025fced546d999635ba02b741983e5065bf376004cfab5aaccce9b0",
     "codex/MAIN.md": "951c242684727ebd1a4ffc6772de52ffded890d3fab7923e2db073055e22506f",
     "codex/FOUNDATION.md": "32defc0b55443841b5eef660aea65a9af1291661589cb79200686659f0bc915e",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
+    "codex/MULTI_DATABASE.md": "21de62343b821d684e9c984401a3b97f1cd321b785200dc19512e3948981e71f",
     "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
     "codex/HELP.md": "7bad911f24149ee6099511a3632dc6e48b998217715c6b187c1a9aec4fced526",
     "codex/PARAMETERS.md": "dda821130d712a8b8f341119621af798fcb89e0365a7f1e5869d293f36f87240",
-    "codex/WORKBENCH.md": "2e4ad2d92ebb43d97118a685c248e67a0362825f44604305142c13d197eee150",
+    "codex/WORKBENCH.md": "627610e969d039d01f3f418854deed4effbf95872d3f0cb4e304fd8f4f058e6e",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
     "codex/COLLABORATION.md": "6dacb5c7a4027b292afca98c362197b496ca2db0587417251fa2cac065e7829a",
     "codex/CONSULT.md": "bb33347081b70a2af8bf59b1d8db1eafc5fed2807db948cb5fd9235e19f80aea",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
     "codex/PERMISSIONS.md": "f98ca4c315e42d87ef3071f3a805fa8e73415dbed862ba65d059252d200533b6",
     "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
-    "codex/RETURN.md": "69fca78f89a4ecb89bc8a968a833d70adabff7e14ba3709aa07b2745475560ea",
-    "codex/EXECUTION_PROTOCOL.json": "539bf734e295249c2470ac492f3f39b861b4f68f393e1d5c68f56c2a28b13ec3",
+    "codex/RETURN.md": "8997ff1b433fb2e922a0398303c394e5d2bfc6212a9135fc68ec7d1e3803462a",
+    "codex/EXECUTION_PROTOCOL.json": "6843f2c1aedef18189d4893d845692c66b26cd86c3fb560b1d32400c4b0aa3e6",
     "codex/COUNCIL.md": "d0ce71c193c55bc9c54fe8f2f67d29886ebdca575651548ebda23ce204566b0a",
     "codex/COURT.md": "baab5090ec22b115d32ea2e3e03862e97a5c2dbff4d584c61ee73d23b4f2d8e2",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
     "codex/CHAT.md": "b4d7cdf073f30baba8973f4414755d8844ce8c5a56e36e1cb9cc16b7eb21a13f",
     "codex/CHAT_LIGHT.md": "e1515b48deeea0780ddabefe9ffe2a675f1531470ca821e7031015bfe7116ee9",
-    "codex/CHAT_DEEP.md": "6477994c7ba6b386deb6fea982fdf8d4f4dea43567826b1c4c43e882b5a5bb2b",
+    "codex/CHAT_DEEP.md": "2196f198975f6b008743319c0de7371a5bf08c6ad027453e199ef9ee4d1f212c",
     "codex/CHAT_KERNEL.txt": "d68938f02d1a8d0bd276328f957f31751daa871e622f3e87087300847d0a7029",
     "codex/CHAT_RESUME.txt": "c0a3d662987034489d8a4a8da5cfd4fc79c49fdab6e6779175769955edb186ce",
     "codex/OPENING.md": "0549c2623a6a58a5f9d13f5e09ebe1ee2647825b8ab5945cd8b217a7b382292d",
-    "codex/LIVE.md": "1830441056904bd79a80eb26b75d4662989878b5c04811129b44410cfd217082",
+    "codex/LIVE.md": "e99e047f99290b0529530046ff77901f6c5181613e074a9103000df0a81ec2b3",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -593,6 +605,7 @@
     "codex/CHAT_KERNEL.txt",
     "codex/CHAT_RESUME.txt",
     "codex/OPENING.md",
+    "codex/MULTI_DATABASE.md",
     "codex/student-study/catalog.json",
     "codex/student-study/skills/open-book-exam-study/SKILL.md",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md"
@@ -617,6 +630,9 @@
     ],
     "paper-pool": [
       "codex/PAPER_POOL.md"
+    ],
+    "multi-database": [
+      "codex/MULTI_DATABASE.md"
     ],
     "student-study": [
       "codex/STUDENT_STUDY.md",

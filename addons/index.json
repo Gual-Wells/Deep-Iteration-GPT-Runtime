@@ -3,5 +3,10 @@
     "id": "paper-pool",
     "name": "Paper Pool",
     "path": "codex/PAPER_POOL.md"
+  },
+  {
+    "id": "multi-database",
+    "name": "多联数据库",
+    "path": "addons/multi-database/README.md"
   }
 ]

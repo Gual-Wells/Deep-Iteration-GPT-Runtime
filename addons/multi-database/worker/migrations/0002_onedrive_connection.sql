@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS storage_connection (id INTEGER PRIMARY KEY CHECK(id=1), credentials TEXT NOT NULL, refresh_lock INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);

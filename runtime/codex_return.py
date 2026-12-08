@@ -108,7 +108,14 @@ def _native_state(root: Path) -> dict[str, Any]:
         from .codex_usage import usage_dependency_paths
         files.update(usage_dependency_paths(root))
         layered = layered_policy(metadata['P_run'])
-        folders = ('councils', 'live') if layered else ('allot', 'councils', 'live')
+        from .codex_modes import hosted_live_generation
+        folders = ('councils',) if layered else ('allot', 'councils')
+        if hosted_live_generation(metadata['P_run']):
+            stage_log = root / 'live/work.events.jsonl'
+            if stage_log.is_file():
+                files.add(stage_log)
+        else:
+            folders += ('live',)
         for folder in folders:
             location = root / folder
             if location.is_dir():
@@ -531,7 +538,7 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
         result['cannot_close'].append('managed task is ' + lifecycle['status'])
     if lifecycle.get('managed') and lifecycle.get('message_id') != lifecycle.get('handled_message_id'):
         result['cannot_close'].append('new user message is pending; process its actual consequence first')
-    from .codex_modes import execution_generation, governed_generation
+    from .codex_modes import execution_generation, governed_generation, hosted_live_generation
     if execution_generation(metadata['P_run']):
         from .codex_execution import status as execution_status
         try:
@@ -540,6 +547,13 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
             result['cannot_close'].extend(work['closure_issues'])
         except (OSError, ValueError, TypeError, KeyError) as error:
             result['cannot_close'].append('restore unreadable current work before normal closure: ' + str(error))
+    if hosted_live_generation(metadata['P_run']):
+        from .codex_live_host import status as live_status
+        try:
+            result['live_delivery'] = live_status(root, metadata)
+            result['cannot_close'].extend(result['live_delivery']['closure_issues'])
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result['cannot_close'].append('Restore the current public stream and its verified cursor: ' + str(error))
     if governed_generation(metadata['P_run']) and metadata['execution_mode']['L'] == '1.4':
         from .codex_chat import _binding
         host = _binding(root, metadata)

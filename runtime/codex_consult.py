@@ -1374,6 +1374,7 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
     stable_public = codex_collaboration.first_opinion_policy(session['P_run'])
     fit_capacity = codex_collaboration.per_model_content_policy(session['P_run'])
     from .codex_governance import admit_collaboration
+    from .codex_live_host import require_publisher
     with (_exchange_writer(root, exchange_id) if parallel else _writer(root)):
         directory, attempt, request = _load(root, exchange_id)
         role = attempt.get('participation_role', 'consult_guidance')
@@ -1382,6 +1383,7 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
         layer = 'COUNCIL' if role == 'council_member' else 'CONTENT'
         admit_collaboration(root, session, lifecycle, layer=layer, scope=attempt.get('governance_scope'),
                             model=request['model'])
+        require_publisher(root, session)
         if layered and role == 'council_member':
             scope = attempt['council_scope']
             if _council_round != (scope['council_id'], scope['round_id']):
@@ -1464,6 +1466,7 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
                 participation_role=role)
             admit_collaboration(root, current_session, current_lifecycle, layer=layer,
                                 scope=attempt.get('governance_scope'), model=request['model'])
+            require_publisher(root, current_session)
             if not reserved or layered:
                 _require_current_authoring(root, current_session, current_lifecycle, attempt)
             if production is not None:
@@ -1676,10 +1679,18 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
                 # The answer remains real, but the unresolved ledger claim
                 # keeps the conservative reservation until cost reconciliation.
                 attempt['wallet_settlement_pending'] = type(error).__name__
-        _write(directory / 'attempt.json', attempt)
-        if request.get('stream'):
-            relay('finished', transport_status=attempt['transport_status'], public_status=attempt['public_status'],
-                  billing_status=attempt['billing_status'], known_cost_usd=attempt.get('known_cost_usd'))
+        from .codex_modes import hosted_live_generation
+        final_event = {key: attempt.get(key) for key in ('transport_status', 'public_status', 'billing_status', 'known_cost_usd')}
+        if request.get('stream') and hosted_live_generation(session['P_run']):
+            # Do not expose a terminal attempt before its durable public tail.
+            try:
+                relay('finished', **final_event)
+            finally:
+                _write(directory / 'attempt.json', attempt)
+        else:
+            _write(directory / 'attempt.json', attempt)
+            if request.get('stream'):
+                relay('finished', **final_event)
     return inspect_exchange(root, exchange_id)
 
 

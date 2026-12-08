@@ -81,6 +81,8 @@ def _session(root: Path) -> tuple[Path, dict[str, Any]]:
     metadata = _read_json(root / 'session.json')
     if metadata.get('format') not in {FORMAT, MANAGED_FORMAT, VISIT_FORMAT}:
         raise ValueError('unsupported Codex session format')
+    from .codex_modes import validate_executor
+    validate_executor(metadata['P_run'])
     from .codex_lifecycle import requires_lifecycle
     if requires_lifecycle(metadata) and metadata.get('format') not in {MANAGED_FORMAT, VISIT_FORMAT}:
         raise ValueError('0.8+ managed session requires format-2; legacy writers cannot bypass lifecycle')
@@ -263,6 +265,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
     """Prepare storage from an already-acquired P_run; do not start execution."""
     if not isinstance(p_run, str) or not re.fullmatch(r'[^@\s]+@[0-9a-f]{40}', p_run):
         raise ValueError('P_run must be version@full-40-character-SHA')
+    from .codex_modes import validate_executor
+    validate_executor(p_run)
     root, request = Path(root).resolve(), Path(request).resolve()
     raw = request.read_bytes()
     if not raw.decode('utf-8-sig').strip():

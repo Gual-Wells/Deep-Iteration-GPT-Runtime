@@ -10,7 +10,7 @@ from runtime import codex_governance as governance
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('plan', 'status', 'collaborations', 'dispatch', 'record', 'apply', 'abandon',
+    parser.add_argument('action', choices=('plan', 'status', 'collaborations', 'start', 'dispatch', 'record', 'apply', 'abandon',
                                            'select-main', 'resolve-collaboration'))
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--input', type=Path)

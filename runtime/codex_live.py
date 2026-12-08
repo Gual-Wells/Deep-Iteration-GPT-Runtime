@@ -47,7 +47,8 @@ _REMINDER_DUTIES = {
 _EXTERNAL_REMINDER = '协议自提醒（外部返回）｜核对原文转播、费用、终态与原生再议。'
 _PUBLIC_EVENTS = {'public_delta', 'connected', 'finished'}
 _PUBLIC_FIELDS = ('event', 'exchange_id', 'member_id', 'sequence', 'at', 'text',
-                  'transport_status', 'public_status', 'billing_status', 'known_cost_usd', 'http_status')
+                  'transport_status', 'public_status', 'billing_status', 'known_cost_usd', 'http_status',
+                  'recovered_from_public_snapshot')
 
 
 def stable_live(p_run: str) -> bool:
@@ -230,10 +231,11 @@ def emit_work(root: Path, *, actor: str, kind: str, unit: str, stage: str,
     root, session = _session(root)
     stable = stable_live(session['P_run'])
     reminders = codex_cc.enabled(session['P_run'])
-    from .codex_modes import continuous_generation
+    from .codex_modes import continuous_generation, hosted_live_generation
     continuous = continuous_generation(session['P_run'])
-    if not stable:
+    if not stable or hosted_live_generation(session['P_run']):
         require_active(root)
+    if not stable:
         if line or return_mode:
             raise ValueError('line and return mode require a 1.x or later task pin')
     _id(actor); _id(unit); _id(operation_id)
@@ -295,12 +297,36 @@ def _items(root, exchange_id):
             for row in events if row.get('event') in _PUBLIC_EVENTS]
 
 
+_STAGE_SOURCES = {'stages': 'governance/current.json', 'foundation': 'foundation.json'}
+
+
+def source_items(root: Path, source: str) -> list[dict]:
+    if source in _STAGE_SOURCES:
+        path = root / _STAGE_SOURCES[source]
+        return _json(path).get('stage_events', []) if path.is_file() else []
+    if source == 'work':
+        return _items(root, None)
+    if source.startswith('public-'):
+        return _items(root, source.removeprefix('public-'))
+    raise ValueError('Unknown public event source')
+
+
+def add_stage(state: dict, *, kind: str, unit: str, stage: str, actor: str, text: str,
+              line: str = '', source_ref: str = '') -> None:
+    """Save the stage in the same transaction as the work it describes."""
+    events = state.setdefault('stage_events', [])
+    events.append({'actor': actor, 'kind': kind, 'unit': unit, 'stage': stage,
+                   'text': text, 'at': _now(), 'line': line, 'source_ref': source_ref,
+                   'operation_id': 'stage-' + state['format'] + '-' + str(len(events) + 1)})
+
+
 def work_event(root: Path, operation_id: str) -> dict:
     """Recover an actual recorded operation without inferring display or authorship."""
     _id(operation_id)
-    for item in _items(root, None):
-        if item['operation_id'] == operation_id:
-            return item
+    for source in ('work', *_STAGE_SOURCES):
+        for item in source_items(root, source):
+            if item['operation_id'] == operation_id:
+                return item
     raise ValueError('CC requires the actual recorded public work operation')
 
 
@@ -374,8 +400,20 @@ def _cursor(path):
     return _json(path) if path.exists() else {'index': 0, 'offset': 0}
 
 
+def cursor_for(root: Path, reader: str, source: str, items: list[dict]) -> dict:
+    cursor = _cursor(root / 'live/cursors' / (reader + '.' + source + '.json'))
+    index = cursor['index']
+    if index > len(items):
+        raise ValueError('public history was truncated')
+    if cursor.get('prefix_sha256') and sha256(_bytes(items[:index])).hexdigest() != cursor['prefix_sha256']:
+        raise ValueError('acknowledged public history changed; do not silently skip or replay it')
+    if cursor['offset'] and (index == len(items) or sha256(_bytes(items[index])).hexdigest() != cursor.get('partial_sha256')):
+        raise ValueError('partially displayed public history changed')
+    return cursor
+
+
 def pending(root: Path, *, reader: str, exchange_id: str | None = None,
-            max_chars: int = 8000, catch_up: bool = False) -> dict:
+            max_chars: int = 8000, catch_up: bool = False, stage_source: str | None = None) -> dict:
     from .codex_session import _session
     from .codex_visits import _locked
     root, session = _session(root)
@@ -385,10 +423,12 @@ def pending(root: Path, *, reader: str, exchange_id: str | None = None,
     _id(reader)
     if type(max_chars) is not int or not 256 <= max_chars <= 64000:
         raise ValueError('display batch must be 256 to 64000 characters')
-    source = 'work' if exchange_id is None else 'public-' + _id(exchange_id)
+    if stage_source is not None and (exchange_id is not None or stage_source not in _STAGE_SOURCES):
+        raise ValueError('Select one actual public event source')
+    source = stage_source or ('work' if exchange_id is None else 'public-' + _id(exchange_id))
     cursor_path = root / 'live/cursors' / (reader + '.' + source + '.json')
-    cursor = _cursor(cursor_path)
-    items = _items(root, exchange_id)
+    items = source_items(root, source)
+    cursor = cursor_for(root, reader, source, items)
     model_label, member, production_stage = '', None, None
     if exchange_id is not None:
         request_path = root / 'consult/exchanges' / exchange_id / 'request.json'
@@ -403,13 +443,7 @@ def pending(root: Path, *, reader: str, exchange_id: str | None = None,
         else:
             model_label = (' / 服务标识 ' + observed if isinstance(observed, str) else
                            ' / 请求 ' + requested + '（身份待核）' if isinstance(requested, str) else '')
-    if cursor.get('prefix_sha256') and sha256(_bytes(items[:cursor['index']])).hexdigest() != cursor['prefix_sha256']:
-        raise ValueError('acknowledged public history changed; do not silently skip or replay it')
     index, offset = cursor['index'], cursor['offset']
-    if index > len(items):
-        raise ValueError('public history was truncated')
-    if offset and (index == len(items) or sha256(_bytes(items[index])).hexdigest() != cursor.get('partial_sha256')):
-        raise ValueError('partially displayed public history changed')
     segments, displays, left = [], [], max_chars
     catch_up_notice = '**补转｜从同一记录恢复**\n\n' if catch_up else ''
     left -= len(catch_up_notice)
@@ -489,6 +523,16 @@ def pending(root: Path, *, reader: str, exchange_id: str | None = None,
 
 
 def acknowledge(root: Path, delivery_id: str, *, evidence_ref: str) -> dict:
+    from .codex_modes import hosted_live_generation
+    from .codex_session import _session
+    root, session = _session(root)
+    if hosted_live_generation(session['P_run']):
+        raise ValueError('Use live sync to verify the actual bound host commentary')
+    return _acknowledge(root, delivery_id, evidence_ref=evidence_ref)
+
+
+def _acknowledge(root: Path, delivery_id: str, *, evidence_ref: str,
+                 publication: dict | None = None) -> dict:
     from .codex_session import _session
     from .codex_visits import _locked
     root, session = _session(root)
@@ -503,12 +547,13 @@ def acknowledge(root: Path, delivery_id: str, *, evidence_ref: str) -> dict:
     with _locked(cursor_path.with_suffix('.lock'), create=True):
         value = _json(path)
         current = _cursor(cursor_path)
-        reported = value.get('visibility') == 'HOST_REPORTED_DISPLAYED'
+        visibility = 'HOST_COMMENTARY_VERIFIED' if publication is not None else 'HOST_REPORTED_DISPLAYED'
+        reported = value.get('visibility') == visibility
         if reported and (not stable or current != value['from']):
             return value
         if current != value['from']:
             raise ValueError('stale display acknowledgement; do not move the reader cursor backwards')
-        items = _items(root, value.get('exchange_id'))
+        items = source_items(root, value['source'])
         if sha256(_bytes(items[:value['to']['index']])).hexdigest() != value['to']['prefix_sha256']:
             raise ValueError('public source changed before acknowledgement')
         target = value['to']
@@ -517,8 +562,11 @@ def acknowledge(root: Path, delivery_id: str, *, evidence_ref: str) -> dict:
         if not stable:
             _write(cursor_path, target)
         if not reported:
-            value.update(visibility='HOST_REPORTED_DISPLAYED', evidence_ref=evidence_ref, acknowledged_at=_now(),
-                         scope='host-reported actual commentary; helper cannot authenticate UI delivery')
+            value.update(visibility=visibility, evidence_ref=evidence_ref, acknowledged_at=_now(),
+                         scope=('verified assistant commentary in the bound host transcript' if publication is not None
+                                else 'host-reported actual commentary; helper cannot authenticate UI delivery'))
+            if publication is not None:
+                value['publication'] = publication
             _write(path, value)
         if stable:
             # Retrying after a fault between the two writes resumes this actual receipt.

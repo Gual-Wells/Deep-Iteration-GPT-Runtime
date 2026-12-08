@@ -1,12 +1,15 @@
 """Record real work stages and read bounded, lossless public commentary batches."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+import time
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from runtime import codex_live as live
+from runtime import codex_live_host as host
 
 
 def main(argv=None):
@@ -31,6 +34,23 @@ def main(argv=None):
     ack.add_argument('--delivery-id', required=True)
     ack.add_argument('--evidence-ref', required=True)
     ack.add_argument('--compact', action='store_true', help='show acknowledgement metadata without repeating the batch')
+    bind = sub.add_parser('bind', help='bind actual Codex assistant commentary to this task')
+    bind.add_argument('--root', type=Path, required=True)
+    bind.add_argument('--session-id', required=True)
+    bind.add_argument('--transcript', type=Path, required=True, help='actual Codex session JSONL from the host')
+    bind.add_argument('--sessions', type=Path, help='actual Codex sessions directory, defaults to CODEX_HOME/sessions')
+    recover = sub.add_parser('recover', help='restore a lost transcript tail from the verified external public snapshot')
+    recover.add_argument('--root', type=Path, required=True)
+    recover.add_argument('--exchange-id', required=True)
+    for action in ('next', 'sync', 'watch'):
+        command = sub.add_parser(action)
+        command.add_argument('--root', type=Path, required=True)
+        if action != 'sync':
+            command.add_argument('--max-chars', type=int, default=1600)
+        if action == 'next':
+            command.add_argument('--wait', type=float, default=0)
+        if action == 'watch':
+            command.add_argument('--seconds', type=float, required=True)
     args = parser.parse_args(argv)
     try:
         if args.action == 'work':
@@ -50,11 +70,40 @@ def main(argv=None):
                 else:
                     sys.stdout.write(output)
                 return 0
-        else:
+        elif args.action == 'ack':
             result = live.acknowledge(args.root, args.delivery_id, evidence_ref=args.evidence_ref)
             if args.compact:
                 result = {key: result[key] for key in
                           ('delivery_id', 'reader', 'source', 'to', 'visibility', 'acknowledged_at')}
+        elif args.action == 'bind':
+            codex_home = os.environ.get('CODEX_HOME')
+            actual_session = os.environ.get('CODEX_THREAD_ID') or os.environ.get('CODEX_SESSION_ID')
+            if actual_session is not None and actual_session != args.session_id:
+                raise ValueError('The publisher must use the current native host session')
+            sessions = args.sessions or (Path(codex_home) / 'sessions' if codex_home else None)
+            if sessions is None:
+                raise ValueError('Supply the real host --sessions directory')
+            result = host.bind(args.root, session_id=args.session_id, transcript=args.transcript, sessions=sessions)
+        elif args.action == 'sync':
+            result = host.sync(args.root)
+        elif args.action == 'recover':
+            result = host.recover_exchange(args.root, args.exchange_id)
+        elif args.action == 'next':
+            result = host.next_batch(args.root, max_chars=args.max_chars, wait=args.wait)
+        else:
+            if not 0 < args.seconds <= 600:
+                raise ValueError('Use a watch window of up to 600 seconds')
+            deadline = time.monotonic() + args.seconds
+            offered = set()
+            while (remaining := deadline - time.monotonic()) > 0:
+                result = host.next_batch(args.root, max_chars=args.max_chars, wait=min(remaining, .5))
+                offer = result.get('offer')
+                if offer is not None and offer['delivery_id'] not in offered:
+                    print(json.dumps(result, ensure_ascii=False), flush=True)
+                    offered.add(offer['delivery_id'])
+                if result['state'] == 'AWAITING_COMMENTARY':
+                    time.sleep(min(.12, remaining))
+            return 0
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as error:

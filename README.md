@@ -31,7 +31,7 @@ python -B tools/codex.py profile export chat-deep --out D:/task/DIGR-L1.4.md
 本版重写完整 L1.4，并同源导出手机/网页的完整配置、短引导与继续文本：
 
 ```powershell
-python -B tools/codex.py chat export --pin 4.0.0@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
+python -B tools/codex.py chat export --pin 4.0.1@FULL_40_CHARACTER_COMMIT_SHA --out D:/task/chat-kit
 ```
 
 较大配置内置完整规约；较小配置保留执行核并要求实际取得全文。固定全文与在线仓库入口选一种，日常偏好独立保留。导出、版本与字节检查不等于 Chat 行为验证。3.0 Chat 实际试用失败已纳入本次设计，5.6 回退不作为方案。旧根 stable 路由保留历史身份，不用于新 L1.4。
@@ -60,7 +60,7 @@ python -B tools/codex.py continuity packet --root D:/task/run
 
 X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本人 Gmail 发送真正最终文件并读回。未知结果先查询，不自动重发。C1 使用当前争点判决，实际交付与内容完成分别报告。
 
-本分支交付 [Codex profile](codex/manifest.json) **4.0.0**。已冻结任务按原工具和完整 pin 执行。根 [manifest.json](manifest.json) 记录独立的 **5.0.0-alpha.5**。从[退化复盘与工程依据](docs/research/digr-generation-4/RETROSPECTIVE.md)了解本代为何采用新的控制方式。
+本分支交付 [Codex profile](codex/manifest.json) **4.0.1**。执行前用 `host run` 选定和已取得 pin 对应的分发。现有任务沿原 pin 接续。用户可见的原生阶段及外部正文由绑定宿主发布与核对。见 [LIVE](codex/LIVE.md) 与 [本机复盘](docs/research/digr-generation-4/RETROSPECTIVE.md)。根 [manifest.json](manifest.json) 记录独立的 **5.0.0-alpha.5**。
 
 维护时在指定的测试环境安装 requirements-test.txt，修改正文后刷新执行包，再运行源码全套、仓库验证与完整冷包检查：
 
@@ -68,7 +68,7 @@ X 默认 0，当前聊天与本地成果交付。显式 X1 通过已连接的本
 python -B tools/codex.py profile refresh
 python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -B -X utf8 tests/validate_repo.py
-python -B tools/build_release.py --output D:/task/DIGR-4.0.0.zip
+python -B tools/build_release.py --output D:/task/DIGR-4.0.1.zip
 ```
 
 测试证明相应入口和状态行为，模型质量与节省幅度依各自实际证据报告。[CHANGELOG](CHANGELOG.md) · [本轮研究与验证](docs/research/chat-generation-20261201/WORK.md)
