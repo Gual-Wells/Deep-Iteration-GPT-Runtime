@@ -658,13 +658,15 @@ def _handle_message(root: Path, *, message_id: int, action: str, reason: str,
     from .codex_session import _session, read_delivery_registry, formal_task_parameters, court_mode_parameter
     from .codex_collaboration import layered_policy
     metadata = _session(root)[1]
-    from .codex_modes import continuous_generation
+    from .codex_modes import continuous_generation, governed_generation
     line_revision = None
     if continuous_generation(metadata['P_run']) and action in {'continue', 'revise', 'resume'}:
         from .codex_profile import classify_invocation
         selected = classify_invocation(message['source']['text'], p_run=metadata['P_run'])
         if selected['classification'] == 'EXECUTING':
             declared = selected['depth_preferences']['explicit_overrides']
+            if governed_generation(metadata['P_run']) and 'F' in declared:
+                value['governed_F_source'] = {'value': declared['F'], **_input_ref(message)}
             line_values = {k: v for k, v in declared.items() if k in {'N', 'T', 'R', 'B', 'S', 'D', 'V', 'L', 'M'}}
             if 'L' in line_values and line_values['L'] != metadata['execution_mode']['L']:
                 raise ValueError('execution-mode change requires a new explicitly selected task')

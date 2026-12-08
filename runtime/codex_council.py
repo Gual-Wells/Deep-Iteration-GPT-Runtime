@@ -287,6 +287,8 @@ def create_council(root: Path, *, council_id: str, native_actors: Sequence[str],
         raise ValueError('deadline_seconds must be a positive integer')
     if enable_claude:
         codex_collaboration.require_council_permission(lifecycle)
+        from .codex_governance import admit_collaboration
+        admit_collaboration(root, session, lifecycle, layer='COUNCIL', scope=council_id)
     directory = _directory(root, council_id)
     with _writer(directory):
         if (directory / 'council.json').exists():
@@ -827,10 +829,13 @@ def run_round(root: Path, council_id: str, *, round_id: int,
     Consult. A local error is recorded, never automatically retried.
     """
     from . import codex_consult as consult
+    from .codex_governance import admit_collaboration
     directory, _, _ = _load(root, council_id, active=True)
     with _writer(directory):
         _, state, lifecycle = _load(root, council_id, active=True)
         codex_collaboration.require_council_permission(lifecycle)
+        _, session, _ = _task(root, active=True)
+        admit_collaboration(root, session, lifecycle, layer='COUNCIL', scope=council_id)
         if type(round_id) is not int or round_id < 1 or round_id > len(state['rounds']):
             raise ValueError('Unknown council round')
         record = state['rounds'][round_id - 1]
@@ -846,7 +851,6 @@ def run_round(root: Path, council_id: str, *, round_id: int,
         individual_shortage = False
         if codex_collaboration.layered_policy(state['P_run']):
             from . import codex_consult_budget, codex_wallet
-            _, session, _ = _task(root, active=True)
             for member_id in sorted(ready):
                 job = jobs[member_id]
                 exchange = record['jobs'][member_id]['exchange_id']

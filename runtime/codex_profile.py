@@ -18,7 +18,7 @@ from .routing import candidate_route_key
 from .codex_transport import profile_layout
 from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
-from .codex_modes import continuous_generation
+from .codex_modes import continuous_generation, governed_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
 PROFILE_PROTOCOL = 'digr-codex-native-v34'
@@ -321,7 +321,8 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
                                  project_research=project_research,
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
                                  u0_council=u0_council, per_model_content=per_model_content,
-                                 continuous=continuous_generation(p_run), council_zero=council_zero)
+                                 continuous=continuous_generation(p_run), council_zero=council_zero,
+                                 governed=governed_generation(p_run))
         if formal_task_parameters:
             declared = depth['explicit_overrides']
             if standalone_x is not None:
@@ -523,8 +524,10 @@ def refresh_distribution(root: Path) -> dict[str, Any]:
     if manifest.get('protocol') != PROFILE_PROTOCOL or manifest.get('version') != version:
         raise ValueError('Codex manifest/VERSION identity mismatch')
     from .codex_collaboration import u0_council_parameter
-    catalog = preset_catalog(u0_council=u0_council_parameter(version + "@" + "0" * 40),
-                             continuous=continuous_generation(version + '@' + '0' * 40))
+    installed_pin = version + '@' + '0' * 40
+    catalog = preset_catalog(u0_council=u0_council_parameter(installed_pin),
+                             continuous=continuous_generation(installed_pin),
+                             governed=governed_generation(installed_pin))
     manifest['depth_preferences']['presets'] = catalog['presets']
     manifest['depth_preferences']['task_defaults'] = catalog['task_defaults']
     manifest['depth_preferences']['task_parameters'] = catalog['task_parameters']

@@ -1,6 +1,6 @@
 {
   "name": "DIGR Continuous Research — Codex and Chat",
-  "version": "3.2.0",
+  "version": "4.0.1",
   "protocol": "digr-codex-native-v34",
   "status": "stable",
   "language": "zh-CN",
@@ -318,6 +318,46 @@
       "normal_closure_checks_known_pending": true,
       "empty_pending_is_semantic_completion": false
     },
+    "governed_execution": {
+      "since": "4.0.0",
+      "calibration": "CURRENT_TASK_ASSESSMENT_AND_DEPTH_REFERENCE",
+      "plan": "tools/codex.py governance plan",
+      "native_owners": [
+        "N",
+        "R",
+        "S",
+        "F",
+        "U",
+        "M"
+      ],
+      "separate_native_research": [
+        "D",
+        "V"
+      ],
+      "scoped_external_jobs": true,
+      "host_roles": [
+        "T",
+        "C",
+        "X",
+        "L"
+      ],
+      "formal_body_checks_obligations": true,
+      "chat_gate": "tools/codex.py chat gate",
+      "chat_transport": "tools/codex.py chat mcp",
+      "chat_soft_time": false,
+      "actual_actor_provenance": "HOST_DECLARED"
+    },
+    "hosted_publication": {
+      "since": "4.0.1",
+      "selector": "tools/codex.py host run",
+      "executor_identity": "ACQUIRED_PIN_AND_VERIFIED_DISTRIBUTION_BYTES",
+      "native_stages": "SAVED_WITH_WORK_TRANSITION",
+      "reader": "tools/codex.py live watch",
+      "publication_evidence": "EXACT_ASSISTANT_COMMENTARY_IN_BOUND_CODEX_SESSION",
+      "paid_send_requires_verified_initial_publication": true,
+      "drain_before_formal_return": true,
+      "delivery_cursor_in_product_fingerprint": false
+    },
     "chat_distribution": {
       "complete": "codex/CHAT_DEEP.md",
       "kernel": "codex/CHAT_KERNEL.txt",
@@ -335,14 +375,14 @@
     }
   },
   "file_sha256": {
-    "codex/VERSION": "33bdaf9e2d6bcbde2e4e613e865e403f8fe21fc621078d34c30b0bdc7f68d903",
+    "codex/VERSION": "cd6321af37482f49efc326524a9fcd7fc86902a48da8d4bbd3dc718d290c3fea",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "b67b2784c5ca0e03506c4d9158fa475dbc88a87fc658effad77645ec9958d9fa",
-    "codex/PROTOCOL.md": "95a772ff31429097b02235436244581cc9c34e7970663c63701bd0bd1c762a81",
+    "codex/STARTUP.md": "3232a67f0d64f4292bfd775d39b2fc624a65de63ce6c9f636999de0218c4ffcc",
+    "codex/PROTOCOL.md": "82520cff6f8cb0930a2bfb858c2e59878a843c1a90b698215d9c60570a8b69e4",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
-    "codex/EXECUTION.md": "84eb6c544dcae9fa533dcc0ed81e3742764557d11f88599e533af85573a505c8",
+    "codex/EXECUTION.md": "eea75d395025fced546d999635ba02b741983e5065bf376004cfab5aaccce9b0",
     "codex/MAIN.md": "951c242684727ebd1a4ffc6772de52ffded890d3fab7923e2db073055e22506f",
     "codex/FOUNDATION.md": "32defc0b55443841b5eef660aea65a9af1291661589cb79200686659f0bc915e",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
@@ -351,27 +391,27 @@
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "c66002c99088a85ca6037168679b95e509c03221bb71102a82d3f7108b97afe8",
-    "codex/PARAMETERS.md": "5ebe58ac5d5dbba3ebaf3efbfa2c1a4c753083f129c508e77d76ac384a132ba5",
-    "codex/WORKBENCH.md": "42641861b7753eef1e0328c84d1e9e44a3d2ef4dc0fab9d101059609ef66e1fe",
+    "codex/HELP.md": "7bad911f24149ee6099511a3632dc6e48b998217715c6b187c1a9aec4fced526",
+    "codex/PARAMETERS.md": "dda821130d712a8b8f341119621af798fcb89e0365a7f1e5869d293f36f87240",
+    "codex/WORKBENCH.md": "627610e969d039d01f3f418854deed4effbf95872d3f0cb4e304fd8f4f058e6e",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
-    "codex/COLLABORATION.md": "8bcac418333d4489ec8205aafc2246113c57328050e67bf46aadff435f15d96b",
+    "codex/COLLABORATION.md": "6dacb5c7a4027b292afca98c362197b496ca2db0587417251fa2cac065e7829a",
     "codex/CONSULT.md": "bb33347081b70a2af8bf59b1d8db1eafc5fed2807db948cb5fd9235e19f80aea",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
     "codex/PERMISSIONS.md": "f98ca4c315e42d87ef3071f3a805fa8e73415dbed862ba65d059252d200533b6",
     "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
-    "codex/RETURN.md": "5d8a22ca2aae24c3614dd420a14260420272c43b04275f306615dc7e0eaa50c3",
-    "codex/EXECUTION_PROTOCOL.json": "d14b88525c4fe545ce14e133320a963092090852854311c30c3b75bce827a4f2",
+    "codex/RETURN.md": "8997ff1b433fb2e922a0398303c394e5d2bfc6212a9135fc68ec7d1e3803462a",
+    "codex/EXECUTION_PROTOCOL.json": "6843f2c1aedef18189d4893d845692c66b26cd86c3fb560b1d32400c4b0aa3e6",
     "codex/COUNCIL.md": "d0ce71c193c55bc9c54fe8f2f67d29886ebdca575651548ebda23ce204566b0a",
-    "codex/COURT.md": "54f6b1c8787d27e292dd44e607b1753533c452297c9c1c9ba66fe492016cc0ec",
+    "codex/COURT.md": "baab5090ec22b115d32ea2e3e03862e97a5c2dbff4d584c61ee73d23b4f2d8e2",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
     "codex/CHAT.md": "b4d7cdf073f30baba8973f4414755d8844ce8c5a56e36e1cb9cc16b7eb21a13f",
-    "codex/CHAT_LIGHT.md": "5c63279a83c332f2c23ee5daa7c3dbe310eddb8c6949a9612231da77fa59b873",
-    "codex/CHAT_DEEP.md": "5622ad21914609570cfb1f57cd799994fddcf2db3278a78cf6bb7611fc1f4f74",
-    "codex/CHAT_KERNEL.txt": "9c5d20794a0e834a74ddae1aaf2ffbe636ded59dc19ed0d359ae617dbafce12c",
+    "codex/CHAT_LIGHT.md": "e1515b48deeea0780ddabefe9ffe2a675f1531470ca821e7031015bfe7116ee9",
+    "codex/CHAT_DEEP.md": "2196f198975f6b008743319c0de7371a5bf08c6ad027453e199ef9ee4d1f212c",
+    "codex/CHAT_KERNEL.txt": "d68938f02d1a8d0bd276328f957f31751daa871e622f3e87087300847d0a7029",
     "codex/CHAT_RESUME.txt": "c0a3d662987034489d8a4a8da5cfd4fc79c49fdab6e6779175769955edb186ce",
     "codex/OPENING.md": "0549c2623a6a58a5f9d13f5e09ebe1ee2647825b8ab5945cd8b217a7b382292d",
-    "codex/LIVE.md": "1830441056904bd79a80eb26b75d4662989878b5c04811129b44410cfd217082",
+    "codex/LIVE.md": "e99e047f99290b0529530046ff77901f6c5181613e074a9103000df0a81ec2b3",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -379,16 +419,24 @@
   "workbench_guide": "codex/WORKBENCH.md",
   "depth_preferences": {
     "implicit_deep": {
-      "N": 0,
-      "R": 0,
-      "D": 0,
-      "V": 0,
+      "N": 12,
+      "R": 4,
+      "D": 3,
+      "V": 3,
       "L": 4,
       "M": 1,
       "X": 0,
-      "F": 0,
+      "F": 3,
       "C": 0,
-      "U": 0
+      "U": 0,
+      "B": 0,
+      "T": 0,
+      "S": {
+        "n": 3,
+        "r": 1,
+        "b": 0,
+        "t": 0
+      }
     },
     "complex_tasks_raise_investment": true,
     "unit_semantics": "codex/PARAMETERS.md",
@@ -405,64 +453,104 @@
     "progress_stream": "MATERIAL_USER_COMMENTARY",
     "presets": {
       "Light": {
-        "N": 0,
-        "R": 0,
-        "D": 0,
-        "V": 0,
+        "N": 2,
+        "R": 1,
+        "D": 1,
+        "V": 1,
         "L": 4,
         "M": 1,
         "X": 0,
-        "F": 0,
+        "F": 1,
         "C": 0,
-        "U": 0
+        "U": 0,
+        "B": 0,
+        "T": 0,
+        "S": {
+          "n": 1,
+          "r": 0,
+          "b": 0,
+          "t": 0
+        }
       },
       "Less": {
-        "N": 0,
-        "R": 0,
-        "D": 0,
-        "V": 0,
+        "N": 6,
+        "R": 2,
+        "D": 2,
+        "V": 2,
         "L": 4,
         "M": 1,
         "X": 0,
-        "F": 0,
+        "F": 2,
         "C": 0,
-        "U": 0
+        "U": 0,
+        "B": 0,
+        "T": 0,
+        "S": {
+          "n": 2,
+          "r": 1,
+          "b": 0,
+          "t": 0
+        }
       },
       "Default": {
-        "N": 0,
-        "R": 0,
-        "D": 0,
-        "V": 0,
+        "N": 12,
+        "R": 4,
+        "D": 3,
+        "V": 3,
         "L": 4,
         "M": 1,
         "X": 0,
-        "F": 0,
+        "F": 3,
         "C": 0,
-        "U": 0
+        "U": 0,
+        "B": 0,
+        "T": 0,
+        "S": {
+          "n": 3,
+          "r": 1,
+          "b": 0,
+          "t": 0
+        }
       },
       "More": {
-        "N": 0,
-        "R": 0,
-        "D": 0,
-        "V": 0,
+        "N": 18,
+        "R": 6,
+        "D": 4,
+        "V": 4,
         "L": 4,
         "M": 1,
         "X": 0,
-        "F": 0,
+        "F": 4,
         "C": 0,
-        "U": 0
+        "U": 0,
+        "B": 0,
+        "T": 0,
+        "S": {
+          "n": 4,
+          "r": 2,
+          "b": 0,
+          "t": 0
+        }
       },
       "Max": {
-        "N": 0,
-        "R": 0,
-        "D": 0,
-        "V": 0,
+        "N": 24,
+        "R": 8,
+        "D": 6,
+        "V": 6,
         "L": 4,
         "M": 1,
         "X": 0,
-        "F": 0,
+        "F": 6,
         "C": 0,
-        "U": 0
+        "U": 0,
+        "B": 0,
+        "T": 0,
+        "S": {
+          "n": 6,
+          "r": 3,
+          "b": 0,
+          "t": 0
+        }
       }
     },
     "preset_aliases": {
@@ -470,10 +558,7 @@
     },
     "default_preset": "Default",
     "task_defaults": {
-      "X": 0,
-      "F": 0,
-      "C": 0,
-      "U": 0
+      "X": 0
     },
     "task_parameters": [
       "X",
@@ -481,7 +566,7 @@
       "C",
       "U"
     ],
-    "task_defaults_scope": "F defaults to 0; C defaults to 0 in every tier; X/U require actual source-bound selection",
+    "task_defaults_scope": "Infer F/C/U from the assessed task; X is source-bound",
     "count_defaults": "ZERO_MINIMA_NOT_ZERO_WORK"
   },
   "execution_bundle": {

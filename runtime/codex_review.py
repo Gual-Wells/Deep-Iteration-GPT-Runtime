@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 from typing import Mapping
 
-from .codex_modes import continuous_generation
+from .codex_modes import continuous_generation, governed_generation
 from .codex_session import _session, _read_json, _write_json, task_parameters
 from .codex_lifecycle import load_lifecycle, require_active
 from .validation import require_nonempty_text as text
@@ -43,8 +43,10 @@ def _source(root, supplied):
 
 def _scope(root, lifecycle):
     foundation = _read_json(root / 'foundation.json') if (root / 'foundation.json').is_file() else {}
+    task = task_parameters(root)
     return {'input': lifecycle['task_input_ref'], 'foundation_revision': foundation.get('revision'),
-            'parameters': task_parameters(root)['parameters']}
+            'parameters': task['parameters'], **({'plan_revision': task['plan_revision']}
+                                                 if 'plan_revision' in task else {})}
 
 
 def _binding(root, supplied):
@@ -100,19 +102,24 @@ def _participants(supplied, mode):
 
 def operate(root: Path, action: str, supplied: Mapping) -> dict:
     from .codex_council import _writer
+    from .codex_court import required
     root, metadata, _ = _context(root, active=True)
     folder = root / 'court'
     with _writer(folder):
         lifecycle = require_active(root)
-        if not lifecycle.get('court_required'):
+        if not required(root):
             raise ValueError('issue review requires the current source-bound C=1 choice')
         if action == 'open':
             if _path(root).exists():
                 raise ValueError('review already exists; rebind or reopen its actual scope')
             selected, binding = _binding(root, supplied.get('return_input'))
+            participants = _participants(supplied, metadata['execution_mode']['L'])
+            if (governed_generation(metadata['P_run']) and metadata['execution_mode']['L'] == 4
+                    and participants['formation'] != 'independent'):
+                raise ValueError('L4 C=1 requires separate questioner and judge contexts')
             state = {'format': FORMAT, 'P_run': metadata['P_run'], 'task_uuid': metadata['task_uuid'],
                      'scope': _scope(root, lifecycle), 'return_input': selected, 'binding': binding,
-                     'participants': _participants(supplied, metadata['execution_mode']['L']),
+                     'participants': participants,
                      'investigation': _source(root, supplied.get('source')),
                      'issues': {}, 'routine_supplements': 0, 'closing': None, 'history': [], 'candidate_revision': 1}
         else:
@@ -227,8 +234,9 @@ def operate(root: Path, action: str, supplied: Mapping) -> dict:
 
 
 def status(root: Path, *, expected_return=None) -> dict:
+    from .codex_court import required as review_required
     root, metadata, lifecycle = _context(root)
-    required = bool(lifecycle.get('court_required'))
+    required = review_required(root)
     result = {'format': FORMAT, 'required': required, 'can_close': not required,
               'status': 'NOT_REQUIRED' if not required else 'MISSING', 'issues': [],
               'semantic_certification': False}

@@ -356,7 +356,8 @@ def required(root: Path) -> bool:
         source = load_lifecycle(root).get('court_parameter_source')
         if not isinstance(source, Mapping):
             raise ValueError('the current C choice needs its actual lifecycle source')
-        return require_binary('C', source.get('value')) == 1
+        from .codex_governance import effective as planned
+        return planned(root, 'C', require_binary('C', source.get('value'))) == 1
     if (metadata.get('parameter_selection') or {}).get('preset') == 'Max':
         return True
     return load_lifecycle(root).get('max_court_required') is True

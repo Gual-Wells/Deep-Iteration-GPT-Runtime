@@ -1,22 +1,52 @@
 """Versioned execution modes. Mode declarations never prove independence."""
 from __future__ import annotations
 
+from functools import lru_cache
+import os
+from pathlib import Path
 import re
 
 
-def continuous_generation(p_run: str | None) -> bool:
+_PIN = re.compile(r'(\d+)\.(\d+)\.(\d+)@[0-9a-f]{40}')
+
+
+def _generation(p_run: str | None, minimum: tuple[int, int, int]) -> bool:
     if p_run is None:
-        return True  # Preview the installed generation; frozen tasks pass a pin.
-    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)@[0-9a-f]{40}', p_run)
-    return bool(match and tuple(map(int, match.groups())) >= (3, 0, 0))
+        return True
+    match = _PIN.fullmatch(p_run)
+    return bool(match and tuple(map(int, match.groups())) >= minimum)
+
+
+def continuous_generation(p_run: str | None) -> bool:
+    return _generation(p_run, (3, 0, 0))
 
 
 def execution_generation(p_run: str | None) -> bool:
     """Known-work closure and Chat exports start at 3.1; keep frozen pins."""
-    if p_run is None:
-        return True
-    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)@[0-9a-f]{40}', p_run)
-    return bool(match and tuple(map(int, match.groups())) >= (3, 1, 0))
+    return _generation(p_run, (3, 1, 0))
+
+
+def governed_generation(p_run: str | None) -> bool:
+    """Task-derived estimates and separately attributable responsibilities."""
+    return _generation(p_run, (4, 0, 0))
+
+
+def hosted_live_generation(p_run: str | None) -> bool:
+    return _generation(p_run, (4, 0, 1))
+
+
+@lru_cache(maxsize=1)
+def _installed_version() -> str:
+    return (Path(__file__).resolve().parents[1] / 'codex' / 'VERSION').read_text(encoding='utf-8').strip()
+
+
+def validate_executor(p_run: str) -> None:
+    """Enforce the host selection and reject unsupported protocol generations."""
+    selected = os.environ.get('DIGR_SELECTED_EXECUTOR_PIN')
+    if selected is not None and selected != p_run:
+        raise ValueError('The selected executor pin differs from the stored task pin')
+    if hosted_live_generation(p_run) and p_run.split('@', 1)[0] != _installed_version():
+        raise ValueError('Use an executor with the same DIGR protocol version and acquired commit')
 
 
 def execution_mode(value: object, *, continuous: bool) -> int | str:

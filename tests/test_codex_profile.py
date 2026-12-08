@@ -251,7 +251,10 @@ class CodexDistributionTests(unittest.TestCase):
 
     def test_default_depth_is_the_implicit_preference_baseline(self):
         preference = depth_preferences(ROOT)
-        self.assertEqual(preference['implicit_deep'], {'N': 0, 'R': 0, 'D': 0, 'V': 0, 'L': 4, 'M': 1, 'X': 0, 'F': 0, 'C': 0, 'U': 0})
+        self.assertEqual(preference['implicit_deep'], {
+            'N': 12, 'R': 4, 'D': 3, 'V': 3, 'F': 3, 'S': {'n': 3, 'r': 1, 'b': 0, 't': 0},
+            'L': 4, 'M': 1, 'X': 0, 'C': 0, 'U': 0, 'T': 0, 'B': 0,
+        })
         self.assertEqual(preference['preset_semantics'], 'QUALITATIVE_RESEARCH_INTENSITIES')
         self.assertEqual(preference['calibration'], 'TASK_DERIVED_ESTIMATES_PRESERVE_EXPLICIT_REQUIREMENTS')
         self.assertEqual(preference['autonomous_downshift_after_init'], 'ESTIMATES_ONLY_WITH_REASON')
