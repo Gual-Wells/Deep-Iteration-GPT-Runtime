@@ -211,7 +211,7 @@ def configure(root: Path, supplied: Mapping) -> dict:
             effective = '、'.join(f'{key}={plan["parameters"][key]}' for key in ('N', 'R', 'D', 'V', 'F'))
             add_stage(state, kind='INIT', unit='plan', stage='COMPLETE', actor=routes['M01']['actor'],
                       text=f'按当前委托和 {plan["preset"]} 档校准工作。{effective}。{plan["reason"]}',
-                      source_ref='governance/current.json')
+                      source_ref='governance/current.json', main_action=True)
         _write_json(_folder(root) / 'current.json', state)
         return state
 
@@ -427,13 +427,13 @@ def _public_operation(state: dict, action: str, supplied: Mapping) -> None:
     line, actor = supplied.get('line', ''), supplied['actor']
     if action == 'select-main':
         add_stage(state, kind='ARBITRATION', unit=line, stage='HANDLED', actor=actor,
-                  text=state['main_selection']['reason'], source_ref='governance/current.json')
+                  text=state['main_selection']['reason'], source_ref='governance/current.json', main_action=True)
         return
     if action == 'resolve-collaboration':
         decision = state['collaborations'][supplied['id']]['disposition']
         add_stage(state, kind='SIDECAR', unit=supplied['id'],
                   stage='BLOCKED' if decision['outcome'] == 'blocked' else 'HANDLED', actor=actor,
-                  text=decision['effect'], source_ref='governance/current.json')
+                  text=decision['effect'], source_ref='governance/current.json', main_action=True)
         return
     kind, unit = supplied['kind'], supplied['id']
     if kind.startswith('S.'):
@@ -450,7 +450,7 @@ def _public_operation(state: dict, action: str, supplied: Mapping) -> None:
                                  and item['stage'] == 'START' for item in state['stage_events']):
         stage = 'REENTER'
     add_stage(state, kind=kind, unit=unit, stage=stage, actor=actor, text=message, line=line,
-              source_ref='governance/current.json')
+              source_ref='governance/current.json', main_action=actor == state['routes'][line]['actor'])
 
 
 def operate(root: Path, action: str, supplied: Mapping) -> dict:

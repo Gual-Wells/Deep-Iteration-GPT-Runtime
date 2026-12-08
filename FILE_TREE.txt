@@ -3,6 +3,7 @@
 .agents/skills/anti-defensive-writing/UPSTREAM.json
 .agents/skills/digr-delivery/SKILL.md
 .agents/skills/digr-delivery/agents/openai.yaml
+.codex/agents/digr_live_observer.toml
 .gitattributes
 .gitignore
 CHANGELOG.md

@@ -249,6 +249,41 @@ class HostLiveRegressionTests(unittest.TestCase):
         self.assertEqual(stopped['lifecycle_status'], 'STOPPED')
         self.assertTrue(stopped['live_delivery']['pending'])
 
+    def test_observer_receives_only_new_public_main_actions_without_advancing_delivery(self):
+        self._begin(with_external=False, features='N=1,D=1,F=0')
+        first = host.observe_main(self.root, limit=1)
+        self.assertEqual(len(first['events']), 1)
+        governance.operate(self.root, 'start', {'line': 'M01', 'kind': 'N', 'id': 'analysis',
+                                               'actor': 'Main', 'question': 'a' * 1000})
+        governance.operate(self.root, 'dispatch', {'line': 'M01', 'kind': 'D', 'id': 'alternate',
+                           'actor': 'challenger', 'context': 'separate', 'formation': 'independent',
+                           'dispatch_ref': 'actual-worker', 'question': 'Independent worker content'})
+        self.record('D', 'alternate', actor='challenger', result='Independent worker content')
+        governance.operate(self.root, 'apply', {'line': 'M01', 'kind': 'D', 'id': 'alternate', 'actor': 'Main',
+                             'evidence': self.work('main-applied.md'), 'effect': 'Main retains the verified boundary.'})
+        self._visible('PRIVATE_CONVERSATION_OUTSIDE_OBSERVER')
+        exchange = self.root / 'consult/exchanges/other'
+        exchange.mkdir(parents=True)
+        (exchange / 'public.events.jsonl').write_text(json.dumps({'event': 'public_delta', 'exchange_id': 'other',
+                      'text': 'EXTERNAL_ORIGINAL_OUTSIDE_OBSERVER'}) + '\n', encoding='utf-8')
+        command = [sys.executable, '-B', str(ROOT / 'tools/codex.py'), 'live', 'observe', '--root', str(self.root),
+                   '--cursor', json.dumps(first['cursor'])]
+        child = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', check=True)
+        rest = json.loads(child.stdout)
+        self.assertTrue(all(event['actor'] == 'Main' for event in rest['events']))
+        self.assertTrue(any(event['stage'] == 'HANDLED' and event['kind'] == 'D' for event in rest['events']))
+        self.assertTrue(any(event['stage'] == 'START' and event['summary_truncated'] for event in rest['events']))
+        self.assertNotIn(first['events'][0]['operation_id'], [event['operation_id'] for event in rest['events']])
+        for withheld in ('Independent worker content', 'EXTERNAL_ORIGINAL_OUTSIDE_OBSERVER',
+                         'PRIVATE_CONVERSATION_OUTSIDE_OBSERVER'):
+            self.assertNotIn(withheld, child.stdout)
+        self.assertEqual(host.observe_main(self.root, cursor=rest['cursor'])['events'], [])
+        self.assertFalse((self.root / 'live/deliveries').exists())
+        self.assertFalse((self.root / 'live/host/offer.json').exists())
+        self.assertFalse((self.root / 'live/cursors').exists())
+        with self.assertRaisesRegex(ValueError, 'another task'):
+            host.observe_main(self.root, cursor={**rest['cursor'], 'task_uuid': 'different-task'})
+
 
 class ExactExecutorTests(unittest.TestCase):
     def test_exact_registry_and_bytes_gate_precede_a_legacy_process(self):

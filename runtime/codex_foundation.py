@@ -69,7 +69,7 @@ def _public_stage(session: Mapping[str, Any], state: dict, stage: str, message: 
     if hosted_live_generation(session['P_run']):
         from .codex_live import add_stage
         add_stage(state, kind='U0', unit=str(state['revision']), stage=stage,
-                  actor='Main', text=message, source_ref='foundation.json')
+                  actor='Main', text=message, source_ref='foundation.json', main_action=True)
 
 
 def load_foundation(root: Path) -> dict[str, Any]:

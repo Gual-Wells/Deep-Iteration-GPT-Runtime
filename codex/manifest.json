@@ -401,7 +401,7 @@
     "codex/PERMISSIONS.md": "f98ca4c315e42d87ef3071f3a805fa8e73415dbed862ba65d059252d200533b6",
     "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
     "codex/RETURN.md": "8997ff1b433fb2e922a0398303c394e5d2bfc6212a9135fc68ec7d1e3803462a",
-    "codex/EXECUTION_PROTOCOL.json": "6843f2c1aedef18189d4893d845692c66b26cd86c3fb560b1d32400c4b0aa3e6",
+    "codex/EXECUTION_PROTOCOL.json": "e444d3f2a96d797ccb314d44a97cd87f0b019f8b85a12ae33c11a4d283d0ae28",
     "codex/COUNCIL.md": "d0ce71c193c55bc9c54fe8f2f67d29886ebdca575651548ebda23ce204566b0a",
     "codex/COURT.md": "baab5090ec22b115d32ea2e3e03862e97a5c2dbff4d584c61ee73d23b4f2d8e2",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
@@ -411,7 +411,7 @@
     "codex/CHAT_KERNEL.txt": "d68938f02d1a8d0bd276328f957f31751daa871e622f3e87087300847d0a7029",
     "codex/CHAT_RESUME.txt": "c0a3d662987034489d8a4a8da5cfd4fc79c49fdab6e6779175769955edb186ce",
     "codex/OPENING.md": "0549c2623a6a58a5f9d13f5e09ebe1ee2647825b8ab5945cd8b217a7b382292d",
-    "codex/LIVE.md": "e99e047f99290b0529530046ff77901f6c5181613e074a9103000df0a81ec2b3",
+    "codex/LIVE.md": "ede2cd79b8971ba28b50c27d434dbca58984700981840e430fe56fdc6289b75a",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"

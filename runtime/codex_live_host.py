@@ -160,6 +160,71 @@ def status(root: Path, metadata: dict) -> dict:
             'in_flight': inflight, 'terminal_missing': terminal_missing, 'closure_issues': issues}
 
 
+def observe_main(root: Path, *, cursor: dict | None = None, limit: int = 8) -> dict:
+    """Project bounded public Main actions without touching publication or work state."""
+    root, metadata = _metadata(root)
+    if type(limit) is not int or not 1 <= limit <= 8:
+        raise ValueError('Observe between one and eight public actions')
+    identity = {'P_run': metadata['P_run'], 'task_uuid': metadata['task_uuid']}
+    plan_path = _literal(root / 'governance/current.json')
+    work_plan = _read_json(plan_path) if plan_path.is_file() else {}
+    if work_plan and any(work_plan.get(key) != value for key, value in identity.items()):
+        raise ValueError('The public work plan belongs to another task or pin')
+    sources = {'foundation': live.source_items(root, 'foundation'), 'stages': work_plan.get('stage_events', []),
+               'work': live.source_items(root, 'work')}
+    owners = {line: route['actor'] for line, route in work_plan.get('routes', {}).items()}
+    main_actors = {'Main', *owners.values()}
+
+    def belongs_to_main(item):
+        if 'main_action' in item:
+            return item['main_action'] is True
+        actor = item['actor']
+        line = item.get('line')
+        return actor == owners[line] if line in owners else actor in main_actors
+
+    if cursor is not None and (not isinstance(cursor, dict) or any(cursor.get(key) != value for key, value in identity.items())):
+        raise ValueError('The observation cursor belongs to another task or pin')
+    positions = (cursor or {}).get('sources', {})
+    if not isinstance(positions, dict) or (cursor is not None and positions.keys() != sources.keys()):
+        raise ValueError('Invalid Main observation cursor')
+    indexes = {}
+    for source, items in sources.items():
+        position = positions.get(source, {})
+        if not isinstance(position, dict):
+            raise ValueError('Invalid Main observation cursor position')
+        index = position.get('index', 0)
+        if (type(index) is not int or not 0 <= index <= len(items) or (position and
+                sha256(live._bytes(items[:index])).hexdigest() != position.get('sha256'))):
+            raise ValueError('The observed public work history changed')
+        indexes[source] = index
+
+    events = []
+    while len(events) < limit:
+        eligible = []
+        for source, items in sources.items():
+            index = indexes[source]
+            while index < len(items) and not belongs_to_main(items[index]):
+                index += 1
+            indexes[source] = index
+            if index < len(items):
+                eligible.append((_stamp(items[index]['at']), source))
+        if not eligible:
+            break
+        _, source = min(eligible)
+        item = sources[source][indexes[source]]
+        indexes[source] += 1
+        body = item['text']
+        excerpt = body[:800]
+        label = live._work_label(item, True)
+        events.append({key: item[key] for key in ('operation_id', 'at', 'actor', 'kind', 'unit', 'stage')}
+                      | {'line': item.get('line', ''), 'label': label, 'public_summary': excerpt,
+                         'summary_truncated': len(body) != len(excerpt)})
+    next_position = {source: {'index': index, 'sha256': sha256(live._bytes(sources[source][:index])).hexdigest()}
+                     for source, index in indexes.items()}
+    return {'format': 'digr-main-observation-1', **identity, 'events': events,
+            'cursor': {**identity, 'sources': next_position}}
+
+
 def _stamp(value: str) -> datetime:
     stamp = datetime.fromisoformat(value)
     if stamp.tzinfo is None:

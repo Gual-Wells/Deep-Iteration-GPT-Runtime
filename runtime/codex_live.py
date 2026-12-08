@@ -312,11 +312,12 @@ def source_items(root: Path, source: str) -> list[dict]:
 
 
 def add_stage(state: dict, *, kind: str, unit: str, stage: str, actor: str, text: str,
-              line: str = '', source_ref: str = '') -> None:
+              line: str = '', source_ref: str = '', main_action: bool = False) -> None:
     """Save the stage in the same transaction as the work it describes."""
     events = state.setdefault('stage_events', [])
     events.append({'actor': actor, 'kind': kind, 'unit': unit, 'stage': stage,
                    'text': text, 'at': _now(), 'line': line, 'source_ref': source_ref,
+                   'main_action': main_action,
                    'operation_id': 'stage-' + state['format'] + '-' + str(len(events) + 1)})
 
 

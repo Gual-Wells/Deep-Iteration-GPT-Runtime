@@ -42,6 +42,10 @@ def main(argv=None):
     recover = sub.add_parser('recover', help='restore a lost transcript tail from the verified external public snapshot')
     recover.add_argument('--root', type=Path, required=True)
     recover.add_argument('--exchange-id', required=True)
+    observe = sub.add_parser('observe', help='read a bounded packet of actual public Main actions')
+    observe.add_argument('--root', type=Path, required=True)
+    observe.add_argument('--cursor', help='cursor JSON from the previous observation packet')
+    observe.add_argument('--limit', type=int, default=8)
     for action in ('next', 'sync', 'watch'):
         command = sub.add_parser(action)
         command.add_argument('--root', type=Path, required=True)
@@ -88,6 +92,9 @@ def main(argv=None):
             result = host.sync(args.root)
         elif args.action == 'recover':
             result = host.recover_exchange(args.root, args.exchange_id)
+        elif args.action == 'observe':
+            cursor = json.loads(args.cursor) if args.cursor else None
+            result = host.observe_main(args.root, cursor=cursor, limit=args.limit)
         elif args.action == 'next':
             result = host.next_batch(args.root, max_chars=args.max_chars, wait=args.wait)
         else:
