@@ -353,6 +353,22 @@ class ExactExecutorTests(unittest.TestCase):
                                           capture_output=True, text=True, encoding='utf-8')
             self.assertEqual(live_command.returncode, 0, live_command.stderr)
             self.assertIn('LEGACY EXECUTOR STARTED', live_command.stdout)
+            # Actual L3 and early L4 installations used an ordered array of file records.
+            rows = [{'path': k, **v, 'bytes': (old / k).stat().st_size} for k, v in files.items()]
+            def replace_inventory(entries):
+                inventory.write_text(json.dumps({'source_commit': OLD_PIN.split('@')[1], 'source_tree': tree,
+                                                  'files': entries}), encoding='utf-8')
+                row['file_manifest_sha256'] = sha256(inventory.read_bytes()).hexdigest()
+                registry.write_text(json.dumps(row), encoding='utf-8')
+            replace_inventory(rows)
+            self.assertEqual(select_executor(registry, OLD_PIN)['P_run'], OLD_PIN)
+            replace_inventory([*rows, rows[0]])
+            with self.assertRaisesRegex(ValueError, 'Duplicate'):
+                select_executor(registry, OLD_PIN)
+            replace_inventory([*rows, {**rows[0], 'path': '../elsewhere'}])
+            with self.assertRaisesRegex(ValueError, 'Unsafe'):
+                select_executor(registry, OLD_PIN)
+            replace_inventory(rows)
             cli.write_bytes(b'print("different executable")\n')
             with self.assertRaisesRegex(ValueError, 'bytes changed'):
                 select_executor(registry, OLD_PIN)

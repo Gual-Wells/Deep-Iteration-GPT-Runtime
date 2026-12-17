@@ -29,6 +29,30 @@ def _json(path: Path) -> dict:
     return value
 
 
+def _inventory(index: dict) -> dict:
+    """The earlier host recorded rows, later releases used a path-keyed map."""
+    entries = index.get('files')
+    if isinstance(entries, dict):
+        pairs = entries.items()
+    elif isinstance(entries, list) and all(isinstance(item, dict) for item in entries):
+        pairs = ((item.get('path'), item) for item in entries)
+    else:
+        raise ValueError('Unreadable executor inventory')
+    files = {}
+    for path, item in pairs:
+        if (not isinstance(path, str) or not path or not isinstance(item, dict)
+                or not isinstance(item.get('sha256'), str) or not re.fullmatch(r'[0-9a-f]{64}', item['sha256'])):
+            raise ValueError('Invalid executor inventory entry')
+        rel = PurePosixPath(path)
+        if (not rel.parts or rel.is_absolute() or '..' in rel.parts or '\\' in path or ':' in path
+                or rel.as_posix() != path or item.get('path', path) != path):
+            raise ValueError('Unsafe executor inventory path')
+        if path in files:
+            raise ValueError('Duplicate executor inventory entry')
+        files[path] = item
+    return files
+
+
 def select_executor(registry: Path, pin: str) -> dict:
     match = _PIN.fullmatch(pin)
     if match is None:
@@ -49,13 +73,13 @@ def select_executor(registry: Path, pin: str) -> dict:
     if sha256(index_bytes).hexdigest() != entry.get('file_manifest_sha256'):
         raise ValueError('The registered executor inventory changed')
     index = json.loads(index_bytes)
+    if not isinstance(index, dict):
+        raise ValueError('Invalid executor inventory')
     if (index['source_commit'], index['source_tree']) != (commit, entry.get('source_tree')):
         raise ValueError('The executor inventory belongs to another commit or tree')
-    files = index['files']
+    files = _inventory(index)
     for path, expected in files.items():
         rel = PurePosixPath(path)
-        if rel.is_absolute() or '..' in rel.parts or '\\' in path or ':' in path:
-            raise ValueError('Unsafe executor inventory path')
         if rel.parts[0] in {'runtime', 'tools', 'codex'}:
             actual = _literal(root.joinpath(*rel.parts)).read_bytes()
             if sha256(actual).hexdigest() != expected['sha256']:
