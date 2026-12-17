@@ -14,7 +14,7 @@ def main(argv=None):
     export = sub.add_parser('export', help='new output directory; no account installation or live fetch')
     export.add_argument('--out', type=Path, required=True)
     export.add_argument('--pin', required=True, help='caller-selected installed-version@full-commit-SHA')
-    for action in ('packet', 'opening', 'bind', 'unbind', 'feedback'):
+    for action in ('packet', 'opening', 'bind', 'unbind', 'feedback', 'gate', 'mcp'):
         command = sub.add_parser(action)
         command.add_argument('--root', type=Path, required=True)
         if action == 'bind':
@@ -22,6 +22,13 @@ def main(argv=None):
             command.add_argument('--max-continuations', required=True, type=int)
         elif action == 'feedback':
             command.add_argument('--event', required=True, help='actual Stop JSON file or - for stdin')
+        elif action == 'gate':
+            command.add_argument('--session-id', required=True)
+            command.add_argument('--finalize', action='store_true')
+        elif action == 'mcp':
+            command.add_argument('--session-id', required=True)
+            command.add_argument('--port', type=int, help='serve on loopback HTTP; omit for stdio')
+            command.add_argument('--token-file', type=Path, help='opaque bearer token for loopback HTTP')
     args = parser.parse_args(argv)
     try:
         if args.action == 'export':
@@ -34,6 +41,13 @@ def main(argv=None):
             result = codex_chat.bind(args.root, session_id=args.session_id, max_continuations=args.max_continuations)
         elif args.action == 'unbind':
             result = codex_chat.unbind(args.root)
+        elif args.action == 'gate':
+            result = codex_chat.control(args.root, session_id=args.session_id,
+                                         action='finalize' if args.finalize else 'status')
+        elif args.action == 'mcp':
+            from tools.codex_chat_mcp import serve
+            serve(args.root, args.session_id, port=args.port, token_file=args.token_file)
+            return 0
         else:
             raw = sys.stdin.read() if args.event == '-' else Path(args.event).read_text(encoding='utf-8-sig')
             result = codex_chat.feedback(args.root, json.loads(raw))
@@ -45,7 +59,8 @@ def main(argv=None):
             print(json.dumps({'systemMessage': 'DIGR 无法核实任务续接状态：' + str(error)}, ensure_ascii=False))
             return 0  # Stop interprets exit 2 as a continuation request.
         else:
-            print(json.dumps({'error': str(error)}, ensure_ascii=False))
+            print(json.dumps({'error': str(error)}, ensure_ascii=False),
+                  file=sys.stderr if args.action == 'mcp' else sys.stdout)
         return 2
 
 

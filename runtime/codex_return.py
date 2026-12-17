@@ -6,6 +6,8 @@ It never collects chats, infers N/R/D/V, or certifies semantic completion.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
@@ -108,7 +110,15 @@ def _native_state(root: Path) -> dict[str, Any]:
         from .codex_usage import usage_dependency_paths
         files.update(usage_dependency_paths(root))
         layered = layered_policy(metadata['P_run'])
-        folders = ('councils', 'live') if layered else ('allot', 'councils', 'live')
+        from .codex_modes import hosted_live_generation
+        folders = ('councils',) if layered else ('allot', 'councils')
+        if hosted_live_generation(metadata['P_run']):
+            stage_log = root / 'live/work.events.jsonl'
+            from .codex_modes import fifth_generation
+            if stage_log.is_file() and not fifth_generation(metadata['P_run']):
+                files.add(stage_log)
+        else:
+            folders += ('live',)
         for folder in folders:
             location = root / folder
             if location.is_dir():
@@ -531,15 +541,36 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
         result['cannot_close'].append('managed task is ' + lifecycle['status'])
     if lifecycle.get('managed') and lifecycle.get('message_id') != lifecycle.get('handled_message_id'):
         result['cannot_close'].append('new user message is pending; process its actual consequence first')
-    from .codex_modes import execution_generation
+    from .codex_modes import execution_generation, governed_generation, hosted_live_generation
     if execution_generation(metadata['P_run']):
         from .codex_execution import status as execution_status
         try:
-            work = execution_status(root)
+            work = execution_status(root, verify_evidence=governed_generation(metadata['P_run']))
             result['execution_work'] = work
             result['cannot_close'].extend(work['closure_issues'])
         except (OSError, ValueError, TypeError, KeyError) as error:
             result['cannot_close'].append('restore unreadable current work before normal closure: ' + str(error))
+    if hosted_live_generation(metadata['P_run']):
+        from .codex_live_host import status as live_status
+        try:
+            result['live_delivery'] = live_status(root, metadata)
+            result['cannot_close'].extend(result['live_delivery']['closure_issues'])
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result['cannot_close'].append('Restore the current public stream and its verified cursor: ' + str(error))
+    if governed_generation(metadata['P_run']) and metadata['execution_mode']['L'] == '1.4':
+        from .codex_chat import _binding
+        host = _binding(root, metadata)
+        from .codex_modes import fifth_generation
+        if fifth_generation(metadata['P_run']):
+            from .codex_live_host import _require_binding
+            try:
+                bound = _require_binding(root, metadata)
+                if not host or bound['session_id'] != host['session_id']:
+                    raise ValueError('different host')
+            except (OSError, ValueError, KeyError):
+                result['cannot_close'].append('Use the same bound conversation for Chat and live delivery')
+        if not host or not host['enabled']:
+            result['cannot_close'].append('Bind the actual L1.4 host to make a formal return')
     if _resources_enabled(metadata):
         from .codex_council import completion_status
         councils = completion_status(root)
@@ -586,6 +617,7 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
     return result
 
 
+@serialized
 def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     """Freeze one selected public return; a text-only result needs no software."""
     root, metadata = _session(root)
@@ -593,6 +625,12 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     require_active(root)
     path = _path(Path.cwd(), input_path)
     data, paths, raw = _input(root, path)
+    from .codex_decision import check_submission
+    check_submission(root, metadata, path, raw, paths)
+    from .codex_governance import return_dependency
+    dependency = return_dependency(root, metadata)
+    if dependency is not None:
+        paths.add(dependency)
     controls = {root / name for name in ('lifecycle.json', 'current-return.json', 'CURRENT_RETURN.md')}
     if any(selected.resolve() in controls for selected in paths):
         raise ValueError('select source/result snapshots, not mutable lifecycle or return control files')
@@ -638,11 +676,17 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     return return_status(root, refresh_entry=True)
 
 
-def response_body(root: Path) -> str:
+def response_body(root: Path, *, _gate=None) -> str:
     """Emit the selected current body. The model still has to send it in chat."""
+    from .codex_chat import require_gate
+    require_gate(root, _gate, closed=True)
     status = return_status(root)
     if status['current_receipt'] not in {'READY_UNCLOSED', 'CLOSED'}:
         raise ValueError('a current sealed return is required before emitting the response body')
+    from .codex_modes import governed_generation
+    if (governed_generation(status['P_run']) and status['current_receipt'] != 'CLOSED'
+            and not status['can_close']):
+        raise ValueError('Formal return awaits the current work obligations: ' + ', '.join(status['cannot_close']))
     court = status['court_completion']
     if court['required'] and (court.get('cc_blocked_products') or any(
             item['outcome'] == 'SUSPENDED' or item['admission_due']
@@ -656,7 +700,8 @@ def response_body(root: Path) -> str:
     return text
 
 
-def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[str, Any]:
+@serialized
+def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED', _gate=None) -> dict[str, Any]:
     """Close through the actual lifecycle, referencing the current receipt.
 
     A real STOP/CANCEL takes precedence over packaging: those outcomes call
@@ -668,6 +713,8 @@ def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[st
     if outcome in {'STOPPED', 'CANCELLED'}:
         close_session(root, reason=reason, status=outcome)
         return return_status(root, refresh_entry=True)
+    from .codex_chat import require_gate
+    require_gate(root, _gate)
     current = return_status(root)
     if current['current_receipt'] not in {'READY_UNCLOSED', 'CLOSED'}:
         raise ValueError('a current sealed return is required before normal task closure')
@@ -675,5 +722,5 @@ def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[st
         return return_status(root, refresh_entry=True)
     if not current['can_close']:
         raise ValueError('; '.join(current['cannot_close']))
-    close_session(root, reason=reason, result=Path(current['receipt']), status='CLOSED')
+    close_session(root, reason=reason, result=Path(current['receipt']), status='CLOSED', _gate=_gate)
     return return_status(root, refresh_entry=True)

@@ -101,7 +101,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
                      u0_council: bool = False, per_model_content: bool = False,
-                     continuous: bool = False, council_zero: bool = False) -> dict:
+                     continuous: bool = False, council_zero: bool = False, governed: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -215,12 +215,15 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
     chosen = selected[0] if selected else "Default"
     catalog = PRESETS if court_mode else _FORMAL_PRESETS if formal_task_parameters else _LEGACY_PRESETS
     baseline = deepcopy(catalog[chosen])
-    if continuous:
+    if governed:
+        from .codex_plan import reference
+        baseline = reference(chosen)
+    elif continuous:
         baseline.update(N=0, R=0, D=0, V=0, L=4, M=1, F=0, C=0)
     baseline["B"] = 0
     if u0_council:
         baseline["U"] = 0
-    if chosen == "Light":
+    if chosen == "Light" and not governed:
         baseline.update(T=0, S={"n": 0, "t": 0, "r": 0, "b": 0})
     if project_research and not formal_task_parameters:
         baseline.update(_TASK_DEFAULTS)
@@ -254,16 +257,19 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         raise ValueError("C must be binary 0 or 1")
     if u0_council and (type(values["U"]) is not int or values["U"] not in (0, 1)):
         raise ValueError("U must be binary 0 or 1")
+    if governed:
+        from .codex_plan import check_chat_time
+        check_chat_time(values, soft_target)
     if preference_only:
         return {"preset": chosen, "preset_explicit": bool(selected),
                 "preference_baseline": baseline, "explicit_overrides": explicit,
                 **({"content_model_ceilings_usd": content_ceilings} if per_model_content else {}),
                 **({'council_disabled': council_disabled} if council_zero else {}),
                 "unparsed_tokens": unparsed, "source_default": "AUTO" if chosen == "Light" else "REQUIRED",
-                "time_default": "TASK_DERIVED_SOFT",
+                "time_default": "HARD_MINIMA_ONLY" if governed and values['L'] == '1.4' else "TASK_DERIVED_SOFT",
                 **({'research_intensity': INTENSITIES[chosen],
                     'soft_time_target': soft_target,
-                    'count_defaults': 'ZERO_MINIMA_NOT_ZERO_WORK',
+                    'count_defaults': 'TASK_CALIBRATION_REQUIRED' if governed else 'ZERO_MINIMA_NOT_ZERO_WORK',
                     'estimate_revision': 'REASONED_TASK_ADJUSTMENT_PRESERVES_EXPLICIT_REQUIREMENTS'} if continuous else {}),
                 "scope": "Preference and explicit input only; Main supplies the initial effective parameters"}
     return {"preset": chosen, "preset_explicit": bool(selected), "parameters": values,
@@ -273,7 +279,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             "scope": "Named parameter preview; unparsed text and real task conditions still require native interpretation"}
 
 
-def preset_catalog(*, u0_council: bool = False, continuous: bool = False) -> dict:
+def preset_catalog(*, u0_council: bool = False, continuous: bool = False, governed: bool = False) -> dict:
     result = {"default": "Default", "presets": deepcopy(PRESETS),
             "task_defaults": {"X": 0, "F": _F_REFERENCES["Default"], "C": 0},
             "task_parameters": ["X", "F", "C"],
@@ -297,4 +303,10 @@ def preset_catalog(*, u0_council: bool = False, continuous: bool = False) -> dic
                       scope='Qualitative task investment; explicit numeric requirements remain binding')
         result['task_defaults'].update(F=0, C=0)
         result['task_defaults_scope'] = 'F defaults to 0; C defaults to 0 in every tier; X/U require actual source-bound selection'
+    if governed:
+        from .codex_plan import reference
+        result.update(presets={name: reference(name) for name in PRESETS},
+                      task_defaults={'X': 0}, count_defaults='TASK_CALIBRATION_REQUIRED',
+                      task_defaults_scope='Infer F/C/U from the assessed task; X is source-bound',
+                      time='L4 task-derived aim or explicit minimum. L1.4 only accepts explicit hard time minima.')
     return result

@@ -6,6 +6,8 @@ checks the managed execution entry against the recorded current decision.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -64,6 +66,14 @@ def _context(root: Path) -> tuple[Path, dict[str, Any]]:
     return _session(root)
 
 
+def _public_stage(session: Mapping[str, Any], state: dict, stage: str, message: str) -> None:
+    from .codex_modes import hosted_live_generation
+    if hosted_live_generation(session['P_run']):
+        from .codex_live import add_stage
+        add_stage(state, kind='U0', unit=str(state['revision']), stage=stage,
+                  actor='Main', text=message, source_ref='foundation.json', main_action=True)
+
+
 def load_foundation(root: Path) -> dict[str, Any]:
     from .codex_collaboration import layered_policy
     from .codex_session import _read_json
@@ -112,6 +122,7 @@ def _questions(items: Any, *, restriction_admission: bool = False,
     return result
 
 
+@serialized
 def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
                        change_kind: str = 'material') -> dict[str, Any]:
     from .codex_collaboration import layered_policy, peer_collaboration
@@ -157,7 +168,8 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
     from .codex_modes import continuous_generation
     if continuous_generation(session['P_run']) and material and intent_council is None:
         lifecycle = require_open_decision(root)
-        if lifecycle.get('u0_parameter_source', {}).get('value') == 1:
+        from .codex_governance import effective as planned
+        if planned(root, 'U', lifecycle.get('u0_parameter_source', {}).get('value')) == 1:
             supplied_review = proposal.get('intent_review')
             if not isinstance(supplied_review, Mapping):
                 raise ValueError('U=1 needs an actual additional intent review or real council result')
@@ -266,13 +278,18 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
     if covered_change is not None:
         value['covered_change'] = covered_change
     from .codex_session import court_mode_parameter
-    from .codex_modes import continuous_generation
+    from .codex_modes import continuous_generation, hosted_live_generation
     if court_mode_parameter(session['P_run']) and not continuous_generation(session['P_run']):
         value['post_u0_protocol_reminder'] = POST_U0_REMINDER
+    if hosted_live_generation(session['P_run']):
+        value['stage_events'] = list(previous.get('stage_events', [])) if previous else []
+        stage = 'REENTER' if previous else 'START'
+        _public_stage(session, value, stage, f'形成当前委托的第 {revision} 份范围说明。{reason}')
     _write_json(root / 'foundation.json', value)
     return value
 
 
+@serialized
 def adopt_commission(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     """Record an already explicit commission without forging a new plan approval.
 
@@ -398,10 +415,12 @@ def adopt_commission(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
                         'guidance': deepcopy(guidance)}
     if layered:
         value['accepted']['guidance_required'] = value['guidance_required']
+    _public_stage(session, value, 'COMPLETE', '按实际委托确认研究范围。' + reason)
     _write_json(root / 'foundation.json', value)
     return value
 
 
+@serialized
 def bind_guidance(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     """Rebind source evidence only; never alter or manufacture a task decision.
 
@@ -431,6 +450,7 @@ def bind_guidance(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
+@serialized
 def answer_foundation(root: Path, question_id: str, *, revision: int, user_text: str,
                       source: str, effect: str, change_kind: str = 'material') -> dict[str, Any]:
     from .codex_collaboration import foundation_intent_policy, layered_policy
@@ -482,6 +502,7 @@ def _reject_budget_only_reply(decision_context: Mapping[str, Any]) -> None:
         raise ValueError('a budget-only reply cannot answer or confirm a foundation decision')
 
 
+@serialized
 def confirm_foundation(root: Path, *, revision: int, user_text: str,
                         source: str) -> dict[str, Any]:
     from .codex_collaboration import layered_policy
@@ -519,6 +540,7 @@ def confirm_foundation(root: Path, *, revision: int, user_text: str,
         value['accepted']['guidance_required'] = value['guidance_required']
     value['unaffected_lines'] = {}
     value['updated_wall_ns'] = time.time_ns()
+    _public_stage(session, value, 'COMPLETE', '已取得当前范围的实际用户确认。')
     _write_json(root / 'foundation.json', value)
     if decision_context.get('managed') is not False:
         consume_decision_message(root, message_id=decision_context['current_message']['id'],
@@ -526,6 +548,7 @@ def confirm_foundation(root: Path, *, revision: int, user_text: str,
     return value
 
 
+@serialized
 def revoke_foundation(root: Path, *, user_text: str, source: str, reason: str) -> dict[str, Any]:
     """Invalidate managed execution now; keep the original decision as history.
 
@@ -535,6 +558,7 @@ def revoke_foundation(root: Path, *, user_text: str, source: str, reason: str) -
     return _invalidate_foundation(root, user_text=user_text, source=source, reason=reason, revoke=True)
 
 
+@serialized
 def revise_foundation(root: Path, *, user_text: str, source: str, reason: str) -> dict[str, Any]:
     """Stop using the stale brief until U0 identifies any still-valid scope."""
     return _invalidate_foundation(root, user_text=user_text, source=source, reason=reason, revoke=False)
@@ -543,7 +567,7 @@ def revise_foundation(root: Path, *, user_text: str, source: str, reason: str) -
 def _invalidate_foundation(root: Path, *, user_text: str, source: str, reason: str,
                            revoke: bool) -> dict[str, Any]:
     from .codex_session import _write_json
-    root, _ = _context(root)
+    root, session = _context(root)
     value = load_foundation(root)
     notice = {'user_text': _reply_text(user_text),
               'source': require_nonempty_text('revocation source', source),
@@ -558,6 +582,7 @@ def _invalidate_foundation(root: Path, *, user_text: str, source: str, reason: s
     if not revoke:
         value['latest_change']['user_change'] = notice
     value['updated_wall_ns'] = notice['recorded_wall_ns']
+    _public_stage(session, value, 'BLOCKED', '当前委托范围需要重新确认。' + notice['reason'])
     _write_json(root / 'foundation.json', value)
     return value
 

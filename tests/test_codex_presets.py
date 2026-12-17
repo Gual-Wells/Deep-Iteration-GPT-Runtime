@@ -17,10 +17,13 @@ class CodexPresetModeTests(unittest.TestCase):
         self.assertEqual(result["invocation_key"], "DIGRC")
         self.assertTrue(result["consult_selection"])
         depth = result["depth_preferences"]
-        self.assertEqual((depth["preference_baseline"]["N"], depth["preference_baseline"]["R"]), (0, 0))
+        self.assertEqual((depth["preference_baseline"]["N"], depth["preference_baseline"]["R"]), (6, 2))
         self.assertIn('research_intensity', depth)
         self.assertEqual(depth["explicit_overrides"], {"N": 8, "S": {"n": 3, "t": "20min"}, "X": 1})
         self.assertEqual(result["delivery_selection"]["mode"], "external")
+        historical = classify_invocation(text, p_run="3.2.0@" + "a" * 40)["depth_preferences"]
+        self.assertEqual((historical["preference_baseline"]["N"], historical["preference_baseline"]["R"]), (0, 0))
+        self.assertEqual(historical["explicit_overrides"], depth["explicit_overrides"])
 
     def test_light_is_managed_and_never_reduces_native_isolation(self):
         result = classify_invocation("DIGR(Light):small actual task")

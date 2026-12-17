@@ -8,6 +8,8 @@ Legacy pinned sessions are readable without being silently upgraded.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from hashlib import sha256
 import math
 from pathlib import Path
@@ -492,6 +494,7 @@ def consume_decision_message(root: Path, *, message_id: int, user_text: str,
     return value
 
 
+@serialized
 def ingest_message(root: Path, *, source: Path, source_ref: str,
                    route_pin: str | None = None) -> dict[str, Any]:
     """Snapshot actual selected text and fence stale work until interpretation.
@@ -599,6 +602,7 @@ def _revoke_if_present(root: Path, message: Mapping[str, Any], reason: str) -> N
                           source=message['source']['source_ref'], reason=reason)
 
 
+@serialized
 def handle_message(root: Path, *, message_id: int, action: str, reason: str,
                    delivery_selection: dict | None = None, destinations: Path | None = None,
                    claude_selection: str | None = None, court_mode: int | None = None,
@@ -658,13 +662,15 @@ def _handle_message(root: Path, *, message_id: int, action: str, reason: str,
     from .codex_session import _session, read_delivery_registry, formal_task_parameters, court_mode_parameter
     from .codex_collaboration import layered_policy
     metadata = _session(root)[1]
-    from .codex_modes import continuous_generation
+    from .codex_modes import continuous_generation, governed_generation
     line_revision = None
     if continuous_generation(metadata['P_run']) and action in {'continue', 'revise', 'resume'}:
         from .codex_profile import classify_invocation
         selected = classify_invocation(message['source']['text'], p_run=metadata['P_run'])
         if selected['classification'] == 'EXECUTING':
             declared = selected['depth_preferences']['explicit_overrides']
+            if governed_generation(metadata['P_run']) and 'F' in declared:
+                value['governed_F_source'] = {'value': declared['F'], **_input_ref(message)}
             line_values = {k: v for k, v in declared.items() if k in {'N', 'T', 'R', 'B', 'S', 'D', 'V', 'L', 'M'}}
             if 'L' in line_values and line_values['L'] != metadata['execution_mode']['L']:
                 raise ValueError('execution-mode change requires a new explicitly selected task')
@@ -822,8 +828,9 @@ def _handle_message(root: Path, *, message_id: int, action: str, reason: str,
     return _save(root, value)
 
 
+@serialized
 def close_session(root: Path, *, reason: str, result: Path | None = None,
-                  status: str = 'CLOSED') -> dict[str, Any]:
+                  status: str = 'CLOSED', _gate=None) -> dict[str, Any]:
     """Consume continuation without changing session.json or attesting quality."""
     from .codex_session import _artifact_ref
     root, value = _managed(root)
@@ -833,6 +840,8 @@ def close_session(root: Path, *, reason: str, result: Path | None = None,
     if value['status'] in TERMINAL:
         return value
     if status == 'CLOSED':
+        from .codex_chat import require_gate
+        require_gate(root, _gate)
         require_active(root)  # Do not return past a pending correction or pause.
         from .codex_return import return_status
         current = return_status(root)

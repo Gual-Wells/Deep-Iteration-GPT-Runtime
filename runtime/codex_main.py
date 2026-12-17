@@ -7,6 +7,8 @@ tools still use their owning permission and reservation mechanisms.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -37,6 +39,12 @@ def _token(root, metadata, state, lifecycle):
                       for p in [*sorted((root / 'lines').glob('*/line.json')),
                                 *([root / 'continuity' / 'current.json'] if (root / 'continuity' / 'current.json').exists() else [])]},
              'materials': {}}
+    from .codex_modes import fifth_generation
+    if fifth_generation(metadata['P_run']):
+        from .codex_governance import current
+        from .codex_decision import candidates
+        plan = current(root, metadata, lifecycle)
+        value['decisions'] = [candidates(root, plan), plan['main_selection']] if plan else None
     paths = []
     for line in (root / 'lines').glob('*/line.json'):
         candidate = _read_json(line).get('candidate')
@@ -59,6 +67,7 @@ def _state(root, metadata):
     return state
 
 
+@serialized
 def claim(root: Path, supplied: dict) -> dict:
     root, metadata = _context(root)
     from .codex_council import _writer
@@ -97,8 +106,12 @@ def packet(root: Path) -> dict:
     state = _state(root, metadata)
     lifecycle = load_lifecycle(root)
     from .codex_continuity import packet as recovery
+    from .codex_governance import current
+    from .codex_decision import candidates
+    from .codex_modes import fifth_generation
+    plan = current(root, metadata, lifecycle) if fifth_generation(metadata['P_run']) else None
     return {'format': 'digr-main-packet-1', 'host': state['host'], 'actor': state['actor'],
-            'epoch': state['epoch'], 'decision_token': _token(root, metadata, state, lifecycle),
+            'epoch': state['epoch'], 'line_tokens': candidates(root, plan) if plan else {}, 'decision_token': _token(root, metadata, state, lifecycle),
             'operations': {key: {'status': item['status'], 'epoch': item['epoch']}
                            for key, item in state['operations'].items()},
             'research': recovery(root),
@@ -106,6 +119,7 @@ def packet(root: Path) -> dict:
             'next_submission': 'main apply with actor, epoch, decision_token, operation_id, decision, line_id and candidate'}
 
 
+@serialized
 def apply(root: Path, supplied: dict) -> dict:
     root, metadata = _context(root)
     from .codex_council import _writer
@@ -127,7 +141,18 @@ def apply(root: Path, supplied: dict) -> dict:
             if previous['status'] != 'APPLIED':
                 raise ValueError('operation result is uncertain; inspect actual line/artifact before reconciliation')
             return previous
-        if supplied.get('decision_token') != _token(root, metadata, state, lifecycle):
+        from .codex_modes import fifth_generation
+        from .codex_decision import ticket
+        from .codex_governance import require_current
+        line_ticket = None
+        if fifth_generation(metadata['P_run']):
+            plan = require_current(root, metadata, lifecycle)
+            line = supplied['line_id']
+            if line not in plan['routes'] or state['actor'] != plan['routes'][line]['actor']:
+                raise ValueError('Main may only update its own current route')
+            line_ticket = ticket(root, plan, line)
+        if (supplied.get('decision_token') != _token(root, metadata, state, lifecycle)
+                and (not line_ticket or supplied.get('decision_token') != line_ticket)):
             raise ValueError('task, requirements or authorization changed; read a fresh packet')
         decision = text('actual public Main decision', supplied.get('decision'))
         candidate = Path(text('actual candidate path', supplied.get('candidate')))
@@ -159,12 +184,13 @@ def apply(root: Path, supplied: dict) -> dict:
                     content_status=line_state['content_status'],
                     responsibility_status=line_state['responsibility_status'],
                     next_action=line_state['next_action'],
-                    unhandled=line_state['unhandled'], owner=line_state['owner'])
+                    unhandled=line_state['unhandled'], owner=line_state['owner'], decision_token=line_ticket)
         operation['status'] = 'APPLIED'
         _write_json(root / 'main' / 'control.json', state)
         return operation
 
 
+@serialized
 def reconcile(root: Path, supplied: dict) -> dict:
     """Read actual line and artifact after uncertain application; never retry it."""
     root, metadata = _context(root)
