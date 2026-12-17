@@ -9,7 +9,8 @@ from pathlib import Path
 import time
 
 from . import codex_live as live
-from .codex_modes import hosted_live_generation
+from .codex_modes import hosted_live_generation, fifth_generation
+from .codex_decision import serialized
 from .codex_session import _read_json, _session, _write_json
 
 
@@ -65,6 +66,7 @@ def _journal(binding: dict):
     return handle
 
 
+@serialized
 def bind(root: Path, *, session_id: str, transcript: Path, sessions: Path) -> dict:
     """Bind the transcript the hosting Codex session actually writes."""
     from .codex_council import _writer
@@ -81,6 +83,15 @@ def bind(root: Path, *, session_id: str, transcript: Path, sessions: Path) -> di
                'header_sha256': sha256(header).hexdigest()}
     with _journal(binding), _writer(_directory(root)):
         previous = _files(root, metadata)
+        if fifth_generation(metadata['P_run']):
+            from .codex_chat import _binding
+            from .codex_lifecycle import require_active
+            require_active(root)
+            chat = _binding(root, metadata)
+            if chat and chat['enabled'] and chat['session_id'] != session_id:
+                raise ValueError('Live publication and Chat must use the same bound conversation')
+            if previous and previous != binding:
+                raise ValueError('Continue in the original bound conversation, do not move receipts between sessions')
         if previous == binding:
             return previous
         if _offer(root) is not None:
@@ -154,6 +165,18 @@ def status(root: Path, metadata: dict) -> dict:
     issues = ['Publish pending live work in the bound host conversation: ' + item['source'] for item in pending]
     issues.extend('The public stream is still in flight: ' + exchange for exchange in inflight)
     issues.extend('Recover the terminal public event of the observed exchange: ' + exchange for exchange in terminal_missing)
+    if fifth_generation(metadata['P_run']) and binding:
+        try:
+            with _journal(binding) as stream:
+                marker = _directory(root) / 'last-publication.json'
+                if marker.is_file():
+                    last = _read_json(_literal(marker))
+                    ref = last['publication']
+                    stream.seek(ref['transcript_offset'])
+                    if last['binding'] != binding or sha256(stream.readline()).hexdigest() != ref['record_sha256']:
+                        issues.append('Restore the last verified host publication before closing')
+        except (OSError, ValueError, KeyError):
+            issues.append('Restore the bound conversation and verified transcript before closing')
     if pending and not binding:
         issues.append('Bind the actual live host conversation and recover its pending public events')
     return {'session_id': binding['session_id'] if binding else None, 'pending': pending,
@@ -187,7 +210,7 @@ def observe_main(root: Path, *, cursor: dict | None = None, limit: int = 8) -> d
     positions = (cursor or {}).get('sources', {})
     if not isinstance(positions, dict) or (cursor is not None and positions.keys() != sources.keys()):
         raise ValueError('Invalid Main observation cursor')
-    indexes = {}
+    indexes, offsets = {}, {}
     for source, items in sources.items():
         position = positions.get(source, {})
         if not isinstance(position, dict):
@@ -197,6 +220,12 @@ def observe_main(root: Path, *, cursor: dict | None = None, limit: int = 8) -> d
                 sha256(live._bytes(items[:index])).hexdigest() != position.get('sha256'))):
             raise ValueError('The observed public work history changed')
         indexes[source] = index
+        offset = position.get('offset', 0)
+        if (type(offset) is not int or offset < 0 or offset and
+                (index == len(items) or offset >= len(items[index]['text'])
+                 or position.get('partial') != sha256(live._bytes(items[index])).hexdigest())):
+            raise ValueError('The observed public action changed while being read')
+        offsets[source] = offset
 
     events = []
     while len(events) < limit:
@@ -212,14 +241,22 @@ def observe_main(root: Path, *, cursor: dict | None = None, limit: int = 8) -> d
             break
         _, source = min(eligible)
         item = sources[source][indexes[source]]
-        indexes[source] += 1
         body = item['text']
-        excerpt = body[:800]
+        offset = offsets[source]
+        excerpt = body[offset:offset + 800]
+        more = offset + len(excerpt) < len(body)
+        if more:
+            offsets[source] += len(excerpt)
+        else:
+            indexes[source] += 1
+            offsets[source] = 0
         label = live._work_label(item, True)
         events.append({key: item[key] for key in ('operation_id', 'at', 'actor', 'kind', 'unit', 'stage')}
                       | {'line': item.get('line', ''), 'label': label, 'public_summary': excerpt,
-                         'summary_truncated': len(body) != len(excerpt)})
-    next_position = {source: {'index': index, 'sha256': sha256(live._bytes(sources[source][:index])).hexdigest()}
+                         'offset': offset, 'summary_truncated': more})
+    next_position = {source: {'index': index, 'offset': offsets[source],
+                             'partial': sha256(live._bytes(sources[source][index])).hexdigest() if offsets[source] else None,
+                             'sha256': sha256(live._bytes(sources[source][:index])).hexdigest()}
                      for source, index in indexes.items()}
     return {'format': 'digr-main-observation-1', **identity, 'events': events,
             'cursor': {**identity, 'sources': next_position}}
@@ -247,8 +284,9 @@ def _published(binding: dict, offer: dict) -> dict | None:
                     and value.get('role') == 'assistant' and value.get('phase') == 'commentary'):
                 text = ''.join(part.get('text', '') for part in value.get('content', [])
                                if part.get('type') == 'output_text')
-                if text == offer['message']:
-                    return {'session_id': binding['session_id'], 'at': _stamp(item['timestamp']).isoformat(),
+                if text == offer['message'] or text == offer.get('prior_message'):
+                    return {'label': 'CATCH_UP' if text == offer['message'] and offer['catch_up'] else 'ORIGINAL',
+                            'message_sha256': sha256(text.encode()).hexdigest(), 'session_id': binding['session_id'], 'at': _stamp(item['timestamp']).isoformat(),
                             'transcript_offset': offset, 'record_sha256': sha256(row).hexdigest()}
             offset = stream.tell()
     return None
@@ -259,10 +297,17 @@ def _sync(root: Path, binding: dict) -> dict:
     if offer is None:
         return {'state': 'IDLE'}
     publication = _published(binding, offer)
-    if publication is None:
-        return {'state': 'AWAITING_COMMENTARY', 'offer': offer}
     terminal = next((item for item in live.source_items(root, offer['source'])
                      if item.get('event') == 'finished'), None)
+    if publication is None:
+        if terminal and fifth_generation(binding['P_run']) and not offer['catch_up']:
+            batch = live._json(root / 'live/deliveries' / (offer['delivery_id'] + '.json'))
+            if any(segment['public_original'] for segment in batch['segments']):
+                # The first version may already be in flight. Accept exactly either presentation once.
+                offer.update(prior_message=offer['message'], catch_up=True,
+                             message='**补转｜从同一记录恢复**\n\n' + offer['message'])
+                _write_json(_offer_path(root), offer)
+        return {'state': 'AWAITING_COMMENTARY', 'offer': offer}
     publication['after_terminal'] = bool(terminal and _stamp(terminal['at']) < _stamp(publication['at']))
     if terminal:
         publication['terminal_at'] = terminal['at']
@@ -315,7 +360,37 @@ def recover_exchange(root: Path, exchange_id: str) -> dict:
         return {'exchange_id': exchange_id, 'state': 'RECOVERED_FROM_PUBLIC_SNAPSHOT', 'characters': len(tail)}
 
 
-def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0) -> dict:
+_CAPTIONS = {
+    'START': ('主线开始', '主线已派发'), 'REENTER': ('主线继续',), 'COMPLETE': ('主线已完成', '主线取得结果'),
+    'HANDLED': ('主线已处理', '主线作出取舍'), 'BLOCKED': ('主线遇到阻碍',),
+}
+
+
+def _render(batch, items, captions):
+    # Only the observer's choice among stage-compatible phrases is allowed.
+    # Neither a publisher nor an observer can alter an external byte or replace a fact.
+    if not captions:
+        return batch['display_text']
+    if not isinstance(captions, dict) or len(captions) > 8:
+        raise ValueError('Use up to eight operation_id to caption selections')
+    out = batch['display_text']
+    position = 0
+    for segment in batch['segments']:
+        item = items[segment['index']]
+        caption = captions.get(item.get('operation_id'))
+        if not item.get('main_action') or segment['offset'] or not caption:
+            continue
+        if (caption not in _CAPTIONS.get(item['stage'], ())
+                or (caption == '主线已派发' and item['kind'] not in {'D', 'V'})):
+            continue  # An unsupported caption falls back to the exact original event.
+        label = live._work_label(item, True)
+        pos = out.index(label, position) + len(label)
+        out = out[:pos] + ' · ' + caption + out[pos:]
+        position = pos + len(caption) + 3
+    return out
+
+
+def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0, captions=None) -> dict:
     """Provide one durable batch to a publisher while the real work continues."""
     from .codex_council import _writer
     if not 0 <= wait <= 30:
@@ -324,6 +399,10 @@ def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0) -> dict:
     end = time.monotonic() + wait
     while True:
         with _writer(_directory(root)):
+            if fifth_generation(metadata['P_run']):
+                from .codex_lifecycle import load_lifecycle
+                if load_lifecycle(root)['status'] != 'ACTIVE':
+                    return {'state': 'STOP'}
             binding = _require_binding(root, metadata)
             checked = _sync(root, binding)
             if checked['state'] == 'AWAITING_COMMENTARY':
@@ -340,8 +419,9 @@ def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0) -> dict:
                 with _journal(binding) as stream:
                     offset = stream.seek(0, os.SEEK_END)
                 marker = '\n\n<!-- digr-live:' + batch['delivery_id'] + ' -->'
+                display = batch['display_text'] if exchange else _render(batch, items, captions)
                 offer = {'delivery_id': batch['delivery_id'], 'source': source, 'transcript_offset': offset,
-                         'message': batch['display_text'] + marker, 'catch_up': catch_up}
+                         'message': display + marker, 'catch_up': catch_up}
                 _write_json(_offer_path(root), offer)
                 return {'state': 'PUBLISH_COMMENTARY', 'offer': offer}
             if checked['state'] == _DELIVERY:
@@ -349,3 +429,40 @@ def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0) -> dict:
         if time.monotonic() >= end:
             return {'state': 'IDLE'}
         time.sleep(min(.12, max(0, end - time.monotonic())))
+
+
+def pump(root: Path, publish, *, max_chars=1600, seconds=60, observe=None):
+    """Run in a dedicated host loop. Only real transcript readback commits a delivery."""
+    if not 0 < seconds <= 86400:
+        raise ValueError('Choose a positive publisher window of at most one day')
+    root, metadata = _metadata(root)
+    binding = _require_binding(root, metadata)
+    deadline = time.monotonic() + seconds
+    posted = set()
+    cursor = None
+    captions = {}
+    while time.monotonic() < deadline:
+        if observe:
+            view = observe_main(root, cursor=cursor)
+            cursor = view['cursor']
+            if view['events']:
+                try:
+                    suggested = observe(view)
+                    if isinstance(suggested, dict):
+                        captions.update({e['operation_id']: suggested[e['operation_id']] for e in view['events']
+                                         if e['operation_id'] in suggested})
+                except (OSError, ValueError, TypeError, TimeoutError):
+                    pass
+        result = next_batch(root, max_chars=max_chars, wait=.15, captions=dict(list(captions.items())[-8:]))
+        if result['state'] == 'STOP':
+            break
+        offer = result.get('offer')
+        if not offer:
+            continue
+        key = offer['delivery_id']
+        if key not in posted:
+            publish(session_id=binding['session_id'], delivery_id=key, message=offer['message'])
+            posted.add(key)
+        if sync(root)['state'] == 'AWAITING_COMMENTARY':
+            time.sleep(.08)
+    return {'requested': len(posted), 'delivery': status(root, metadata)}

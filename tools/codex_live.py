@@ -46,14 +46,15 @@ def main(argv=None):
     observe.add_argument('--root', type=Path, required=True)
     observe.add_argument('--cursor', help='cursor JSON from the previous observation packet')
     observe.add_argument('--limit', type=int, default=8)
-    for action in ('next', 'sync', 'watch'):
+    for action in ('next', 'sync', 'watch', 'pump'):
         command = sub.add_parser(action)
         command.add_argument('--root', type=Path, required=True)
         if action != 'sync':
             command.add_argument('--max-chars', type=int, default=1600)
         if action == 'next':
+            command.add_argument('--captions', type=Path, help='observer caption choices keyed by operation id')
             command.add_argument('--wait', type=float, default=0)
-        if action == 'watch':
+        if action in {'watch', 'pump'}:
             command.add_argument('--seconds', type=float, required=True)
     args = parser.parse_args(argv)
     try:
@@ -96,7 +97,12 @@ def main(argv=None):
             cursor = json.loads(args.cursor) if args.cursor else None
             result = host.observe_main(args.root, cursor=cursor, limit=args.limit)
         elif args.action == 'next':
-            result = host.next_batch(args.root, max_chars=args.max_chars, wait=args.wait)
+            captions = json.loads(args.captions.read_text('utf-8-sig')) if args.captions else None
+            result = host.next_batch(args.root, max_chars=args.max_chars, wait=args.wait, captions=captions)
+        elif args.action == 'pump':
+            def publish(**data):
+                print(json.dumps({'method': 'publish_commentary', 'params': data}, ensure_ascii=False), flush=True)
+            result = host.pump(args.root, publish, seconds=args.seconds, max_chars=args.max_chars)
         else:
             if not 0 < args.seconds <= 600:
                 raise ValueError('Use a watch window of up to 600 seconds')
@@ -104,6 +110,8 @@ def main(argv=None):
             offered = set()
             while (remaining := deadline - time.monotonic()) > 0:
                 result = host.next_batch(args.root, max_chars=args.max_chars, wait=min(remaining, .5))
+                if result['state'] == 'STOP':
+                    break
                 offer = result.get('offer')
                 if offer is not None and offer['delivery_id'] not in offered:
                     print(json.dumps(result, ensure_ascii=False), flush=True)

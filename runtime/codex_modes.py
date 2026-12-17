@@ -35,6 +35,10 @@ def hosted_live_generation(p_run: str | None) -> bool:
     return _generation(p_run, (4, 0, 1))
 
 
+def fifth_generation(p_run: str | None) -> bool:
+    return _generation(p_run, (5, 0, 0))
+
+
 @lru_cache(maxsize=1)
 def _installed_version() -> str:
     return (Path(__file__).resolve().parents[1] / 'codex' / 'VERSION').read_text(encoding='utf-8').strip()

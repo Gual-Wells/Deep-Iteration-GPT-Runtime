@@ -11,6 +11,9 @@ import sys
 VERSIONS = ('2025-11-25', '2025-06-18', '2025-03-26')
 TOOLS = {
     'digr_status': ('Read the current L1.4 decision and unfinished responsibilities', 'status'),
+    'digr_work': ('Read task-scoped work, decisions and outstanding obligations', 'work'),
+    'digr_next': ('Reserve or recover the next public message for this exact conversation', 'next'),
+    'digr_sync': ('Read the bound transcript and confirm the actual commentary', 'sync'),
     'digr_finalize': ('Commit the ready return and emit its exact formal body', 'finalize'),
 }
 
@@ -28,14 +31,14 @@ def reply(message, gate):
     if method == 'initialize':
         requested = params.get('protocolVersion')
         value = {'protocolVersion': requested if requested in VERSIONS else VERSIONS[0],
-                 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'DIGR Chat gate', 'version': '4.0.1'}}
+                 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'DIGR Chat gate', 'version': '5.0.0'}}
     elif method == 'ping':
         value = {}
     elif method == 'tools/list':
         value = {'tools': [{'name': name, 'description': description,
                             'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
-                            'annotations': {'readOnlyHint': action == 'status', 'destructiveHint': False,
-                                            'idempotentHint': True, 'openWorldHint': False}}
+                            'annotations': {'readOnlyHint': action in {'status', 'work'}, 'destructiveHint': False,
+                                            'idempotentHint': action not in {'next', 'sync'}, 'openWorldHint': False}}
                            for name, (description, action) in TOOLS.items()]}
     elif method == 'tools/call':
         name = params.get('name')

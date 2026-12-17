@@ -13,6 +13,8 @@ the open tail, preserving earlier closed intervals and the gap itself.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from collections import defaultdict
 import ctypes
 from ctypes import wintypes
@@ -774,9 +776,11 @@ def _artifact_ref(path: Path) -> dict[str, Any]:
     return {'path': path.as_posix(), 'kind': 'file', 'sha256': digest.hexdigest()}
 
 
+@serialized
 def update_line(root: Path, line_id: str, *, candidate: Path | None,
                 content_status: str, responsibility_status: str, next_action: str,
-                unhandled: list[str] | tuple[str, ...] = (), owner: str | None = None) -> dict[str, Any]:
+                unhandled: list[str] | tuple[str, ...] = (), owner: str | None = None,
+                decision_token: str | None = None) -> dict[str, Any]:
     """Save a current artifact and the author's states; no automatic completion."""
     root, metadata = _session(root)
     path = _line_dir(root, line_id) / 'line.json'
@@ -790,6 +794,12 @@ def update_line(root: Path, line_id: str, *, candidate: Path | None,
         if (route is None or owner not in (None, route['actor'])
                 or (package['owner'] != route['actor'] and owner != route['actor'])):
             raise ValueError('Only the assigned Main route updates its candidate')
+        from .codex_modes import fifth_generation
+        if fifth_generation(metadata['P_run']):
+            from .codex_decision import basis, ticket
+            if decision_token != ticket(root, state, line_id):
+                raise ValueError('Use the current line decision_token from governance status before submitting')
+            package['decision_basis'] = basis(root, state, line_id)
         package['work_input_ref'] = life['task_input_ref']
     content_status = require_nonempty_text('content_status', content_status)
     responsibility_status = require_nonempty_text('responsibility_status', responsibility_status)
@@ -807,6 +817,7 @@ def update_line(root: Path, line_id: str, *, candidate: Path | None,
     return package
 
 
+@serialized
 def set_line_parameters(root: Path, line_id: str, *, parameters: Mapping[str, Any],
                         reasons: Mapping[str, str], user_revision: str | None = None) -> dict[str, Any]:
     """Preserve a real target adjustment without counting it as progress."""

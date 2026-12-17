@@ -6,6 +6,8 @@ checks the managed execution entry against the recorded current decision.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -120,6 +122,7 @@ def _questions(items: Any, *, restriction_admission: bool = False,
     return result
 
 
+@serialized
 def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
                        change_kind: str = 'material') -> dict[str, Any]:
     from .codex_collaboration import layered_policy, peer_collaboration
@@ -286,6 +289,7 @@ def propose_foundation(root: Path, proposal: Mapping[str, Any], *, reason: str,
     return value
 
 
+@serialized
 def adopt_commission(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     """Record an already explicit commission without forging a new plan approval.
 
@@ -416,6 +420,7 @@ def adopt_commission(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
+@serialized
 def bind_guidance(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     """Rebind source evidence only; never alter or manufacture a task decision.
 
@@ -445,6 +450,7 @@ def bind_guidance(root: Path, supplied: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
+@serialized
 def answer_foundation(root: Path, question_id: str, *, revision: int, user_text: str,
                       source: str, effect: str, change_kind: str = 'material') -> dict[str, Any]:
     from .codex_collaboration import foundation_intent_policy, layered_policy
@@ -496,6 +502,7 @@ def _reject_budget_only_reply(decision_context: Mapping[str, Any]) -> None:
         raise ValueError('a budget-only reply cannot answer or confirm a foundation decision')
 
 
+@serialized
 def confirm_foundation(root: Path, *, revision: int, user_text: str,
                         source: str) -> dict[str, Any]:
     from .codex_collaboration import layered_policy
@@ -541,6 +548,7 @@ def confirm_foundation(root: Path, *, revision: int, user_text: str,
     return value
 
 
+@serialized
 def revoke_foundation(root: Path, *, user_text: str, source: str, reason: str) -> dict[str, Any]:
     """Invalidate managed execution now; keep the original decision as history.
 
@@ -550,6 +558,7 @@ def revoke_foundation(root: Path, *, user_text: str, source: str, reason: str) -
     return _invalidate_foundation(root, user_text=user_text, source=source, reason=reason, revoke=True)
 
 
+@serialized
 def revise_foundation(root: Path, *, user_text: str, source: str, reason: str) -> dict[str, Any]:
     """Stop using the stale brief until U0 identifies any still-valid scope."""
     return _invalidate_foundation(root, user_text=user_text, source=source, reason=reason, revoke=False)

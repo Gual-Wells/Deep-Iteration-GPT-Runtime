@@ -510,6 +510,7 @@ runtime/codex_continuity.py
 runtime/codex_council.py
 runtime/codex_council_work.py
 runtime/codex_court.py
+runtime/codex_decision.py
 runtime/codex_delivery.py
 runtime/codex_execution.py
 runtime/codex_experience.py
@@ -554,6 +555,7 @@ runtime/codex_usage.py
 runtime/codex_visits.py
 runtime/codex_wallet.py
 runtime/codex_workbench.py
+runtime/codex_workers.py
 runtime/completion_state.py
 runtime/d_intervention.py
 runtime/duration.py
@@ -986,6 +988,7 @@ tests/test_codex_depth_calibration.py
 tests/test_codex_do_supplement.py
 tests/test_codex_experience.py
 tests/test_codex_first_opinion_wallet.py
+tests/test_codex_five.py
 tests/test_codex_foundation.py
 tests/test_codex_frozen_input.py
 tests/test_codex_governed_generation.py

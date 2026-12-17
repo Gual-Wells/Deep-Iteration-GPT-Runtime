@@ -10,15 +10,17 @@ from runtime import codex_governance as governance
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('plan', 'status', 'collaborations', 'start', 'dispatch', 'record', 'apply', 'abandon',
+    parser.add_argument('action', choices=('preview', 'batch', 'approve', 'plan', 'status', 'collaborations', 'start', 'dispatch', 'record', 'apply', 'abandon',
                                            'select-main', 'resolve-collaboration'))
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--input', type=Path)
     args = parser.parse_args(argv)
-    if args.action not in {'status', 'collaborations'} and args.input is None:
+    if args.action not in {'status', 'collaborations', 'preview'} and args.input is None:
         parser.error('--input is required for mutations')
     try:
-        if args.action == 'status':
+        if args.action == 'preview':
+            result = governance.preview(args.root)
+        elif args.action == 'status':
             result = governance.status(args.root)
         elif args.action == 'collaborations':
             result = governance.collaboration_status(args.root)

@@ -15,6 +15,7 @@ import time
 import uuid
 
 from . import codex_cc, codex_io
+from .codex_decision import serialized
 
 _ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,95}')
 STAGES = {'START': '▶ 开始', 'PROGRESS': '⋯ 进展', 'REENTER': '↻ 再入',
@@ -222,6 +223,7 @@ class ParagraphRelay:
                 self._flush(key)
 
 
+@serialized
 def emit_work(root: Path, *, actor: str, kind: str, unit: str, stage: str,
               text: str, operation_id: str, source_ref: str = '', topic: str = '',
               line: str = '', return_mode: str = '') -> dict:

@@ -21,7 +21,7 @@ from .codex_presets import resolve_defaults, preset_catalog
 from .codex_modes import continuous_generation, governed_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v34'
+PROFILE_PROTOCOL = 'digr-codex-native-v35'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',

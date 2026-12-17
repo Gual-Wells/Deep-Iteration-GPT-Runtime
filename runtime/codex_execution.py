@@ -104,7 +104,13 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
     fields = ('P_run', 'task_uuid', 'lifecycle', 'input_ref', 'pending_input',
               'known_pending', 'recovery_issues', 'closure_issues', 'recommended_action',
               'status_basis', 'semantic_completion')
-    return {'format': 'digr-execution-status-1', **{key: value[key] for key in fields},
+    from .codex_modes import fifth_generation
+    compact = {}
+    if fifth_generation(value['P_run']) and value.get('governed_work'):
+        work = value['governed_work']
+        compact['governed_work'] = {key: work.get(key) for key in
+                                    ('revision', 'unit_count', 'source_faces', 'line_tokens', 'open_units')}
+    return {'format': 'digr-execution-status-1', **compact, **{key: value[key] for key in fields},
             'next_actions': [{'line_id': line['line_id'], 'next_action': line['next_action']}
                              for line in value['lines'] if line['unhandled']],
             'checkpoint_next_action': (value['checkpoint'] or {}).get('next_action')}

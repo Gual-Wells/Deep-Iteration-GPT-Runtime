@@ -298,7 +298,8 @@ def main(argv: list[str] | None = None) -> int:
                     candidate = args.input.resolve().parent / candidate
                 result = update_line(args.root, args.id, candidate=candidate,
                     content_status=data['content_status'], responsibility_status=data['responsibility_status'],
-                    next_action=data['next_action'], unhandled=data.get('unhandled', []), owner=args.owner)
+                    next_action=data['next_action'], unhandled=data.get('unhandled', []), owner=args.owner,
+                    decision_token=data.get('decision_token'))
         elif args.action == 'report':
             result = session_report(args.root)
         elif args.action == 'anchor':

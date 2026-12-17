@@ -6,6 +6,8 @@ It never collects chats, infers N/R/D/V, or certifies semantic completion.
 """
 from __future__ import annotations
 
+from .codex_decision import serialized
+
 from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
@@ -112,7 +114,8 @@ def _native_state(root: Path) -> dict[str, Any]:
         folders = ('councils',) if layered else ('allot', 'councils')
         if hosted_live_generation(metadata['P_run']):
             stage_log = root / 'live/work.events.jsonl'
-            if stage_log.is_file():
+            from .codex_modes import fifth_generation
+            if stage_log.is_file() and not fifth_generation(metadata['P_run']):
                 files.add(stage_log)
         else:
             folders += ('live',)
@@ -557,6 +560,15 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
     if governed_generation(metadata['P_run']) and metadata['execution_mode']['L'] == '1.4':
         from .codex_chat import _binding
         host = _binding(root, metadata)
+        from .codex_modes import fifth_generation
+        if fifth_generation(metadata['P_run']):
+            from .codex_live_host import _require_binding
+            try:
+                bound = _require_binding(root, metadata)
+                if not host or bound['session_id'] != host['session_id']:
+                    raise ValueError('different host')
+            except (OSError, ValueError, KeyError):
+                result['cannot_close'].append('Use the same bound conversation for Chat and live delivery')
         if not host or not host['enabled']:
             result['cannot_close'].append('Bind the actual L1.4 host to make a formal return')
     if _resources_enabled(metadata):
@@ -605,6 +617,7 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
     return result
 
 
+@serialized
 def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     """Freeze one selected public return; a text-only result needs no software."""
     root, metadata = _session(root)
@@ -612,6 +625,8 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     require_active(root)
     path = _path(Path.cwd(), input_path)
     data, paths, raw = _input(root, path)
+    from .codex_decision import check_submission
+    check_submission(root, metadata, path, raw, paths)
     from .codex_governance import return_dependency
     dependency = return_dependency(root, metadata)
     if dependency is not None:
@@ -661,8 +676,10 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     return return_status(root, refresh_entry=True)
 
 
-def response_body(root: Path) -> str:
+def response_body(root: Path, *, _gate=None) -> str:
     """Emit the selected current body. The model still has to send it in chat."""
+    from .codex_chat import require_gate
+    require_gate(root, _gate, closed=True)
     status = return_status(root)
     if status['current_receipt'] not in {'READY_UNCLOSED', 'CLOSED'}:
         raise ValueError('a current sealed return is required before emitting the response body')
@@ -683,7 +700,8 @@ def response_body(root: Path) -> str:
     return text
 
 
-def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[str, Any]:
+@serialized
+def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED', _gate=None) -> dict[str, Any]:
     """Close through the actual lifecycle, referencing the current receipt.
 
     A real STOP/CANCEL takes precedence over packaging: those outcomes call
@@ -695,6 +713,8 @@ def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[st
     if outcome in {'STOPPED', 'CANCELLED'}:
         close_session(root, reason=reason, status=outcome)
         return return_status(root, refresh_entry=True)
+    from .codex_chat import require_gate
+    require_gate(root, _gate)
     current = return_status(root)
     if current['current_receipt'] not in {'READY_UNCLOSED', 'CLOSED'}:
         raise ValueError('a current sealed return is required before normal task closure')
@@ -702,5 +722,5 @@ def close_return(root: Path, *, reason: str, outcome: str = 'CLOSED') -> dict[st
         return return_status(root, refresh_entry=True)
     if not current['can_close']:
         raise ValueError('; '.join(current['cannot_close']))
-    close_session(root, reason=reason, result=Path(current['receipt']), status='CLOSED')
+    close_session(root, reason=reason, result=Path(current['receipt']), status='CLOSED', _gate=_gate)
     return return_status(root, refresh_entry=True)

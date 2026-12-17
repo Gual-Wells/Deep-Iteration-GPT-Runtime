@@ -20,7 +20,7 @@ import test_codex_production_interop as provider_fixtures
 from tools.codex_host import select_executor
 
 
-PIN = '4.0.1@' + 'a' * 40
+PIN = '5.0.0@' + 'a' * 40
 OLD_PIN = '3.1.0@' + 'b' * 40
 ROOT = Path(__file__).resolve().parents[1]
 FIRST = '第一段先到达，保持原有标点与换行。\nLead paragraph before the provider finishes.\n\n'
@@ -65,10 +65,8 @@ class HostLiveRegressionTests(unittest.TestCase):
     facts = provider_fixtures.ProductionInteropTests.facts
     stop_server = provider_fixtures.ProductionInteropTests.stop_server
     commission = governed_fixtures.GovernedExecutionTests.commission
-    line = governed_fixtures.GovernedExecutionTests.line
     work = governed_fixtures.GovernedExecutionTests.work
     record = governed_fixtures.GovernedExecutionTests.record
-    seal = governed_fixtures.GovernedExecutionTests.seal
 
     def _begin(self, *, with_external=True, features='N=1,F=0'):
         governed_fixtures.GovernedExecutionTests.task(self, '(0,Claude=0.6,' + features + ')', pin=PIN)
@@ -76,14 +74,41 @@ class HostLiveRegressionTests(unittest.TestCase):
                  'coordinator': 'coordinator', 'context': 'independent-coordination',
                  'dispatch_ref': 'actual-fixture-dispatch', 'scope': 'Produce the bounded draft'}] if with_external else []
         plan = governed_fixtures.assessment(D=['Test the actual alternative'] if 'D=1' in features else [])
-        governance.configure(self.root, {**plan, 'collaborations': jobs})
-        self.commission()
-        self.line()
         sessions = self.folder / 'host-sessions'
         sessions.mkdir()
         self.transcript = sessions / 'rollout-actual.jsonl'
         self._append({'type': 'session_meta', 'payload': {'id': 'fixture-session'}})
         host.bind(self.root, session_id='fixture-session', transcript=self.transcript, sessions=sessions)
+
+        if jobs:
+            self._worker('actual-fixture-dispatch', 'coordinator', 'coordinator', 'independent-coordination', 'author')
+        governance.configure(self.root, {**plan, 'collaborations': jobs})
+        self.commission()
+        self.line()
+
+    def _worker(self, ref, role, actor, context, work, result=None):
+        meta = json.loads((self.root / 'session.json').read_bytes())
+        record = {'type': 'digr_worker_dispatched' if result is None else 'digr_worker_returned',
+                  'dispatch_ref': ref, 'task_uuid': meta['task_uuid'], 'P_run': PIN, 'role': role,
+                  'actor': actor, 'context': context, 'work': work}
+        if result is not None:
+            record['result_sha256'] = sha256(result.encode()).hexdigest()
+        self._append({'type': 'event_msg', 'payload': record})
+
+    def line(self):
+        from runtime.codex_session import create_line
+        create_line(self.root, 'M01', owner='Main')
+
+    def _candidate(self, body='The requested result.', line='M01'):
+        from runtime.codex_session import update_line
+        filename = self.work('candidate-' + line + '.md', body)
+        return update_line(self.root, line, candidate=self.root / filename, content_status='FINAL',
+                           responsibility_status='COMPLETE', next_action='Submit the actual result',
+                           decision_token=governance.status(self.root)['line_tokens'][line])
+
+    def seal(self):
+        self._candidate()
+        return governed_fixtures.GovernedExecutionTests.seal(self)
 
     def _append(self, item):
         with self.transcript.open('ab') as stream:
@@ -185,9 +210,11 @@ class HostLiveRegressionTests(unittest.TestCase):
         self._begin(with_external=False, features='N=1,D=1,F=0')
         governance.operate(self.root, 'start', {'line': 'M01', 'kind': 'N', 'id': 'main-proof',
                                                'actor': 'Main', 'question': 'Deduce the bound from the real case.'})
+        self._worker('worker-return-1', 'D', 'challenger', 'separate', 'M01:D:rival')
         governance.operate(self.root, 'dispatch', {'line': 'M01', 'kind': 'D', 'id': 'rival',
             'actor': 'challenger', 'context': 'separate', 'formation': 'independent',
             'dispatch_ref': 'worker-return-1', 'question': 'Find the decisive counterexample.'})
+        self._worker('worker-return-1', 'D', 'challenger', 'separate', 'M01:D:rival', 'A measured result for rival')
         self.record('D', 'rival', actor='challenger')
         governance.operate(self.root, 'apply', {'line': 'M01', 'kind': 'D', 'id': 'rival', 'actor': 'Main',
             'evidence': self.work('decision.md'), 'effect': 'Keep the new boundary in the adopted proof.'})
@@ -255,9 +282,11 @@ class HostLiveRegressionTests(unittest.TestCase):
         self.assertEqual(len(first['events']), 1)
         governance.operate(self.root, 'start', {'line': 'M01', 'kind': 'N', 'id': 'analysis',
                                                'actor': 'Main', 'question': 'a' * 1000})
+        self._worker('actual-worker', 'D', 'challenger', 'separate', 'M01:D:alternate')
         governance.operate(self.root, 'dispatch', {'line': 'M01', 'kind': 'D', 'id': 'alternate',
                            'actor': 'challenger', 'context': 'separate', 'formation': 'independent',
-                           'dispatch_ref': 'actual-worker', 'question': 'Independent worker content'})
+                           'dispatch_ref': 'actual-worker', 'question': 'Check the proposed boundary.'})
+        self._worker('actual-worker', 'D', 'challenger', 'separate', 'M01:D:alternate', 'Independent worker content')
         self.record('D', 'alternate', actor='challenger', result='Independent worker content')
         governance.operate(self.root, 'apply', {'line': 'M01', 'kind': 'D', 'id': 'alternate', 'actor': 'Main',
                              'evidence': self.work('main-applied.md'), 'effect': 'Main retains the verified boundary.'})
@@ -271,6 +300,8 @@ class HostLiveRegressionTests(unittest.TestCase):
         child = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', check=True)
         rest = json.loads(child.stdout)
         self.assertTrue(all(event['actor'] == 'Main' for event in rest['events']))
+        self.assertTrue(any('Check the proposed boundary.' in event['public_summary'] for event in rest['events']))
+        self.assertEqual(''.join(e['public_summary'] for e in rest['events'] if e['unit'] == 'analysis'), 'a' * 1000)
         self.assertTrue(any(event['stage'] == 'HANDLED' and event['kind'] == 'D' for event in rest['events']))
         self.assertTrue(any(event['stage'] == 'START' and event['summary_truncated'] for event in rest['events']))
         self.assertNotIn(first['events'][0]['operation_id'], [event['operation_id'] for event in rest['events']])

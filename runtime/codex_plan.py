@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import deepcopy
+from hashlib import sha256
+import re
 
 from .duration import parse_canonical_duration_seconds
 from .validation import require_nonempty_text as text
@@ -52,8 +54,48 @@ def _basis(assessed: Mapping, key: str) -> dict:
     return {'reason': text(key + ' reason', item.get('reason')), 'work': work}
 
 
+# These are signals from the commission, not evidence that any work was done.
+_SIGNALS = {
+    'D': r'强替代|竞争路线|反例|另.{0,3}方案|对照方案|备选路线|比较方案|挑战主线|alternatives?|counterexample|competing',
+    'V': r'跨[领学]域|跨学科|异质|迁移机制|旁域|跨界|cross[- ]domain|interdisciplinary|heterogeneous',
+    'S': r'核查|查证|溯源|来源|原始材料|史料|原件证据|一手|考证|verify|primary sources?|audit',
+    'F': r'社区项目|开源|社区采用|落地项目|实际采用|同类项目|github|open[- ]source|community projects?',
+    'R': r'独立复核|复盘|重研|推翻|多轮|重新评估|重新独立|reassess|revisit|re-evaluate|postmortem',
+}
+_RESEARCH = r'研究|大规模|调研|重构|全面复核|深入分析|research|systematic review'
+_LIMITED = r'只(?:需|做|给|改|翻译|调整|校对)|仅(?:做|改|翻译|调整|校对)|翻译以下|translate only|typos? only'
+
+
+def opportunities(root, metadata, life):
+    """Review the original commission and substantive correction independently of the proposed plan."""
+    from .codex_lifecycle import content_message
+    from .codex_profile import classify_invocation
+    original = (root / 'REQUEST.txt').read_bytes().decode('utf-8-sig')
+    sources = [('commission', original)]
+    message = content_message(life)
+    if message['id']:
+        sources.append(('correction', message['source']['text']))
+    findings, inputs = {}, []
+    broad = False
+    for origin, raw in sources:
+        body = classify_invocation(raw, p_run=metadata['P_run']).get('task') or raw
+        inputs.append({'origin': origin, 'sha256': sha256(raw.encode()).hexdigest()})
+        if re.search(_LIMITED, body[:36], re.I) and not re.search(r'深入研究|系统研究|调研|大规模', body[:36]):
+            continue
+        broad |= bool(re.search(_RESEARCH, body, re.I))
+        for axis, pattern in _SIGNALS.items():
+            if match := re.search(pattern, body, re.I):
+                findings[axis] = {'origin': origin, 'quote': match[0], 'offset': match.start()}
+    scope = 'research' if broad or len(findings) >= 3 else 'focused' if findings else 'direct'
+    expected = list(AXES) if scope == 'research' else ['N', *findings]
+    return {'scope': scope, 'inputs': inputs, 'signals': findings, 'review': expected,
+            'reference': reference(metadata['parameter_selection']['preset']),
+            'source_explicit': metadata['parameter_selection'].get('explicit_parameters', {}),
+            'basis': 'Lexical opportunity review. Main supplies actual work or source-specific exceptions.'}
+
+
 def derive(*, preset: str, assessment: Mapping, explicit: Mapping, fixed: Mapping,
-           exclusions: Mapping, soft_target=None) -> dict:
+           exclusions: Mapping, soft_target=None, review=None) -> dict:
     """Use real work opportunities and tier references, keeping authority upstream.
 
     `fixed` contains source-bound mode, delivery, Main count, and any actual
@@ -70,6 +112,14 @@ def derive(*, preset: str, assessment: Mapping, explicit: Mapping, fixed: Mappin
     suggested_scope = scope
     if all(axes[key]['work'] for key in ('D', 'V', 'S', 'F')):
         scope = 'research'
+    if review is not None:
+        scope = max((scope, review['scope']), key=SCOPES.index)
+        required = AXES if scope == 'research' else review['review']
+        missing = [k for k in required if not axes[k]['work'] and k not in exclusions and
+                   (k not in explicit if k != 'S' else 'n' not in explicit.get('S', {}))]
+        if missing:
+            raise ValueError('Review opportunities in the actual task or supply source-bound exclusions: '
+                             + ', '.join(missing))
     parameters = {}
     # A list names actual work families. The tier determines the depth pursued
     # within those families. Direct tasks use the observed scope itself.
@@ -92,9 +142,16 @@ def derive(*, preset: str, assessment: Mapping, explicit: Mapping, fixed: Mappin
     s_explicit = explicit.get('S', {})
     reviewed_source = axes['S']['work']
     s_count = count('S', baseline['S']['n'])
+    if review is not None and reviewed_source:
+        s_count = {'direct': 1, 'focused': (baseline['S']['n'] + 1) // 2,
+                   'research': baseline['S']['n']}[scope]
     s_rework = (min(s_count, baseline['S']['r']) if scope == 'research' else 0)
     source = {'n': s_count, 'r': s_rework, 't': 0, 'b': 0}
     source.update(s_explicit)
+    if review is not None and not source['n'] and 'r' not in s_explicit:
+        source['r'] = 0
+    if review is not None and source['r'] and not source['n']:
+        raise ValueError('A source rework needs a positive S.n target on the same face')
     if scope == 'research' and not source['n'] and 'n' not in s_explicit and 'S' not in exclusions:
         raise ValueError('research needs substantive S work or a source-bound exclusion')
     if (source['n'] or source['r']) and not reviewed_source:
@@ -102,7 +159,7 @@ def derive(*, preset: str, assessment: Mapping, explicit: Mapping, fixed: Mappin
     parameters['S'] = source
 
     mode = fixed['L']
-    codex_estimate = 60 * (parameters['N'] * 2 + parameters['R'] * 4 + source['n'] * 3 + parameters['F'] * 3
+    codex_estimate = 60 * (parameters['N'] * 2 + parameters['R'] * 4 + source['n'] * 3 * (len(reviewed_source) if review else 1) + parameters['F'] * 3
                            + max(parameters['D'], parameters['V']) * 5)
     parameters.update(T=explicit.get('T', soft_target if soft_target is not None else (0 if mode == '1.4' else codex_estimate)),
                       B=explicit.get('B', 0), L=mode, M=fixed['M'], X=fixed['X'])
@@ -115,10 +172,17 @@ def derive(*, preset: str, assessment: Mapping, explicit: Mapping, fixed: Mappin
                      'work': [finding] if finding else []}
     check_chat_time(parameters, soft_target)
     explicit_fields = sorted(set(explicit) | (set(fixed) & {'C', 'U'}))
+    roles = ROLES.copy()
+    if review is not None:
+        if mode == '1.4':
+            roles.update(D='challenge (same-context unless verified)', V='research (same-context unless verified)',
+                         C='review (same-context unless verified)')
+        roles.update(T='visit recorder', X='delivery operator', L='bound host', observer='public Main actions only')
     return {'preset': preset, 'scope': scope, 'assessed_scope': suggested_scope,
             'reason': rationale, 'reference': baseline,
             'parameters': parameters, 'assessment': axes, 'exclusions': dict(exclusions),
-            'explicit': explicit_fields, 'roles': ROLES.copy(),
+            'explicit': explicit_fields, 'roles': roles,
+            **({'opportunities': review, 'source_faces': reviewed_source} if review is not None else {}),
             'time_basis': ('HARD_MINIMA_ONLY' if mode == '1.4' else 'TASK_WORK_ESTIMATE_AND_EXPLICIT_MINIMA')}
 
 
