@@ -8,5 +8,10 @@
     "id": "multi-database",
     "name": "多联数据库",
     "path": "addons/multi-database/README.md"
+  },
+  {
+    "id": "paper-scout",
+    "name": "论文海选",
+    "path": "addons/paper-scout/README.md"
   }
 ]

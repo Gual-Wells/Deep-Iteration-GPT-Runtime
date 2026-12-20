@@ -47,6 +47,10 @@ addons/multi-database/worker/shared/vendor/aws4fetch/LICENSE
 addons/multi-database/worker/shared/vendor/aws4fetch/PROVENANCE.json
 addons/multi-database/worker/shared/vendor/aws4fetch/aws4fetch.mjs
 addons/multi-database/worker/wrangler.jsonc
+addons/paper-scout/README.md
+addons/paper-scout/project.json
+addons/paper-scout/scout.py
+addons/paper-scout/store.mjs
 bootstrap/BOOTSTRAP.md
 bundle/EXECUTION_PROTOCOL.json
 codex/AGENTS.light.md

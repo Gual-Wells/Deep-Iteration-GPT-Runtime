@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "paper-scout",
+  "name": "论文海选",
+  "managedBy": "DIGR",
+  "adoptedOn": "2026-12-20",
+  "storage": "multi-database",
+  "privateData": "outside-repository",
+  "entrypoints": {
+    "index": "scout.py",
+    "gateway": "store.mjs"
+  },
+  "readme": "addons/paper-scout/README.md"
+}
