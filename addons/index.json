@@ -13,5 +13,10 @@
     "id": "paper-scout",
     "name": "论文海选",
     "path": "addons/paper-scout/README.md"
+  },
+  {
+    "id": "openai-delegate",
+    "name": "OpenAI Delegate",
+    "path": "addons/openai-delegate/README.md"
   }
 ]

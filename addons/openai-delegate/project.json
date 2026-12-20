@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "openai-delegate",
+  "name": "OpenAI Delegate",
+  "version": "1.0.0",
+  "managedBy": "DIGR",
+  "adoptedOn": "2026-12-20",
+  "privateData": "outside-repository",
+  "entrypoints": {
+    "ask": "ask.ps1",
+    "check": "check.ps1"
+  },
+  "readme": "addons/openai-delegate/README.md"
+}

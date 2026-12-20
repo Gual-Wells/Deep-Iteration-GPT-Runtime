@@ -47,6 +47,10 @@ addons/multi-database/worker/shared/vendor/aws4fetch/LICENSE
 addons/multi-database/worker/shared/vendor/aws4fetch/PROVENANCE.json
 addons/multi-database/worker/shared/vendor/aws4fetch/aws4fetch.mjs
 addons/multi-database/worker/wrangler.jsonc
+addons/openai-delegate/README.md
+addons/openai-delegate/ask.ps1
+addons/openai-delegate/check.ps1
+addons/openai-delegate/project.json
 addons/paper-scout/README.md
 addons/paper-scout/project.json
 addons/paper-scout/scout.py
