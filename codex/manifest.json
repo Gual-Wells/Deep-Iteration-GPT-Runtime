@@ -1,7 +1,7 @@
 {
-  "name": "DIGR Continuous Research — Codex and Chat",
-  "version": "5.0.0",
-  "protocol": "digr-codex-native-v35",
+  "name": "DIGR Continuous Research — Codex",
+  "version": "6.0.0",
+  "protocol": "digr-codex-native-v36",
   "status": "stable",
   "language": "zh-CN",
   "version_path": "codex/VERSION",
@@ -97,7 +97,6 @@
     "collaborator_role": "EXPLICIT_MEMBER_OR_FORMAL_GUIDANCE",
     "consult_concurrency": "PER_EXCHANGE_NETWORK_LOCK_AND_SHARED_WALLET_TRANSACTIONS",
     "usage_return": "AUTOMATIC_TASK_SCOPED_USD_AND_NATIVE_QUOTA_OBSERVATIONS",
-    "chat_port": "EXECUTION_DRIVEN_SINGLE_CHAT_L1_4",
     "council_default_members": 3,
     "council_default_deadline_seconds": 300,
     "council_native_work": {
@@ -293,15 +292,14 @@
       "since": "2.4.2",
       "layer_one": "LEAD_CONSULTATION_AND_GUIDANCE",
       "layer_two": "LEAD_ASSIGNED_COMPLEX_WORK_AND_RESULTS",
-      "host": "ABUNDANT_ACTUAL_CODEX_SUPPORT_WITH_EXISTING_RESOURCE_LIMITS",
+      "host": "ACTUAL_AVAILABLE_HOST_CAPACITY",
       "public_requests": "SOURCE_BOUND_CODEX_NATIVE_WORK",
       "formal_return": "SAME_MODEL_CONTINUATION_WITH_ACTUAL_RESULT_SNAPSHOTS"
     },
     "execution_modes": {
       "default": 4,
       "supported": [
-        4,
-        "1.4"
+        4
       ],
       "protocol": "codex/CONTINUITY.md",
       "independence": "ACTUAL_PROVENANCE_SEPARATE_FROM_MODE",
@@ -320,7 +318,7 @@
     },
     "governed_execution": {
       "since": "4.0.0",
-      "calibration": "CURRENT_TASK_ASSESSMENT_AND_DEPTH_REFERENCE",
+      "calibration": "SOURCE_BOUND_QUESTION_AND_PER_AXIS_PRIORITIES",
       "plan": "tools/codex.py governance plan",
       "native_owners": [
         "N",
@@ -342,10 +340,7 @@
         "L"
       ],
       "formal_body_checks_obligations": true,
-      "chat_gate": "tools/codex.py chat gate",
-      "chat_transport": "tools/codex.py chat mcp",
-      "chat_soft_time": false,
-      "actual_actor_provenance": "BOUND_HOST_DISPATCH_AND_PUBLIC_RESULT_OR_DECLARED_SAME_CONTEXT"
+      "actual_actor_provenance": "BOUND_HOST_DISPATCH_AND_PUBLIC_RESULT"
     },
     "hosted_publication": {
       "since": "4.0.1",
@@ -358,20 +353,10 @@
       "drain_before_formal_return": true,
       "delivery_cursor_in_product_fingerprint": false
     },
-    "chat_distribution": {
-      "complete": "codex/CHAT_DEEP.md",
-      "kernel": "codex/CHAT_KERNEL.txt",
-      "resume": "codex/CHAT_RESUME.txt",
-      "export": "tools/codex.py chat export",
-      "account_installation": false,
-      "ordinary_chat_automatic_reentry": false,
-      "behavioral_validation": "NOT_ESTABLISHED"
-    },
     "opening": {
       "protocol": "codex/OPENING.md",
       "early_surface": "INT_ORIENTATION",
-      "adopts_u0": false,
-      "actual_chat_behavior_measured": false
+      "adopts_u0": false
     },
     "decision_control": {
       "since": "5.0.0",
@@ -379,50 +364,53 @@
       "source_counts": "PER_PLANNED_FACE_AND_LIVE_PARENT",
       "candidate": "CURRENT_LINE_TOKEN_AND_BYTES",
       "presentation": "MAIN_APPROVED_EXACT_SUBMISSION",
-      "chat_final": "SAME_BOUND_CONVERSATION_GATE_ONLY",
       "observer": "PUBLIC_MAIN_ACTIONS_ONLY",
-      "publisher": "INDEPENDENT_HOST_CALLBACK_WITH_TRANSCRIPT_READBACK",
-      "ordinary_chat_automatic_delivery": false
+      "publisher": "INDEPENDENT_HOST_CALLBACK_WITH_TRANSCRIPT_READBACK"
+    },
+    "delegation_policy": "EXPLICIT_DEEP_ROLE_REQUEST_SUBJECT_TO_HOST_AUTHORITY",
+    "research": {
+      "since": "6.0.0",
+      "clock": "EXPLICIT_ONLY",
+      "hard_counts": "EXPLICIT_USER_QUANTITIES_ONLY",
+      "choice": "MAIN_EVIDENCE_AND_CONSEQUENCE",
+      "draft": "MAIN_ONLY",
+      "editor": "SCOPED_PUBLIC_DRAFT_ONLY",
+      "observer": "READ_ONLY_PUBLIC_EVENTS"
     }
   },
   "file_sha256": {
-    "codex/VERSION": "1cc3d76ac7c21a664e79848fd481e9791016451b244e7de5feeeb9bea5fd2184",
+    "codex/VERSION": "54ef76332b31df830699e9d4138396885ab72bae260a034a81ff02bf32d8e90a",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "0b3a4ad7d1975d450599e33b5d1eca8e81f658ad77003d080293fb6b7c263801",
-    "codex/PROTOCOL.md": "7a4cdc470e6b0567b7b63284eda7384b229c5e850e1a5d9e29d87199a661b00e",
+    "codex/STARTUP.md": "b017104fa76781c64d212f1f13835f2d4556af4ace1267f7c7da952b98e08180",
+    "codex/PROTOCOL.md": "ad1dd6be5fd3f965d98906cb2516428e90669d9791acb3ff9b7d737a2f57b0e0",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
-    "codex/EXECUTION.md": "facf034b51f33449dde558c5181d05792e9a1f3cea3e81c03bcb9820db0a4582",
-    "codex/MAIN.md": "951c242684727ebd1a4ffc6772de52ffded890d3fab7923e2db073055e22506f",
-    "codex/FOUNDATION.md": "32defc0b55443841b5eef660aea65a9af1291661589cb79200686659f0bc915e",
+    "codex/EXECUTION.md": "441ec75e726012093fdbd5121efb6f87b51d30408fffa20c18cefa600a12922d",
+    "codex/MAIN.md": "e6f4889e6152cc9941c7261fcb14e498f10835a19e51ee3fa88549f9d3b3bbd5",
+    "codex/FOUNDATION.md": "f199ddaba9067df3d8d62bcf977f44fefaf316c93bedcde138a43840305045a1",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
     "codex/MULTI_DATABASE.md": "21de62343b821d684e9c984401a3b97f1cd321b785200dc19512e3948981e71f",
     "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "e0a993ac9a58739b0f0fc3156e58e1d330ef9b966ca4d8d0adf576ce0e8285af",
-    "codex/PARAMETERS.md": "a6a33cdd257c0365ef9aaa57287924b7c39ba88b96af9f1e63d716e44fb22c28",
-    "codex/WORKBENCH.md": "5859dd7bdd12447046dd66e1b4921d0b94431c739da3ccdd0b88f387301bbe36",
+    "codex/HELP.md": "7b3c739be9208d439bbcf63054ac69dad1ff67a3f898ac0458c44c9668032a52",
+    "codex/PARAMETERS.md": "3166709742d3a430ca7c4b12aa2bf44ab458d87acafac13e17b43d5b31a3ef42",
+    "codex/WORKBENCH.md": "a85fcdceb6d69ddf77159cde138c590ef324d6400f955ad319d1fe79ef26a6fa",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
-    "codex/COLLABORATION.md": "48fcc19a6b7bd6fef9d568fb7d0c862ea8c2496e36c8b5ea39070b140651711d",
-    "codex/CONSULT.md": "bb33347081b70a2af8bf59b1d8db1eafc5fed2807db948cb5fd9235e19f80aea",
+    "codex/COLLABORATION.md": "350fa6b833a2add004f243ed11f672ef5fc465f62adae326c114831d08528998",
+    "codex/CONSULT.md": "48a4390219bf2d311207204d0e81e2d550cd736c4c6006f3b1317e3561aed028",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
     "codex/PERMISSIONS.md": "f98ca4c315e42d87ef3071f3a805fa8e73415dbed862ba65d059252d200533b6",
     "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
-    "codex/RETURN.md": "bfc78cfb48c59ee5b20e78af8456add51c50b2bbfa98c775610fca219f32ca5a",
-    "codex/EXECUTION_PROTOCOL.json": "7001c11b184e1da609a0a45f028c0a8be6139e98f86412c5167081dc7ce60aab",
-    "codex/COUNCIL.md": "d0ce71c193c55bc9c54fe8f2f67d29886ebdca575651548ebda23ce204566b0a",
-    "codex/COURT.md": "3f1d490ae6b7a819cbd576452e746c2906f43e672713bf081d274b0ec8041122",
+    "codex/RETURN.md": "de0ae909ceda20d1afcb9b7230fbd6f921bde98e196dd2f4dd2f11237dee715a",
+    "codex/EXECUTION_PROTOCOL.json": "c211f413a03d07add199172fe1dbf2598cdf3e1050e2674baf315fa8984b0893",
+    "codex/COUNCIL.md": "c85131d4b81fe7eb7cea6ae54ed3488b3514137e8adc1f353895cd10f969c55b",
+    "codex/COURT.md": "8ddd3c3ed0932b738692dedf29eaf719071457660432028a8a05be0b14239f0f",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
-    "codex/CHAT.md": "b4d7cdf073f30baba8973f4414755d8844ce8c5a56e36e1cb9cc16b7eb21a13f",
-    "codex/CHAT_LIGHT.md": "def67ffb874d9c941fc2cd0d6c64f13adae813a82b8370abb928f7d0f46f9d94",
-    "codex/CHAT_DEEP.md": "d14af8020aadbf5a86083be0d32e2ef7337fffef13cfde1de8e8a205f2ce18c4",
-    "codex/CHAT_KERNEL.txt": "a643b22b3d177dcd6245baf9430cba23aadd3a89584fe3e8a142e82e4e09b651",
-    "codex/CHAT_RESUME.txt": "c0a3d662987034489d8a4a8da5cfd4fc79c49fdab6e6779175769955edb186ce",
-    "codex/OPENING.md": "0549c2623a6a58a5f9d13f5e09ebe1ee2647825b8ab5945cd8b217a7b382292d",
-    "codex/LIVE.md": "9882278b56a16790b68c6c6ce74df334db307d450d9e4d2857c4aceb0d441e7c",
+    "codex/OPENING.md": "f039ed5dce17006bd962b9d4f8854add62c79349a8112e76d35fdc508b48955e",
+    "codex/LIVE.md": "4aca3bcf8b86e043299789a5dba44a5b63e8ca38a20d2e2516dcbfbb80be4afc",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -451,15 +439,15 @@
     },
     "complex_tasks_raise_investment": true,
     "unit_semantics": "codex/PARAMETERS.md",
-    "source_default": "REQUIRED",
-    "time_default": "SOFT",
+    "source_default": "TASK_DERIVED",
+    "time_default": "EXPLICIT_ONLY",
     "explicit_values_take_precedence": true,
     "agent_authorization_implied": false,
     "preset_semantics": "QUALITATIVE_RESEARCH_INTENSITIES",
     "calibration": "TASK_DERIVED_ESTIMATES_PRESERVE_EXPLICIT_REQUIREMENTS",
     "units_keep_responsibility_scope": true,
     "autonomous_downshift_after_init": "ESTIMATES_ONLY_WITH_REASON",
-    "isolation_mode": "CONTINUOUS_MAIN_L4_OR_SINGLE_CHAT_L1_4",
+    "isolation_mode": "CONTINUOUS_MAIN_L4",
     "low_isolation_fallback": false,
     "progress_stream": "MATERIAL_USER_COMMENTARY",
     "presets": {
@@ -578,7 +566,7 @@
       "U"
     ],
     "task_defaults_scope": "Infer F/C/U from the assessed task; X is source-bound",
-    "count_defaults": "ZERO_MINIMA_NOT_ZERO_WORK"
+    "count_defaults": "EXPLICIT_MINIMA_ADAPTIVE_ESTIMATES"
   },
   "execution_bundle": {
     "path": "codex/EXECUTION_PROTOCOL.json",
@@ -610,11 +598,6 @@
     "codex/COUNCIL.md",
     "codex/COURT.md",
     "codex/USAGE.md",
-    "codex/CHAT.md",
-    "codex/CHAT_LIGHT.md",
-    "codex/CHAT_DEEP.md",
-    "codex/CHAT_KERNEL.txt",
-    "codex/CHAT_RESUME.txt",
     "codex/OPENING.md",
     "codex/MULTI_DATABASE.md",
     "codex/student-study/catalog.json",
@@ -655,13 +638,6 @@
     ],
     "main": [
       "codex/MAIN.md"
-    ],
-    "chat": [
-      "codex/CHAT.md",
-      "codex/CHAT_DEEP.md",
-      "codex/CHAT_KERNEL.txt",
-      "codex/CHAT_RESUME.txt",
-      "codex/OPENING.md"
     ],
     "delivery": [
       "codex/DELIVERY.md"

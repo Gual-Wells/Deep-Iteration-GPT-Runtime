@@ -1,6 +1,6 @@
 # Historical root-stable guide
 
-Current Chat L1.4 uses [codex/CHAT.md](../codex/CHAT.md) and the versioned chat export command. The following guide retains its root-stable scope.
+This guide describes the frozen root profile. For DIGR Codex 6, see [the current startup instructions](../codex/STARTUP.md).
 
 # Local Personalization Guide
 

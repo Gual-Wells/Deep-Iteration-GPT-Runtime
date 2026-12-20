@@ -33,9 +33,9 @@ def main(argv: list[str] | None = None) -> int:
     parameters.add_argument('--text', default='', help='parameter group, including bare 0 and Claude, Gemini or Grok')
     parameters.add_argument('--overrides', type=Path, help='explicit structured overrides JSON')
     ins = sub.add_parser('instructions', help='print a layer; never install it')
-    ins.add_argument('layer', choices=('light', 'experimental-router', 'codex-agents', 'chat-light', 'chat-deep', 'chat-kernel', 'chat-resume'))
+    ins.add_argument('layer', choices=('light', 'experimental-router', 'codex-agents'))
     export = sub.add_parser('export', help='create a new instruction file; never overwrite or install global AGENTS')
-    export.add_argument('layer', choices=('light', 'experimental-router', 'codex-agents', 'chat-light', 'chat-deep', 'chat-kernel', 'chat-resume'))
+    export.add_argument('layer', choices=('light', 'experimental-router', 'codex-agents'))
     export.add_argument('--out', required=True, type=Path)
     boundary = sub.add_parser('boundary', help='preview an explicitly supplied host event')
     boundary.add_argument('--input', required=True, type=Path, help='UTF-8 JSON input')
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
             result = resolve_defaults(args.text,
                 json.loads(args.overrides.read_text(encoding='utf-8-sig')) if args.overrides else None,
                 preference_only=True, u0_council=True, per_model_content=True, continuous=True,
-                council_zero=True, governed=True)
+                council_zero=True, governed=True, adaptive=True)
         elif args.command == 'classify':
             result = classify_invocation(args.message_file.read_bytes().decode('utf-8-sig'), p_run=args.pin)
         elif args.command == 'instructions':

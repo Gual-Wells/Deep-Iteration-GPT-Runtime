@@ -20,7 +20,7 @@ import test_codex_production_interop as provider_fixtures
 from tools.codex_host import select_executor
 
 
-PIN = '5.0.0@' + 'a' * 40
+PIN = '6.0.0@' + 'a' * 40
 OLD_PIN = '3.1.0@' + 'b' * 40
 ROOT = Path(__file__).resolve().parents[1]
 FIRST = '第一段先到达，保持原有标点与换行。\nLead paragraph before the provider finishes.\n\n'
@@ -68,12 +68,13 @@ class HostLiveRegressionTests(unittest.TestCase):
     work = governed_fixtures.GovernedExecutionTests.work
     record = governed_fixtures.GovernedExecutionTests.record
 
-    def _begin(self, *, with_external=True, features='N=1,F=0'):
+    def _begin(self, *, with_external=True, features='N=1,F=0', purpose='research'):
         governed_fixtures.GovernedExecutionTests.task(self, '(0,Claude=0.6,' + features + ')', pin=PIN)
         jobs = [{'id': 'author', 'layer': 'CONTENT', 'model': SONNET_5_5,
                  'coordinator': 'coordinator', 'context': 'independent-coordination',
                  'dispatch_ref': 'actual-fixture-dispatch', 'scope': 'Produce the bounded draft'}] if with_external else []
         plan = governed_fixtures.assessment(D=['Test the actual alternative'] if 'D=1' in features else [])
+        plan['assessment']['boundary'] = {'quote': 'Resolve the assigned task.', 'result': 'Fixture outcome'}
         sessions = self.folder / 'host-sessions'
         sessions.mkdir()
         self.transcript = sessions / 'rollout-actual.jsonl'
@@ -81,6 +82,7 @@ class HostLiveRegressionTests(unittest.TestCase):
         host.bind(self.root, session_id='fixture-session', transcript=self.transcript, sessions=sessions)
 
         if jobs:
+            jobs[0]['purpose'] = purpose
             self._worker('actual-fixture-dispatch', 'coordinator', 'coordinator', 'independent-coordination', 'author')
         governance.configure(self.root, {**plan, 'collaborations': jobs})
         self.commission()
@@ -205,6 +207,29 @@ class HostLiveRegressionTests(unittest.TestCase):
         live.pending(self.root, reader='read-only-audit', exchange_id='author')
         self.assertEqual(return_status(self.root)['current_receipt'], 'CLOSED')
         self.assertEqual(len(self.server.requests), 1)
+
+    def test_isolated_editor_request_and_main_rejection(self):
+        from runtime.codex_presentation import compare
+        self._begin(purpose='editor', features='F=0')
+        self._candidate()
+        consult.prepare_request(self.root, input_path=self.root / 'candidate-M01.md',
+                                exchange_id='author', model=SONNET_5_5, guidance=True, max_tokens=100)
+        self._drain()
+        self.server.finish_gate = Event()
+        self.server.finish_gate.set()
+        self.server.RequestHandlerClass = HeldProvider
+        self.assertEqual(self.send('author', SONNET_5_5)['exchange']['public_status'], 'COMPLETE')
+        self.assertEqual(self.server.requests[-1]['messages'][1]['content'], 'The requested result.')
+        self.assertFalse(compare(self.root,'author')['applied'])
+        self.assertEqual(governance.collaboration_status(self.root)['scopes']['author']['next_action'],
+                         'MAIN_COMPARES_PUBLIC_WORDING')
+        governance.operate(self.root, 'resolve-collaboration', {'id':'author','actor':'Main',
+            'exchange_id':'author','outcome':'declined','effect':'Keep the original condition.'})
+        sealed = governed_fixtures.GovernedExecutionTests.seal(self)
+        self.assertFalse(sealed['can_close'])
+        self._drain()
+        self.assertIn('The requested result.', response_body(self.root))
+        self.assertNotIn(FIRST, response_body(self.root))
 
     def test_native_start_challenge_return_and_main_decision_survive_interrupted_publication(self):
         self._begin(with_external=False, features='N=1,D=1,F=0')

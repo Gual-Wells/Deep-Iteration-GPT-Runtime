@@ -260,7 +260,7 @@ class CodexDistributionTests(unittest.TestCase):
         self.assertEqual(preference['autonomous_downshift_after_init'], 'ESTIMATES_ONLY_WITH_REASON')
         self.assertEqual(preference['unit_semantics'], 'codex/PARAMETERS.md')
         self.assertTrue(preference['complex_tasks_raise_investment'])
-        self.assertEqual(preference['isolation_mode'], 'CONTINUOUS_MAIN_L4_OR_SINGLE_CHAT_L1_4')
+        self.assertEqual(preference['isolation_mode'], 'CONTINUOUS_MAIN_L4')
         self.assertFalse(preference['low_isolation_fallback'])
         self.assertEqual(preference['progress_stream'], 'MATERIAL_USER_COMMENTARY')
 

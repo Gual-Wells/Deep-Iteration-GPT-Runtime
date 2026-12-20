@@ -151,9 +151,9 @@ def _model_system(p_run: str, model: str, participation_role: str = 'consult_gui
                     'for the native draft.',
                     'Lead the intent consultation and return a complete public U0 draft. Request Codex '
                     'support if needed to understand the supplied task, but do not seek the native draft.')
-                return foundation + '\n\n' + instruction(1)
-            return _COUNCIL_MEMBER_SYSTEM.replace('Claude subcouncil', 'external council group', 1) + '\n\n' + instruction(1)
-        return instruction(2) + _LOGICAL_JUDGMENT
+                return foundation + '\n\n' + instruction(1, p_run)
+            return _COUNCIL_MEMBER_SYSTEM.replace('Claude subcouncil', 'external council group', 1) + '\n\n' + instruction(1, p_run)
+        return instruction(2, p_run) + _LOGICAL_JUDGMENT
     if participation_role == 'council_member':
         if not codex_collaboration.council_enabled(p_run):
             raise ValueError('Council membership requires the current council profile')
@@ -195,7 +195,7 @@ def _paper_system(addon_version: str, model: str = DEFAULT_MODEL, *, p_run: str 
         system = system.replace('you need not operate '
             'tools, issue engineering work orders, manage records or approve each edit.',
             'actively direct its source, engineering and implementation support as needed.')
-        system += '\n\n' + instruction(2)
+        system += '\n\n' + instruction(2, p_run)
     return system.replace('You are Sonnet,', f'You are {author},', 1) if author else system
 
 
@@ -619,7 +619,16 @@ def _load(root: Path, exchange_id: str, *, verify_public: bool = True) -> tuple[
                     raise ValueError('The current Claude council request must preserve high effort or higher')
         if attempt.get('collaboration_contract') != expected:
             raise ValueError('Actual collaboration model/scope contract changed; prepare a current DIGR request')
-        if attempt.get('authoring_scope') is None and request['messages'][0] != {
+        if 'editor_draft' in attempt:
+            from .codex_presentation import EDITOR
+            from .codex_modes import sixth_generation
+            messages = request['messages']
+            if (not sixth_generation(session['P_run']) or purpose != 'guidance' or len(messages) != 2
+                    or messages[0] != {'role': 'system', 'content': EDITOR}
+                    or messages[1]['role'] != 'user' or not isinstance(messages[1]['content'], str)
+                    or _hash(messages[1]['content'].encode()) != attempt['editor_draft']['sha256']):
+                raise ValueError('Invalid isolated presentation request')
+        elif attempt.get('authoring_scope') is None and request['messages'][0] != {
                 'role': 'system', 'content': _model_system(
                     session['P_run'], request['model'], role, council_scope=scope)}:
             raise ValueError('Actual collaborator prompt identity changed')
@@ -837,6 +846,7 @@ def prepare_request(
     exchange_id = exchange_id or ('exchange-' + uuid.uuid4().hex)
     from .codex_modes import governed_generation
     governed_scope = None
+    editor_draft = None
     if governed_generation(session['P_run']):
         from .codex_governance import admit_collaboration
         if participation_role == 'council_member':
@@ -846,7 +856,14 @@ def prepare_request(
             previous_scope = _load(root, continue_from)[1].get('governance_scope') if continue_from else None
             governed_scope = production_id or previous_scope or exchange_id
             layer = 'CONTENT'
-        admit_collaboration(root, session, lifecycle, layer=layer, scope=governed_scope, model=model)
+        job = admit_collaboration(root, session, lifecycle, layer=layer, scope=governed_scope, model=model)
+        if job and job.get('purpose') == 'editor':
+            from .codex_governance import require_current
+            from .codex_presentation import selected_draft
+            if (not guidance or materials or images or continue_from or paper_root or production or
+                    work_return_path or sources_for_production or participation_role != 'consult_guidance'):
+                raise ValueError('Editor accepts only the standalone selected public draft with --guidance')
+            editor_draft = selected_draft(root, require_current(root, session, lifecycle))
     directory = _directory(root, exchange_id)
     messages: list[dict] = [{'role': 'system', 'content': _model_system(
         session['P_run'], model, participation_role, council_scope=council_scope)}]
@@ -912,7 +929,13 @@ def prepare_request(
     info, raw = _source(input_path, 'CURRENT_INPUT')
     current = raw.decode('utf-8-sig')
     _text('current input', current)
-    if authoring_scope is not None:
+    if editor_draft:
+        from .codex_presentation import EDITOR
+        if info['sha256'] != editor_draft['sha256']:
+            raise ValueError('Editor input must match the selected public draft')
+        messages = [{'role': 'system', 'content': EDITOR}]
+        sources, parts = [info], [current]
+    elif authoring_scope is not None:
         if not codex_collaboration.paper_collaborator(session['P_run'], model):
             raise ValueError('Paper authoring requires a supported canonical Anthropic Sonnet model identifier '
                              'or a registered native paper collaborator')
@@ -1027,6 +1050,8 @@ def prepare_request(
         attempt['task_binding'] = binding
     if host_work_return is not None:
         attempt['host_work_return'] = host_work_return
+    if editor_draft:
+        attempt['editor_draft'] = editor_draft
     if purpose is not None:
         attempt['consult_purpose'] = purpose
         if production is not None:
@@ -1464,8 +1489,12 @@ def call_once(root: Path, exchange_id: str, *, facts: Mapping[str, Any], ceiling
             _, current_session, current_lifecycle = _task(root, active=True)
             codex_collaboration.require_claude_permission(current_session['P_run'], request['model'], current_lifecycle,
                 participation_role=role)
-            admit_collaboration(root, current_session, current_lifecycle, layer=layer,
-                                scope=attempt.get('governance_scope'), model=request['model'])
+            job = admit_collaboration(root, current_session, current_lifecycle, layer=layer,
+                                      scope=attempt.get('governance_scope'), model=request['model'])
+            if job:
+                from .codex_governance import require_current
+                from .codex_presentation import check
+                check(root, require_current(root, current_session, current_lifecycle), job, attempt)
             require_publisher(root, current_session)
             if not reserved or layered:
                 _require_current_authoring(root, current_session, current_lifecycle, attempt)

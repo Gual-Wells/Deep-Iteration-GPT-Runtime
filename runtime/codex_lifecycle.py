@@ -139,6 +139,19 @@ def _set_task_input(value: dict) -> None:
     value['task_input_ref'] = _input_ref(current)
     if layered_policy(value['P_run']):
         value['task_input_message'] = {'id': current['id'], 'source': dict(current['source'])}
+        from .codex_modes import sixth_generation
+        if sixth_generation(value['P_run']):
+            history = value.setdefault('work_inputs', [])
+            if not history or history[-1]['id'] != current['id']:
+                history.append(value['task_input_message'])
+            from .codex_profile import classify_invocation
+            depth = classify_invocation(current['source']['text'], p_run=value['P_run']).get('depth_preferences')
+            if depth and depth['preset_explicit']:
+                value['research_preset'] = depth['preset']
+            if depth and depth.get('source_policy'):
+                value['source_policy'] = depth['source_policy']
+            if depth and ('T' in depth['explicit_overrides'] or depth.get('soft_time_target')):
+                value['research_target'] = depth.get('soft_time_target')
 
 
 def _message_surface(text: str, lifecycle: Mapping[str, Any], *, route_pending: bool) -> dict[str, Any]:

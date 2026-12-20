@@ -1,3 +1,9 @@
+# DIGR Codex 6.0.0 · 2026-12-20
+
+- 现行入口仅 L4。退役单 Chat、新建套件和 Chat MCP。原版按精确 pin 继续。
+- 由实际选择、竞争解释和区分依据安排研究。用户明确数量独立核对，计划估计可修正。新增盲派发包、Main 采纳依据、按问题选择来源深度和社区失败案例。移除推算硬时长。
+- 观察员可为真实动作写解读，编辑范围只传选定公开稿。独立返回待处置，正式交付前读回未播原文，开始探索与补转不使原回执失效。
+
 # 3.0.0 — Continuous Main / L4 / L1.4 (2026-12-01)
 
 - Default continuous Main research and production, qualitative intensity tiers, explicit numeric/time requirements preserved, source independence stated separately.

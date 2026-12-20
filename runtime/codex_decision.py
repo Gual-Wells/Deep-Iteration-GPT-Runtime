@@ -37,6 +37,12 @@ def digest(value):
 
 def stamp(state, line):
     """Exclude offers, clocks, observer and other routes' unrelated decisions."""
+    from .codex_modes import sixth_generation
+    if sixth_generation(state['P_run']):
+        from .codex_research import _dependencies
+        return digest([state['task_uuid'], state['P_run'], line, state['routes'][line],
+                       state['selection'], state['plan']['parameters'], state['plan']['decision'],
+                       _dependencies(state, line), state['decisions'].get(line)])
     return digest({'task': state['task_uuid'], 'pin': state['P_run'], 'line': line,
                    'route': state['routes'][line], 'plan': state['plan'], 'selection': state['selection'],
                    'work': {k: v for k, v in state['units'].items() if v['line'] == line},

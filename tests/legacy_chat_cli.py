@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from runtime import codex_chat
+import legacy_chat_runtime as codex_chat
 from runtime.codex_execution import packet
 
 
@@ -45,7 +45,7 @@ def main(argv=None):
             result = codex_chat.control(args.root, session_id=args.session_id,
                                          action='finalize' if args.finalize else 'status')
         elif args.action == 'mcp':
-            from tools.codex_chat_mcp import serve
+            from legacy_chat_mcp import serve
             serve(args.root, args.session_id, port=args.port, token_file=args.token_file)
             return 0
         else:

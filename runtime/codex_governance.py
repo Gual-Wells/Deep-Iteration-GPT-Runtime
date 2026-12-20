@@ -9,7 +9,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from . import codex_plan
+from . import codex_plan, codex_research
+from .codex_modes import sixth_generation
 from .codex_lifecycle import load_lifecycle, require_active
 from .codex_modes import governed_generation, hosted_live_generation, fifth_generation
 from .codex_decision import approval, candidates, comparison, basis
@@ -145,12 +146,18 @@ def _collaborations(root, supplied, life: Mapping, metadata: Mapping, routes: Ma
         if metadata['execution_mode']['L'] == 4 and context in main_contexts:
             raise ValueError('L4 collaboration coordination has its own host context')
         required = item.get('required', False)
+        purpose = item.get('purpose', 'research')
+        if sixth_generation(metadata['P_run']):
+            if purpose not in ('research', 'editor') or purpose == 'editor' and layer != 'CONTENT':
+                raise ValueError('A presentation editor uses a separate authorized content scope')
         if type(required) is not bool:
             raise ValueError('State whether the actual commission depends on this external result')
         jobs[job] = {'layer': layer, 'model': model, 'coordinator': coordinator, 'context': context,
                      'dispatch_ref': text('actual coordinator dispatch', item.get('dispatch_ref')),
                      'scope': text('external work scope', item.get('scope')), 'required': required, 'disposition': None}
         if fifth_generation(metadata['P_run']):
+            if sixth_generation(metadata['P_run']):
+                jobs[job]['purpose'] = purpose
             if item.get('line') is not None:
                 if item['line'] not in routes:
                     raise ValueError('Assign collaboration to an actual line')
@@ -183,6 +190,7 @@ def configure(root: Path, supplied: Mapping) -> dict:
             choice = selection[key] or {}
             if choice.get('input_explicit'):
                 fixed[key] = choice['value']
+        adaptive = sixth_generation(metadata['P_run'])
         exclusions = {}
         for key, item in _object(supplied.get('exclusions', {}), 'exclusions').items():
             if key not in codex_plan.AXES:
@@ -191,11 +199,15 @@ def configure(root: Path, supplied: Mapping) -> dict:
             exclusions[key] = {'reason': text('specific scope limit', item.get('reason')),
                                'evidence': _evidence(root, item.get('evidence'))}
         preference = metadata['parameter_selection']
-        if 'source=off' in {token.replace(' ', '').casefold() for token in preference.get('unparsed_tokens', [])}:
+        if not adaptive and 'source=off' in {token.replace(' ', '').casefold() for token in preference.get('unparsed_tokens', [])}:
             if any(explicit.get('S', {}).get(key, 0) for key in ('n', 'r', 't', 'b')):
                 raise ValueError('Explicit source=off conflicts with a positive S requirement')
             explicit['S'] = {'n': 0, 'r': 0, 't': 0, 'b': 0}
-        plan = codex_plan.derive(preset=preference['preset'], assessment=supplied.get('assessment'), explicit=explicit,
+        if adaptive:
+            plan = codex_research.derive(supplied.get('assessment'), explicit, fixed,
+                                         codex_plan.opportunities(root, metadata, life), exclusions)
+        else:
+            plan = codex_plan.derive(preset=preference['preset'], assessment=supplied.get('assessment'), explicit=explicit,
                                  fixed=fixed, exclusions=exclusions,
                                  soft_target=preference.get('soft_time_target'),
                                  review=codex_plan.opportunities(root, metadata, life)
@@ -203,6 +215,8 @@ def configure(root: Path, supplied: Mapping) -> dict:
         _parameters(codex_plan.line_parameters(plan), p_run=metadata['P_run'])
         jobs = _collaborations(root, supplied.get('collaborations', []), life, metadata, routes)
         plan['collaboration_reason'] = text('collaboration decision', supplied.get('collaboration_reason'))
+        if adaptive:
+            plan['opening'] = codex_research.opening(plan, jobs, supplied, selection)
         prior = _state(root, metadata)
         units = {}
         if prior is not None:
@@ -234,6 +248,10 @@ def configure(root: Path, supplied: Mapping) -> dict:
                  'main_selection': None, 'revision_basis': revised}
         if fifth_generation(metadata['P_run']):
             state['starts'] = {}
+            if adaptive:
+                state['decisions'] = {}
+                if prior and prior['selection'] == selection and prior['plan'] == plan and comparable == jobs:
+                    state['decisions'] = {k: v for k, v in prior.get('decisions', {}).items() if k in keep}
             if prior:
                 if prior['selection']['input'] == selection['input']:
                     state['starts'] = {k: v for k, v in prior.get('starts', {}).items() if v['line'] in keep}
@@ -249,7 +267,7 @@ def configure(root: Path, supplied: Mapping) -> dict:
             state['stage_events'] = list(prior.get('stage_events', [])) if prior else []
             effective = '、'.join(f'{key}={plan["parameters"][key]}' for key in ('N', 'R', 'D', 'V', 'F'))
             add_stage(state, kind='INIT', unit='plan', stage='COMPLETE', actor=routes['M01']['actor'],
-                      text=f'按当前委托和 {plan["preset"]} 档校准工作。{effective}。{plan["reason"]}',
+                      text=codex_research.summary(plan, jobs, selection) if adaptive else f'按当前委托和 {plan["preset"]} 档校准工作。{effective}。{plan["reason"]}',
                       source_ref='governance/current.json', main_action=True)
         _write_json(_folder(root) / 'current.json', state)
         return state
@@ -286,7 +304,7 @@ def return_dependency(root: Path, metadata: Mapping) -> Path | None:
 
 
 def admit_collaboration(root: Path, metadata: Mapping, life: Mapping, *, layer: str,
-                        scope: str | None, model: str | None = None) -> None:
+                        scope: str | None, model: str | None = None) -> dict | None:
     if not governed_generation(metadata['P_run']):
         return
     state = require_current(root, metadata, life)
@@ -294,6 +312,7 @@ def admit_collaboration(root: Path, metadata: Mapping, life: Mapping, *, layer: 
     if (job is None or job['layer'] != layer or job['disposition'] is not None
             or (model is not None and job['model'] not in (None, model))):
         raise ValueError('Use a current claimed collaboration scope and its authorized role')
+    return job
 
 
 def _collaboration_result(root: Path, state: Mapping, job_id: str, job: Mapping, supplied: Mapping) -> dict:
@@ -318,13 +337,20 @@ def _collaboration_result(root: Path, state: Mapping, job_id: str, job: Mapping,
         raise ValueError('The exchange belongs to a different collaboration scope')
     if outcome != 'blocked' and value.get('public_status') != 'COMPLETE':
         raise ValueError('An incomplete collaborator reply cannot close finished content work')
-    if outcome == 'adopted' and actual_layer == 'CONTENT':
+    if sixth_generation(state['P_run']) and outcome != 'blocked':
+        from .codex_presentation import check
+        if outcome == 'adopted' or job['purpose'] != 'editor':
+            check(root, state, job, value)
+    if job.get('purpose') == 'editor' and 'editor_draft' not in value:
+        raise ValueError('This exchange was not prepared as a presentation suggestion')
+    if outcome == 'adopted' and actual_layer == 'CONTENT' and job.get('purpose') != 'editor':
         from .codex_host_support import discover
         if discover(root, exchange_id)['jobs']:
             raise ValueError('The collaborator is awaiting actual requested host work and continuation')
     if outcome == 'blocked' and value.get('transport_status') in {None, 'PREPARED', 'ATTEMPTED'}:
         raise ValueError('Read the real refusal, budget disposition or transport outcome before closing the scope')
     return {'outcome': outcome, 'exchange_id': exchange_id, 'public_sha256': value.get('public_sha256'),
+            **({'editor_draft': value['editor_draft']} if job.get('purpose') == 'editor' else {}),
             'effect': effect}
 
 
@@ -362,6 +388,8 @@ def collaboration_status(root: Path) -> dict:
                 next_action = 'INSPECT_IN_FLIGHT_EXCHANGE'
             elif transport != 'RESPONDED' or last['public_status'] != 'COMPLETE':
                 next_action = 'RECONCILE_OBSERVED_OUTCOME'
+            elif job.get('purpose') == 'editor':
+                next_action = 'MAIN_COMPARES_PUBLIC_WORDING'
             elif job['layer'] == 'CONTENT':
                 pending_support = discover(root, last['exchange_id'])['jobs']
                 next_action = 'RETURN_ACTUAL_HOST_WORK' if pending_support else 'MAIN_REVIEWS_PUBLIC_RETURN'
@@ -423,7 +451,8 @@ def _record_unit(root: Path, state: dict, action: str, supplied: Mapping) -> Non
     if action == 'apply':
         if kind not in {'D', 'V'} or unit is None or actor != route['actor']:
             raise ValueError('Main applies returned D/V work in the assigned line')
-        if len(unit['observations']) < (2 if kind == 'V' else 1):
+        sustained = kind == 'V' and (not sixth_generation(state['P_run']) or state['plan']['minima'].get('V', 0))
+        if len(unit['observations']) < (2 if sustained else 1):
             raise ValueError('Receive the actual D/V work and a second observation for sustained V')
         unit['effect'] = {'direction': text('Main adoption or rejection', supplied.get('effect')),
                           'evidence': _evidence(root, supplied.get('evidence'))}
@@ -448,11 +477,21 @@ def _record_unit(root: Path, state: dict, action: str, supplied: Mapping) -> Non
             if parent.get('abandoned') or supplied.get('face', parent['face']) != parent['face']:
                 raise ValueError('Rework must use a live source in its own face')
             face = parent['face']
-    artifact = _evidence(root, supplied.get('evidence'))
     result = text('actual research result', supplied.get('result'))
+    inline = (sixth_generation(state['P_run']) and kind in {'N', 'R', 'D', 'V'}
+              and not state['plan']['minima'].get(kind) and supplied.get('evidence') is None)
+    artifact = ({'public_result': True, 'sha256': sha256(result.encode()).hexdigest()} if inline
+                else _evidence(root, supplied.get('evidence')))
     if kind == 'F':
         project = _project_identity(supplied.get('project'), canonical=fifth)
         if fifth:
+            if sixth_generation(state['P_run']):
+                case = supplied.get('case', 'adoption')
+                if case not in ('adoption', 'failure', 'rejected', 'prototype', 'debate'):
+                    raise ValueError('Unknown project evidence category')
+                if case != 'adoption':
+                    supplied = {**supplied, 'adoption': text('observed project outcome', supplied.get('outcome')),
+                                'adoption_evidence': supplied.get('case_evidence')}
             adoption = text('actual adoption and use', supplied.get('adoption'))
             if re.fullmatch(r'[\s\d.,k万+★⭐]*(?:stars?|星标|收藏|点赞)[\s\d.,k万+★⭐]*', adoption, re.I):
                 raise ValueError('Popularity alone does not establish use or adoption')
@@ -472,6 +511,8 @@ def _record_unit(root: Path, state: dict, action: str, supplied: Mapping) -> Non
             unit['face'] = face
         if fifth and kind == 'F':
             unit['adoption_evidence'] = adoption_ref
+            if sixth_generation(state['P_run']):
+                unit['case'] = case
         if kind == 'F':
             unit.update(project=project, mechanism=text('observed mechanism', supplied.get('mechanism')),
                         adoption=text('observed use or adoption', supplied.get('adoption')))
@@ -498,8 +539,16 @@ def _record_start(state: dict, supplied: Mapping) -> None:
         raise ValueError('Main starts an unfinished planned N/R/S/F unit; D/V use actual dispatch')
     question = text('actual work underway', supplied.get('question'))
     if fifth_generation(state['P_run']):
-        state['starts'][f'{line}:{kind}:{unit_id}'] = {'line': line, 'kind': kind, 'id': unit_id,
-                                                       'actor': route['actor'], 'question': question}
+        if sixth_generation(state['P_run']):
+            required = supplied.get('required', False)
+            if type(required) is not bool:
+                raise ValueError('Set required only for a real delivery dependency')
+            key = f'{line}:{kind}:{unit_id}'
+            required = required or state['starts'].get(key, {}).get('required', False)
+        started = {'line': line, 'kind': kind, 'id': unit_id, 'actor': route['actor'], 'question': question}
+        if sixth_generation(state['P_run']):
+            started['required'] = required
+        state['starts'][f'{line}:{kind}:{unit_id}'] = started
 
 
 def _public_operation(state: dict, action: str, supplied: Mapping) -> None:
@@ -561,6 +610,9 @@ def operate(root: Path, action: str, supplied: Mapping) -> dict:
 def _transition(root, metadata, state, supplied):
     action = supplied.get('action')
     changed = True
+    if action == 'decide' and sixth_generation(metadata['P_run']):
+        codex_research.decide(root, state, supplied)
+        return
     if action == 'approve' and fifth_generation(metadata['P_run']):
         state['approval'] = approval(root, state, supplied)
         changed = False
@@ -581,7 +633,7 @@ def _transition(root, metadata, state, supplied):
         if job is None or supplied.get('actor') not in {route['actor'] for route in state['routes'].values()}:
             raise ValueError('Main must reconcile the current scoped collaborator result')
         decision = _collaboration_result(root, state, key, job, supplied)
-        if job['disposition'] not in (None, decision):
+        if job['disposition'] not in (None, decision) and not (job.get('purpose') == 'editor' and decision['outcome'] == 'declined'):
             raise ValueError('The collaborator result is already reconciled')
         changed = job['disposition'] != decision
         job['disposition'] = decision
@@ -621,15 +673,20 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
         unit_count[line] = dict.fromkeys(('N', 'R', 'D', 'V', 'S.n', 'S.r'), 0)
     issues = []
     open_units = []
+    adaptive = sixth_generation(metadata['P_run'])
+    limits = state['plan']['minima'] if adaptive else parameters
     fifth = fifth_generation(metadata['P_run'])
     faces = {line: {face: {'S.n': 0, 'S.r': 0} for face in state['plan'].get('source_faces', [])}
              for line in state['routes']}
     for key, started in state.get('starts', {}).items():
         open_units.append(started)
-        issues.append(key + ' started but not completed or retired')
+        if not adaptive or started.get('required'):
+            issues.append(key + ' started but not completed or retired')
     checks = {}
     def checked(reference):
         if not verify_evidence:
+            return True
+        if adaptive and reference.get('public_result'):
             return True
         path = reference['path']
         if path not in checks:
@@ -647,7 +704,10 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
                                'observations': len(unit['observations']), 'actor': unit['actor']})
             issues.append(f"{unit['line']} {unit['kind']} {unit['id']} awaits an actual return or Main decision")
         elif (('adoption_evidence' in unit and not checked(unit['adoption_evidence']))
-              or not all(checked(item['evidence']) for item in unit['observations'])
+              or not all(checked(item['evidence']) and
+                          (not item['evidence'].get('public_result') or
+                           sha256(item['result'].encode()).hexdigest() == item['evidence']['sha256'])
+                          for item in unit['observations'])
               or ('evidence' in unit['effect'] and not checked(unit['effect']['evidence']))):
             issues.append(f"{unit['line']} {unit['kind']} {unit['id']} evidence changed since it was recorded")
         elif fifth and unit['kind'] in ('S.n', 'S.r'):
@@ -672,7 +732,9 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
             issues.append(f'{line} Main decision changed, apply it to the candidate')
         elif package.get('parameters') != codex_plan.line_parameters(state['plan']):
             issues.append(f'{line} needs the current calibrated parameters')
-        targets = {key: parameters[key] for key in ('N', 'R', 'D', 'V')}
+        if adaptive:
+            issues.extend(codex_research.remaining(state, line, package))
+        targets = {key: limits.get(key, 0) for key in ('N', 'R', 'D', 'V')}
         if fifth:
             from .codex_session import _artifact_ref
             if package.get('candidate_ref'):
@@ -683,14 +745,14 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
                     issues.append(line + ' candidate is unavailable')
             for face, observed in faces[line].items():
                 for name in ('n', 'r'):
-                    target = parameters['S'][name]
+                    target = limits['S'].get(name, 0)
                     if observed['S.' + name] < target:
                         issues.append(f"{line} {face} S.{name} {observed['S.' + name]}/{target}")
         else:
             targets.update({'S.n': parameters['S']['n'], 'S.r': parameters['S']['r']})
         issues.extend(f'{line} {key} {unit_count[line][key]}/{target}'
                       for key, target in targets.items() if unit_count[line][key] < target)
-    if unit_count['F'] < parameters['F']:
+    if unit_count['F'] < limits.get('F', 0):
         issues.append(f"F {unit_count['F']}/{parameters['F']}")
     if parameters['M'] > 1 and state['main_selection'] is None:
         issues.append('Compare the actual complete Main candidates and record the selection')
@@ -706,6 +768,16 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
     issues.extend(f'Collaboration {job} outcome evidence changed' for job, value in state['collaborations'].items()
                   if value['disposition'] and 'evidence' in value['disposition']
                   and not checked(value['disposition']['evidence']))
+    if adaptive:
+        for key, job in state['collaborations'].items():
+            disposition = job.get('disposition') or {}
+            if job.get('purpose') == 'editor' and disposition.get('outcome') == 'adopted':
+                from .codex_presentation import selected_draft
+                try:
+                    if disposition['editor_draft'] != selected_draft(root, state):
+                        issues.append('Reconsider presentation suggestions against the selected draft: ' + key)
+                except (ValueError, OSError):
+                    issues.append('Select the current draft for presentation review: ' + key)
     if parameters['U']:
         from .codex_foundation import load_foundation
         path = root / 'foundation.json'
@@ -714,6 +786,7 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
             issues.append('U=1 requires the actual additional intent review')
     issues.extend(_hard_clock(metadata, parameters, state['routes']))
     return {'plan': state['plan'], 'revision': state['revision'], 'routes': state['routes'],
+            **({'decisions': state['decisions'], 'next_research': codex_research.next_work(state)} if adaptive else {}),
             'unit_count': unit_count, 'collaborations': state['collaborations'],
             'main_selection': state['main_selection'], 'open_units': open_units, 'closure_issues': issues,
             **({'line_tokens': candidates(root, state), 'source_faces': faces,
@@ -732,3 +805,29 @@ def preview(root: Path) -> dict:
     if selection['F'] is not None:
         plan['source_explicit']['F'] = selection['F']
     return plan
+
+
+
+def brief(root, supplied):
+    """Construct a blind assignment from the open question, without a Main answer."""
+    import json
+    root, metadata = _session(root)
+    state = require_current(root, metadata, require_active(root))
+    line, kind = supplied.get('line'), supplied.get('kind')
+    if not sixth_generation(metadata['P_run']) or line not in state['routes'] or kind not in ('D', 'V'):
+        raise ValueError('Select a current L4 research line and D or V')
+    if state['plan']['parameters'][kind] == 0:
+        raise ValueError('Choose an active research responsibility')
+    unit = _identifier('unit id', supplied.get('id'))
+    actor = _identifier('worker', supplied.get('actor'))
+    ref = _identifier('dispatch id', supplied.get('dispatch_ref'))
+    if actor in {r['actor'] for r in state['routes'].values()}:
+        raise ValueError('The independent worker needs its own identity')
+    assignment = dict(task_uuid=metadata['task_uuid'], P_run=metadata['P_run'], role=kind,
+                      dispatch_ref=ref, work=f'{line}:{kind}:{unit}')
+    task = text('independently answerable question', supplied.get('question'))
+    message = 'DIGR-WORK ' + json.dumps(assignment, separators=(',', ':')) + '\n' + task + '\n'
+    message += codex_research.PROMPTS[kind] + ' 先形成自己的解释。报告依据、条件和可能改变的决定。'
+    return {'task_name': actor, 'fork_turns': 'none', 'message': message, 'dispatched': False,
+            'dispatch': dict(line=line, kind=kind, id=unit, actor=actor, context='/root/' + actor,
+                             formation='independent', dispatch_ref=ref, question=task)}

@@ -1,6 +1,6 @@
 # ChatGPT local personalization
 
-This directory preserves the root 5.0.0-alpha.5 thin-router files for frozen legacy use. For the current Chat L1.4 use [codex/CHAT.md](../codex/CHAT.md) and `tools/codex.py chat export --pin VERSION@SHA --out NEW_DIRECTORY`. Do not combine the legacy root-stable router with the new fixed-version Chat protocol. These historical text files retain their bytes.
+This directory preserves the root 5.0.0-alpha.5 thin-router files for frozen legacy use. Current DIGR tasks use the [Codex channel](../codex/STARTUP.md). The historical text files retain their bytes.
 
 Use `CHATGPT_LOCAL_PERSONALIZATION.txt` as the primary compact router. `CHATGPT_LOCAL_PERSONALIZATION_FREE_GO.txt` is byte-identical for clients with smaller personalization surfaces. `CHATGPT_LOCAL_PERSONALIZATION_FULL.txt` explains the same router/transport contract in expanded form.
 

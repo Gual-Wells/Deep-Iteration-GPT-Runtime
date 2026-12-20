@@ -18,10 +18,10 @@ from .routing import candidate_route_key
 from .codex_transport import profile_layout
 from .execution_protocol import verify_execution_bundle
 from .codex_presets import resolve_defaults, preset_catalog
-from .codex_modes import continuous_generation, governed_generation
+from .codex_modes import continuous_generation, governed_generation, sixth_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v35'
+PROFILE_PROTOCOL = 'digr-codex-native-v36'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',
@@ -41,7 +41,6 @@ FEATURE_MODULES = {
     'student-study': [POLICY_PATH, CATALOG_PATH],
     'community-cry': ['codex/COMMUNITY_CRY.md', 'codex/COMMUNITY_CRY.json'],
     'main': ['codex/MAIN.md'],
-    'chat': ['codex/CHAT.md', 'codex/CHAT_DEEP.md', 'codex/CHAT_KERNEL.txt', 'codex/CHAT_RESUME.txt', 'codex/OPENING.md'],
     'delivery': ['codex/DELIVERY.md'],
 }
 PROFILE_FILES = (
@@ -75,11 +74,6 @@ PROFILE_FILES = (
     'codex/COUNCIL.md',
     'codex/COURT.md',
     'codex/USAGE.md',
-    'codex/CHAT.md',
-    'codex/CHAT_LIGHT.md',
-    'codex/CHAT_DEEP.md',
-    'codex/CHAT_KERNEL.txt',
-    'codex/CHAT_RESUME.txt',
     'codex/OPENING.md',
     'codex/LIVE.md',
 )
@@ -322,7 +316,7 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
                                  u0_council=u0_council, per_model_content=per_model_content,
                                  continuous=continuous_generation(p_run), council_zero=council_zero,
-                                 governed=governed_generation(p_run))
+                                 governed=governed_generation(p_run), adaptive=sixth_generation(p_run))
         if formal_task_parameters:
             declared = depth['explicit_overrides']
             if standalone_x is not None:
@@ -497,9 +491,6 @@ def verify_distribution(root: Path) -> dict[str, Any]:
         raw.decode('utf-8')
         if sha256(raw).hexdigest() != hashes[rel]:
             raise ValueError(f'profile file hash mismatch: {rel}')
-    kernel = (root / 'codex/CHAT_KERNEL.txt').read_text(encoding='utf-8').rstrip()
-    if not kernel or (root / 'codex/CHAT_DEEP.md').read_text(encoding='utf-8').count(kernel) != 1:
-        raise ValueError('complete Chat protocol and execution kernel must have one identical source')
     # This validates local transport bytes, not a live repository acquisition.
     verify_execution_bundle((root / layout['execution_bundle']).read_bytes(),
         commit_sha='0' * 40, manifest_bytes=(root / 'codex/manifest.json').read_bytes(),
@@ -587,10 +578,6 @@ def instruction_text(root: Path, layer: str) -> str:
     paths = {
         'light': 'codex/AGENTS.light.md',
         'experimental-router': 'codex/ROUTER.experimental.txt',
-        'chat-light': 'codex/CHAT_LIGHT.md',
-        'chat-deep': 'codex/CHAT_DEEP.md',
-        'chat-kernel': 'codex/CHAT_KERNEL.txt',
-        'chat-resume': 'codex/CHAT_RESUME.txt',
     }
     if layer not in paths:
         raise ValueError('layer must be light, experimental-router or codex-agents')

@@ -1,21 +1,21 @@
-# DIGR 5.0 工作工具手册
+# DIGR 6.0 工作工具手册
 
-## 5.0 正常入口
+## 6.0 正常入口
 
 1. 取得实际 pin，`task create` 后读取真实 `task_uuid`。先按 [LIVE](LIVE.md) 绑定当前会话。`governance preview --root TASK` 读回原始任务与当前补充中的研究机会。无论模型怎样命名范围，`plan` 都会重新核对。
 2. 主线形成计划、前置理解和工作线。只有实际形成独立结论的工作才按独立身份登记。使用下面的派发格式。任务内里程碑与独立返回进入同一个发布循环。
 3. 用 `governance status` 检查当前 `open_units`、`source_faces` 和 `line_tokens`。`line update` 的输入在原字段外增加 `decision_token`，取提交这条线的工作包时保存对应令牌。令牌过期时读回新决定、对照旧稿，重新做出判断。`main apply` 也接受当前 Main 的全局令牌。其它线上的变化不影响本线令牌。
-4. 被选中的 Main 冻结最终稿。纯文字与候选 UTF-8 完全相同且没有附加项时可直接 `return seal`。其它提交先用 `governance approve --root TASK --input APPROVAL.json`，输入含 `actor`、当前 `decision_token`、任务内 `return_input`、该 JSON 文件的 `sha256` 和 Main 说明取舍的 `effect`。任何附加文件和正文都随这次选择固定。已改稿件要重新核对。`return seal` 以后等待原文及阶段记录播完。L4 沿 return 正常入口，L1.4 用同一会话的 chat gate。
+4. 被选中的 Main 冻结最终稿。纯文字与候选 UTF-8 完全相同且没有附加项时可直接 `return seal`。其它提交先用 `governance approve --root TASK --input APPROVAL.json`，输入含 `actor`、当前 `decision_token`、任务内 `return_input`、该 JSON 文件的 `sha256` 和 Main 说明取舍的 `effect`。任何附加文件和正文都随这次选择固定。已改稿件要重新核对。`return seal` 以后等待原文及阶段记录播完。L4 沿 return 正常入口。
 
 ### 独立工作的实际派发
 
 在允许独立分工的宿主上，用新上下文 `fork_turns=none` 实际派发。任务名为 actor，context 为 `/root/任务名`。创建请求 message 的首行使用下列格式，将示例值换成实际身份。下一行写清工作委托和必要材料。一个派发只承担一个单位。宿主会核对调用、成功返回的任务名及来自该上下文的 agent_message，不能用普通对话的引用充当回执。
 
 ```text
-DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"5.0.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
+DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.0.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
 ```
 
-D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或其中至少 32 字符的连续原文。V 用两条不同的实际返回。外部协调者的 role 为 coordinator，work 为协作 id，在配置该分工前派发。C1 的 role 分别为 questioner、judge，在 review open 给出 `contexts`、`dispatch_refs`，之后对应工作者的动作附 `worker_result`。同一上下文的 L1.4 用 `same-context` 与实际 Main 身份，不能借此满足明确要求的独立作者。
+D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或其中至少 32 字符的连续原文。显式 V 用两条不同的实际返回。外部协调者的 role 为 coordinator，work 为协作 id，在配置该分工前派发。C1 的 role 分别为 questioner、judge，在 review open 给出 `contexts`、`dispatch_refs`，之后对应工作者的动作附 `worker_result`。
 
 可编程宿主也可从真实调度系统生成 `event_msg`。payload 中 type 为 `digr_worker_dispatched` 或 `digr_worker_returned`，包含上述绑定字段及 actor、context，返回另有 result_sha256（所报公开结果的 UTF-8 摘要）。事件由可信宿主保存，DIGR 只读。没有可信写入渠道或权限时保留实际未决工作。独立性依据到达宿主的记录，不能认证模型思维或抵御伪造本机日志。
 
@@ -23,38 +23,33 @@ D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或�
 
 `governance batch` 使用 `{"actions":[...]}`。每项是原工作输入加 action，至多 256 项，按顺序核对并一次写入。任一项无效时整批不生效。只合并同一时点已发生的工作，不能压住实时播报。`start` 后按同一身份 record 或有依据地 abandon。S.n 的 face 取计划中对应来源问题原文，仅有一面时自动匹配。S.r 的 source_id 必须指向同线仍有效的 S.n。F 额外提供任务内 `adoption_evidence`，记录可核对的采用事实。
 
-### 计划示例
+### 6.0 计划与决定
 
-用真实输入和已取得的 pin 建立任务。Main 取材并完成 `governance plan --root TASK --input PLAN.json`，再用 `line create --root TASK --id M01` 开正式工作线。计划采用当前参数、用户来源与权限。材料或委托改变时重新校准，提交 `revision_reason` 和任务内的 `revision_evidence`。新内容输入后可用 `carry_units` 逐项注明同一工作线哪些完整成果仍有效及理由。
-
-计划输入包含 `routes`（各线实际 `actor`、`context` 和完整 `work`），`assessment`（`scope` 取 direct、focused 或 research，另有 `reason` 与 `axes`），以及 `collaboration_reason`。六个轴 N/R/D/V/S/F 各记录 `reason` 和真实问题列表 `work`。即使某项没有适用问题，也给出实际理由。研究任务的适用 D/V/S/F 推导至档位参考或更高。确有来源限制时，`exclusions` 给出该参数的 `reason` 与任务内 `evidence`。出现会影响成果的意图歧义或复审风险时，分别填 `assessment.intent_ambiguity` 和 `assessment.review_risk`。直接有约束的任务可以从以下计划形状出发，按真实材料改写内容。
+governance preview 读回历次有效工作输入、档位和机会提示。结合原件识别哪个选择最值得推敲。governance plan --input PLAN.json 接受以下最小研究示例。
 
 ```json
 {
-  "routes": [{"actor": "Main", "context": "实际宿主会话编号", "work": "核对指定接口并交付修订"}],
+  "routes": [{"actor":"Main","context":"main","work":"查清旧稿覆盖并修复"}],
   "assessment": {
-    "scope": "direct",
-    "reason": "用户指定唯一接口与修改范围，仓库原件可回读",
-    "axes": {
-      "N": {"reason": "验明调用入口并落实修订", "work": ["确认入口和实际结果"]},
-      "R": {"reason": "局部变化有一条确定路径", "work": []},
-      "D": {"reason": "用户已选定技术路线", "work": []},
-      "V": {"reason": "不依赖其它领域材料", "work": []},
-      "S": {"reason": "接口约定存在一个需要原件核对的前提", "work": ["核验运行约束"]},
-      "F": {"reason": "库内既有代码可支撑此局部修订", "work": []}
-    }
+    "scope":"research","profile":"diagnosis","reason":"传输成功与最终写入可能分离",
+    "question":"旧结果在哪一步成为当前结果？",
+    "alternative":"正常回包也可能绕过版本检查",
+    "discriminator":"让先发旧稿在新决定后到达并查看最终提交",
+    "axes":{"S":{"work":["会话记录","提交实现"],"priorities":{"会话记录":"develop","提交实现":"lead"}}}
   },
-  "collaboration_reason": "已取得真实接口和测试，无开放问题需要外部协作者"
+  "collaboration_reason":"先让独立工作者从交错顺序构造反例"
 }
 ```
 
-**实际工作与处置。** N、R、S.n、S.r、F 用 `governance record`，提供 `line/kind/id/actor/evidence/result/effect`。S.r 另给实际较早来源题的 `source_id`，F 另给 `project/mechanism/adoption`。证据指向任务内真实产物或所依据的原段副本。D/V 先由宿主实际指派独立上下文，再用 `governance dispatch` 登记 `line/kind/id/actor/context/formation/dispatch_ref/question`。工作者沿同一任务和身份登记结果，V 至少两笔有内容的工作。Main 用 `apply` 记录真实采用或拒绝及后果。失败或过时工作可用 `abandon` 保留实际依据，接着做仍欠的责任。多条 M 比较完整候选后用 `select-main` 保存判断。宿主记录真实能力和身份，CLI 检查任务绑定、角色及证据。
+scope 取 direct、focused、research。直接任务仅需 reason 与 boundary，例如 {"quote":"只改标题","result":"新标题保留原意，正文不变"}。quote 取最新工作输入连续原话。聚焦与研究任务提供 question、alternative、discriminator。profile 取 discovery、diagnosis、construction、argument、creation。可选 axes 的每项可写 work、priority 和 reason。S.priorities 按问题分别指定。复审风险与意图歧义填 review_risk、intent_ambiguity。已有用户定值优先。改计划提交 revision_reason 和 revision_evidence，变更输入后用 carry_units 保留仍成立的已完成部分。随后按真实委托记录前置理解，line create 建立工作线。
 
-5.0.0 可用 `governance start` 记录 Main 已实际开始的 N/R/S/F，提交 `line/kind/id/actor/question`。前置、参数计划、工作派发、返回和处置沿 [LIVE](LIVE.md) 发布。`result/effect/question` 在相应阶段会成为公开说明，必要原件及私有过程仍留在材料侧。已有退出路径可用 `return status` 查看尚未投递的批次。
+先派独立挑战。governance brief --input JSON 接收 line、kind、id、actor、dispatch_ref、question，生成未派发的请求和 dispatch 输入。按真实权限补必要原件后派发。它不附 Main 的判断。dispatch 记录实际回执，record 取实际返回，apply 保存 Main 的处置及依据。外部研究也可提供独立挑战。宿主、用户或实际不可用条件限制独立形成时，计划可写 independence_limit，source 取 host、user、unavailable，并给出 reason。此时必须研究实质反例，仍欠的明示独立工作不得冒充完成。
+
+研究和聚焦任务在比较后用 governance decide 记录 {"line":"M01","actor":"Main","finding":"旧稿在版本检查后仍可写入","challenge":"即使没有网络延迟，同步回放也能产生交错","effect":"将版本检查和候选写入放进同一事务"}。开放研究必须写 challenge。status.next_research 给出当前独立挑战与待处理结果。新决定要先进入候选，line update 取本线最新凭据。直接任务不需要 decide。
+
+只有用户明示的次数按硬数核对。实质成果可直接进入作品。需要计数或保留发现时，record 提供 line/kind/id/actor/result/effect。显式数量与 S、F 用任务内 evidence 路径，估算的 N/R/D/V 可直接附公开结果，独立返回仍须宿主回执。F 提供 project、mechanism、adoption 和 adoption_evidence，失败、弃案、原型或讨论分别用 case 为 failure、rejected、prototype、debate，并以 outcome、case_evidence 说明实际后果。显式 V 要两次实质进展。governance start 标注 required=true 才把开始动作本身当作必须处置的交付依赖。所有已派独立工作均须处理。select-main 比较多个完整候选。每次处置只报告有用的新事实。
 
 **外部协作。** 计划在 `collaborations` 声明每个已知必要范围，字段为 `id/layer/model/coordinator/context/dispatch_ref/scope`。COUNCIL 使用议会 ID，CONTENT 使用首份 exchange ID 或现有 production ID。同一个作者的续答沿原 exchange 根作用域。授权、Split、容量、真实钱包、原文转播与一次发送仍走 Consult/Council 的正常入口。用 `governance collaborations` 从实际交换读回下一步，用 `resolve-collaboration` 绑定实际交换及 `adopted/declined/blocked` 和处理效果。外部作者的结构化未办原件请求沿同线实质回传后才采用。已有回包、部分返回和账目保持各自事实。
-
-**L1.4 接入。** `chat bind --root TASK --session-id SESSION --max-continuations N` 绑定真实宿主。连接后的 UI 使用 `chat gate --root TASK --session-id SESSION` 检查，确定就绪后用 `--finalize` 发回其 FINAL 正文与回执。支持 MCP 的本地宿主可启动 `chat mcp --root TASK --session-id SESSION`，可用 `digr_status`、`digr_work`、`digr_next`、`digr_sync` 和 `digr_finalize`。前两项查看状态及待办，后面依次提供原文批次、对话读回与正式提交。可选 `--port PORT --token-file TOKEN` 提供仅环回的有鉴权 HTTP；远端 Chat 需实际获授权且兼容鉴权的连接。支持 Stop 的宿主继续用原 feedback，重复无变化或额度用尽保留真实欠项。模型自己的完成表述，以及纯普通 Chat 的回合结束，仍按阶段状态处理。
 
 工具负责材料、状态、版本、字节和真实时间边界；Main 负责研究、判断与制作。普通问题直接完成，需要长任务接续时再用这些入口。依本机存储要求选择实际内部路径。
 
@@ -64,25 +59,13 @@ D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或�
 
 用 foundation propose 提供 brief 的 goal/results/scope/granularity/basis/dependencies/approach/resources/completion，按实际用途填写 paper_pool_routing。已明确委托用 foundation commission 绑定原话、原 SHA 和无新用户选择的实际理由，不重复申请常规授权。U1 的实际同上下文审视可在 proposal.intent_review 保存 formation/source/conclusion，独立形成另给 actor/dispatch_ref；或使用实际 intent_council。
 
-3.x 的 `line create` 支持旧版默认初始化。5.0 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
+3.x 的 `line create` 支持旧版默认初始化。6.0 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
 
 长任务直接复用 WORK.md。`continuity checkpoint --input STATE.json` 保存 understanding/pending/references/source_ref；`continuity packet` 取回当前委托、理解、候选和材料变化。原生压缩仍由宿主管理，公开笔记不替代或解释隐藏状态。
 
 ## Main 宿主与候选应用
 
 见 [MAIN](MAIN.md)。`main claim` 绑定真实用户选择、host/actor 并产生新 epoch；`main packet` 提供当前理解及 decision_token；外部 Main 实际研究后，`main apply` 校验当前任务、授权与 candidate_sha256，将真实候选写入工作线。`main reconcile` 只依据实际文件与工作线核对不确定应用，不自动重放。更换 Main 保留已发生和未决操作。
-
-## Chat 配置和可选宿主续接
-
-用 chat export --pin VERSION@FULL_SHA --out NEW_DIRECTORY 生成完整 L1.4、1500/5000 字符配置、调用模板和继续文本；导出不取得在线权威，不改账户。profile instructions/export chat-kernel 或 chat-resume 可读取同源短文。较大配置含全文；较小配置需实际取得同一版本全文。
-
-chat packet --root TASK 读取原委托、最新输入、候选、已知欠项、当前参数和下一动作；Main packet、continuity packet 与 return status 共用这些状态。line update 的 unhandled 和 checkpoint 的 pending 在 3.1+ 正常关闭时保留。checkpoint 可附 next_action，不要求逐轮填写。新输入影响旧记录时先据实际原件修订，不只把列表清空。
-
-chat opening --root TASK 是只读 INT 来源包，用于必要的快速首段。只定位任务、已定约束和决定性未定问题，不生成套话、不确认 U0、不消费输入或选择算法。取材后依真实委托形成 U0；已有决定或充分依据时直接回应，继续中的任务不反复重做开场。
-
-只有真实支持 Stop 的宿主才使用可选反馈。例如 chat bind --root TASK --session-id ACTUAL_HOST_SESSION --max-continuations HOST_ALLOWANCE 明确绑定任务、宿主会话与有限续接额度。之后由实际 Hook 将 Stop JSON 经 stdin 传给 tools/codex.py chat feedback --root TASK --event -。命令输出是 Hook JSON，不是用户要求，也不建立新的 API/费用权限。chat unbind --root TASK 停用反馈，不改变任务生命周期。
-
-bind 不安装 Hook；须由宿主实际配置与信任命令后才生效。普通手机/网页 Chat 个性化没有此能力。不要全局绑定一个任务去拦截其他聊天。反馈忽略助手“全部完成”的自述，检查同一 session、生命周期及当前输入；重复事件不重放，无可观察变化或额度用尽时停止自动续接。文件变化不证明研究进展，空欠项不认证完成；不要写空日志骗取重试。暂停、取消及用户输入等待优先处理，Hook 不能阻止真实中断。
 
 ## 来源、作者与议会
 
@@ -102,7 +85,7 @@ visits begin/end 使用同一实际文件和 run_id 统计 WORK+SOURCE/SOURCE �
 
 ## 2.x 及更早冻结任务
 
-下面保留历史工具手册用于理解旧记录。新任务使用上面的 5.0 入口及同版正文，旧任务使用原 pin 的安装与文档。 [2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
+下面保留历史工具手册用于理解旧记录。新任务使用上面的 6.0 入口及同版正文，旧任务使用原 pin 的安装与文档。 [2.4.2 原始手册](https://github.com/Gual-Wells/Deep-Iteration-GPT-Runtime/blob/b6237cfc5eead565c38ee0a820dafbbae4e7e564/codex/WORKBENCH.md)
 
 # 工作工具：取回问题、继续制作、保留真实后果
 
@@ -446,6 +429,6 @@ python -B tools/codex.py visits repair --root D:/task/session --actor D01 --begi
 
 ## 同 pin 按需模块
 
-执行核心只承载通用任务责任。实际开展 D/V/M 协作前读 collaboration；使用外部作者读 consult，议会读 council；C1 读 court；论文池读 paper-pool；选技能读 student-study 及实际技能；CC 具体调查读 community-cry；Main 换宿主读 main；Chat 载入读 chat；X1 文件操作读 delivery。manifest.feature_modules 列出准确文件，各按原 pin 的散列核对，不取 mutable ref 的混合正文。
+执行核心只承载通用任务责任。实际开展 D/V/M 协作前读 collaboration；使用外部作者读 consult，议会读 council；C1 读 court；论文池读 paper-pool；选技能读 student-study 及实际技能；CC 具体调查读 community-cry；Main 换宿主读 main；X1 文件操作读 delivery。manifest.feature_modules 列出准确文件，各按原 pin 的散列核对，不取 mutable ref 的混合正文。
 
 可用 `acquire --stage module --module NAME --continue-from VERIFIED_EXECUTION --out NEW_DIRECTORY` 继续已验证的执行获取。只读取同 SHA 及声明模块，不重新解析 HEAD。GitHub 连接器也可按同 SHA 取模块并核对散列。已经完整读取且版本未变的规则按实际记忆与需要回取，不每次工具动作机械重读。新原始前缀的在线获取义务保持。

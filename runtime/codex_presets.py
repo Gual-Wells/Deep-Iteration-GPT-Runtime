@@ -101,7 +101,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
                      u0_council: bool = False, per_model_content: bool = False,
-                     continuous: bool = False, council_zero: bool = False, governed: bool = False) -> dict:
+                     continuous: bool = False, council_zero: bool = False, governed: bool = False, adaptive: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -184,11 +184,13 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                 raise ValueError("F must be a nonnegative integer")
             parsed = merge_explicit_parameters(parsed, {"F": int(pair[1])})
         elif continuous and pair and pair[0] == 'L' and pair[1] == '1.4':
+            if adaptive:
+                raise ValueError('DIGR 6 retired L=1.4. Use L=4 or omit L.')
             parsed['L'] = '1.4'
         elif pair and pair[0] in ("N", "R", "D", "V", "L", "M", "B") and re.fullmatch(r"[0-9]+", pair[1]):
             parsed = merge_explicit_parameters(parsed, {pair[0]: int(pair[1])}) if continuous else {**parsed, pair[0]: int(pair[1])}
         elif continuous and pair and pair[0] == 'L':
-            raise ValueError('L requires 4 or 1.4 in this generation')
+            raise ValueError('DIGR 6 supports L=4 only' if adaptive else 'L requires 4 or 1.4 in this generation')
         elif pair and pair[0] == "T":
             parsed = merge_explicit_parameters(parsed, {'T': pair[1]}) if continuous else {**parsed, 'T': pair[1]}
         elif continuous and pair and pair[0].casefold() in ('target', 'min'):
@@ -207,6 +209,17 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             unparsed.append(token)
     if len(selected) > 1:
         raise ValueError("select exactly one depth preset")
+    source_policy = None
+    if adaptive:
+        modes = {part.replace(' ', '').casefold() for part in unparsed} & {'source=off', 'source=auto'}
+        if len(modes) > 1:
+            raise ValueError('Conflicting source settings')
+        if 'source=off' in modes:
+            if any(parsed.get('S', {}).values()):
+                raise ValueError('Explicit source=off conflicts with a positive S requirement')
+            source_policy = 'off'
+        elif modes or 'S' in parsed:
+            source_policy = 'auto'
     if continuous and hard_minimum is not None:
         parsed = merge_explicit_parameters(parsed, {'T': hard_minimum, 'B': 1})
     elif continuous and soft_target is not None:
@@ -248,7 +261,13 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
         value = values[key]
         if type(value) is not int or value < 0:
             raise ValueError(key + " must be a nonnegative integer")
-    execution_mode(values['L'], continuous=continuous)
+    execution_mode(values['L'], continuous=continuous, l4_only=adaptive)
+    if adaptive:
+        if explicit.get('B') == 1 and ('T' not in explicit or (soft_target is not None and hard_minimum is None)):
+            raise ValueError('B=1 needs an explicit duration T or min, never a derived or soft target')
+        src = explicit.get('S', {})
+        if src.get('b') == 1 and 't' not in src:
+            raise ValueError('S.b=1 needs an explicit S.t')
     if values["M"] < 1 or values["B"] not in (0, 1):
         raise ValueError("M must be positive and B binary")
     if formal_task_parameters and values["X"] not in (0, 1):
@@ -265,11 +284,13 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                 "preference_baseline": baseline, "explicit_overrides": explicit,
                 **({"content_model_ceilings_usd": content_ceilings} if per_model_content else {}),
                 **({'council_disabled': council_disabled} if council_zero else {}),
-                "unparsed_tokens": unparsed, "source_default": "AUTO" if chosen == "Light" else "REQUIRED",
-                "time_default": "HARD_MINIMA_ONLY" if governed and values['L'] == '1.4' else "TASK_DERIVED_SOFT",
+                "unparsed_tokens": unparsed,
+                **({"source_policy": source_policy} if adaptive else {}),
+                "source_default": "TASK_DERIVED" if adaptive else "AUTO" if chosen == "Light" else "REQUIRED",
+                "time_default": "EXPLICIT_ONLY" if adaptive else "HARD_MINIMA_ONLY" if governed and values['L'] == '1.4' else "TASK_DERIVED_SOFT",
                 **({'research_intensity': INTENSITIES[chosen],
                     'soft_time_target': soft_target,
-                    'count_defaults': 'TASK_CALIBRATION_REQUIRED' if governed else 'ZERO_MINIMA_NOT_ZERO_WORK',
+                    'count_defaults': 'EXPLICIT_MINIMA_ADAPTIVE_ESTIMATES' if adaptive else 'TASK_CALIBRATION_REQUIRED' if governed else 'ZERO_MINIMA_NOT_ZERO_WORK',
                     'estimate_revision': 'REASONED_TASK_ADJUSTMENT_PRESERVES_EXPLICIT_REQUIREMENTS'} if continuous else {}),
                 "scope": "Preference and explicit input only; Main supplies the initial effective parameters"}
     return {"preset": chosen, "preset_explicit": bool(selected), "parameters": values,
@@ -308,5 +329,5 @@ def preset_catalog(*, u0_council: bool = False, continuous: bool = False, govern
         result.update(presets={name: reference(name) for name in PRESETS},
                       task_defaults={'X': 0}, count_defaults='TASK_CALIBRATION_REQUIRED',
                       task_defaults_scope='Infer F/C/U from the assessed task; X is source-bound',
-                      time='L4 task-derived aim or explicit minimum. L1.4 only accepts explicit hard time minima.')
+                      time='User target or explicit minimum only.')
     return result

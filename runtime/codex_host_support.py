@@ -46,8 +46,15 @@ LAYER_TWO = (
 )
 
 
-def instruction(layer: int) -> str:
-    return (LAYER_ONE if layer == 1 else LAYER_TWO) + SUPPORT + '\n\n' + work.MEMBER_INSTRUCTION
+def instruction(layer: int, pin=None) -> str:
+    from .codex_modes import sixth_generation
+    support = SUPPORT
+    if pin and sixth_generation(pin):
+        support = support.replace('The surrounding host is intended to provide abundant GPT-6.2 Sol Max Codex work capacity and extensive additional information.',
+                                  'Ask the current Codex host for specific sources or work within its actual capabilities.')
+        support = support.replace('Available host capacity is large but not a guarantee of unlimited concurrency, tools, money or authorization.',
+                                  'Do not assume any model, speed, budget, tools or capacity.')
+    return (LAYER_ONE if layer == 1 else LAYER_TWO) + support + '\n\n' + work.MEMBER_INSTRUCTION
 
 
 def discover(root: Path, exchange_id: str) -> dict:

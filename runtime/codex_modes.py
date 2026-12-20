@@ -39,6 +39,10 @@ def fifth_generation(p_run: str | None) -> bool:
     return _generation(p_run, (5, 0, 0))
 
 
+def sixth_generation(p_run: str | None) -> bool:
+    return _generation(p_run, (6, 0, 0))
+
+
 @lru_cache(maxsize=1)
 def _installed_version() -> str:
     return (Path(__file__).resolve().parents[1] / 'codex' / 'VERSION').read_text(encoding='utf-8').strip()
@@ -53,7 +57,9 @@ def validate_executor(p_run: str) -> None:
         raise ValueError('Use an executor with the same DIGR protocol version and acquired commit')
 
 
-def execution_mode(value: object, *, continuous: bool) -> int | str:
+def execution_mode(value: object, *, continuous: bool, l4_only: bool = False) -> int | str:
+    if l4_only and (type(value) is not int or value != 4):
+        raise ValueError('DIGR 6 requires L=4. Resume earlier tasks with their original executor.')
     if continuous:
         if type(value) is int and value == 4:
             return 4

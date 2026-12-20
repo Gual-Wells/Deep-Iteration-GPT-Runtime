@@ -109,7 +109,7 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
     if fifth_generation(value['P_run']) and value.get('governed_work'):
         work = value['governed_work']
         compact['governed_work'] = {key: work.get(key) for key in
-                                    ('revision', 'unit_count', 'source_faces', 'line_tokens', 'open_units')}
+                                    ('revision', 'unit_count', 'source_faces', 'line_tokens', 'open_units', 'next_research')}
     return {'format': 'digr-execution-status-1', **compact, **{key: value[key] for key in fields},
             'next_actions': [{'line_id': line['line_id'], 'next_action': line['next_action']}
                              for line in value['lines'] if line['unhandled']],
