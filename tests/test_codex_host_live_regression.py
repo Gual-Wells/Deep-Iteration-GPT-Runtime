@@ -20,7 +20,7 @@ import test_codex_production_interop as provider_fixtures
 from tools.codex_host import select_executor
 
 
-PIN = '6.0.1@' + 'a' * 40
+PIN = '6.1.0@' + 'a' * 40
 OLD_PIN = '3.1.0@' + 'b' * 40
 ROOT = Path(__file__).resolve().parents[1]
 FIRST = '第一段先到达，保持原有标点与换行。\nLead paragraph before the provider finishes.\n\n'

@@ -172,7 +172,7 @@ def summary(plan, jobs, selection):
         return k + ('≈' if estimated else '=') + str(p[k])
     labels = {'direct': '明确交付', 'focused': '聚焦比较', 'research': '开放研究'}
     src = '、'.join(f"{k} {v['n']}/{v['r']}" for k, v in plan['source_targets'].items()) or '无'
-    policy = selection['collaboration']
+    policy = plan.get('authorization', selection)['collaboration']
     models = policy.get('content_model_ceilings_usd') or {}
     first = '关闭' if policy.get('council_disabled') else '可用，上限 $0.25'
     start = plan['decision'].get('question', plan['decision'].get('result'))
@@ -182,6 +182,17 @@ def summary(plan, jobs, selection):
     notice = (' 另建议考虑 ' + recommendations + '，尚未启用。') if recommendations else ''
     if plan.get('soft_target') and p['B']:
         notice += f" 另有软目标 {plan['soft_target']}。"
+    if 'origins' in plan:
+        actors = '、'.join(plan['duties']) or '按本次交付范围组织'
+        explicit = '、'.join(plan['explicit']) or '无'
+        clock = f"T={p['T']} B={p['B']} t={p['S']['t']} b={p['S']['b']}"
+        limit = plan.get('independence_limit', {}).get('reason')
+        details = '；'.join(k + ' ' + v['reason'] for k, v in plan['omissions'].items())
+        return (f"当前委托 {plan['preset']} · {labels[plan['scope']]}。{start}\n{plan['reason']}\n"
+                + '  '.join(show(k) for k in ('N','R','D','V','F','M','U','C','X','L'))
+                + f"\nS {src}。{clock}。用户指定 {explicit}，其余由 Main 推导。实际需处理 {actors}。"
+                + f"\n第一层{first}，第二层额度 {models or '未启用'}。当前安排 {scope}。{plan['collaboration_reason']}"
+                + (' 当前受限 ' + limit if limit else '') + (' 省略依据 ' + details if details else ''))
     return (f"当前委托 {plan['preset']} · {labels[plan['scope']]}。{start}\n{plan['reason']}\n"
             + '  '.join(show(k) for k in ('N','R','D','V','F','M','U','C','X','L'))
             + f"\nS 各问题的推进/重研估计为 {src}。T={p['T']} B={p['B']} t={p['S']['t']} b={p['S']['b']}。"

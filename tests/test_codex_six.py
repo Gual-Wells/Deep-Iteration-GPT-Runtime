@@ -15,7 +15,7 @@ from runtime.codex_collaboration import SONNET_5_5
 import test_codex_governed_generation as old
 import test_codex_host_live_regression as hosted
 
-PIN = hosted.PIN
+PIN = '6.0.1@' + 'a' * 40
 TASK = 'Resolve the assigned task.'
 
 
@@ -30,7 +30,12 @@ def plan(scope='direct', **kwargs):
 
 
 class Six(unittest.TestCase):
-    setUp = old.GovernedExecutionTests.setUp
+    def setUp(self):
+        old.GovernedExecutionTests.setUp(self)
+        from unittest.mock import patch
+        for change in (patch.object(hosted,'PIN',PIN), patch('runtime.codex_modes._installed_version',return_value=PIN.split('@')[0])):
+            change.start()
+            self.addCleanup(change.stop)
     work = old.GovernedExecutionTests.work
     record = old.GovernedExecutionTests.record
     commission = old.GovernedExecutionTests.commission

@@ -1,7 +1,7 @@
 {
   "name": "DIGR Continuous Research — Codex",
-  "version": "6.0.1",
-  "protocol": "digr-codex-native-v36",
+  "version": "6.1.0",
+  "protocol": "digr-codex-native-v37",
   "status": "stable",
   "language": "zh-CN",
   "version_path": "codex/VERSION",
@@ -38,7 +38,7 @@
     "local_helper_provides_final_gate": false,
     "local_helper_provides_canonical_attestation": false,
     "prior_resource_authorization_persists": true,
-    "native_delegation_authorized_for_deep": false,
+    "native_delegation_authorized_for_deep": true,
     "new_paid_api_budget_implied": false,
     "live_acquisition_tool": "tools/codex.py acquire",
     "task_scope_authorization_advice": "runtime/codex_permissions.py",
@@ -81,13 +81,13 @@
     "split_contract": "digr-native-split-1",
     "split_external_model_calls": 0,
     "unified_entrypoint": "DIGR",
-    "collaboration_activation": "CURRENT_USER_CONTENT_MODEL_PARAMETERS_THEN_ACTUAL_REQUEST_AND_SCOPE",
+    "collaboration_activation": "CURRENT_PLAN_WITH_USER_OVERRIDES_AND_STANDING_BUDGET",
     "legacy_c_p_aliases": "DIGRC_COMPATIBILITY_INPUT; DIGRP_ONLY_IN_FROZEN_PRE_2_0_PINS",
     "compatibility_aliases": [
       "DIGRC"
     ],
     "claude_selection": {
-      "single_colon": "COUNCIL_AND_EXPLICIT_CONTENT_MODELS"
+      "single_colon": "TASK_DERIVED_WITH_HEADER_OVERRIDES"
     },
     "claude_delimiter_since": "0.15.0",
     "subjective_content_driver": "FORMAL_CONTENT_WHEN_ACTUALLY_REQUIRED",
@@ -114,7 +114,7 @@
     "claude_fee_authority": {
       "since": "2.4.0",
       "council": "SHARED_TASK_COUNCIL_LIMIT_WITHIN_WALLET",
-      "content": "SOURCE_BOUND_MODEL_LIMIT_WITHIN_TASK_AND_WALLET_LIMITS"
+      "content": "USER_OR_PLAN_MODEL_LIMIT_WITHIN_TASK_AND_WALLET_LIMITS"
     },
     "content_model_parameters": {
       "since": "2.4.0",
@@ -126,7 +126,7 @@
       "scope": "CUMULATIVE_PER_TASK_PER_AUTHORIZED_MODEL",
       "default_ceiling_usd_per_model": 1.25,
       "explicit_ceiling": "NONNEGATIVE_DECIMAL_USD",
-      "omitted": "UNAUTHORIZED",
+      "omitted": "SELECTABLE_BY_MAIN_WITHIN_STANDING_ALLOWANCE",
       "invocation_update": "REPLACE_CONTENT_CHOICES_KEEP_COSTS_AND_RESERVATIONS"
     },
     "scarce_budget": {
@@ -185,13 +185,13 @@
       "0"
     ],
     "first_layer_opt_out": "BARE_0_IN_CURRENT_INVOCATION_HEADER",
-    "x_parameter": "BINARY_EXPLICIT_FILE_DELIVERY",
+    "x_parameter": "PLAN_OR_USER_REGISTERED_SELF_FILES_ONLY",
     "court_since": "3.0.0",
     "court_roles_since": "1.5.1",
     "court_prosecution_since": "1.5.2",
     "court_prosecution": "INITIAL_AND_ONE_ROUTINE_CONSOLIDATED_SUPPLEMENT",
     "court_mode_since": "1.6.0",
-    "court_parameter": "BINARY_SOURCE_BOUND_TASK_CHOICE_EXPLICIT_OVERRIDES_NEW_TASK_PRESET",
+    "court_parameter": "TASK_DERIVED_WITH_EXPLICIT_USER_PRIORITY",
     "court_completion": "CURRENT_ISSUE_JUDGMENTS_AND_ACTUAL_REPAIR",
     "court_response_coverage": "AFFECTED_ISSUES",
     "court_context": "PUBLIC_CONTENT_IDENTITY_NOT_SUBMISSION_METADATA",
@@ -247,7 +247,7 @@
     },
     "u0_council_parameter": {
       "since": "1.8.0",
-      "default": 0,
+      "default": "TASK_DERIVED_WITH_EXPLICIT_USER_PRIORITY",
       "enabled": 1,
       "task_scoped": true,
       "fee_authority": false
@@ -367,50 +367,63 @@
       "observer": "PUBLIC_MAIN_ACTIONS_ONLY",
       "publisher": "INDEPENDENT_HOST_CALLBACK_WITH_TRANSCRIPT_READBACK"
     },
-    "delegation_policy": "EXPLICIT_DEEP_ROLE_REQUEST_SUBJECT_TO_HOST_AUTHORITY",
+    "delegation_policy": "EXECUTING_REQUESTS_SELECTED_INDEPENDENT_ROLES",
     "research": {
       "since": "6.0.0",
-      "clock": "EXPLICIT_ONLY",
+      "clock": "MAIN_OR_USER_DURATION",
       "hard_counts": "EXPLICIT_USER_QUANTITIES_ONLY",
       "choice": "MAIN_EVIDENCE_AND_CONSEQUENCE",
       "draft": "MAIN_ONLY",
       "editor": "SCOPED_PUBLIC_DRAFT_ONLY",
       "observer": "READ_ONLY_PUBLIC_EVENTS"
+    },
+    "parameter_authority": {
+      "since": "6.1.0",
+      "source": "EXECUTING",
+      "ordinary": "NONE",
+      "scope": "CURRENT_COMMISSION",
+      "precedence": [
+        "USER_BOUNDARIES",
+        "MAIN_TASK_DERIVATION",
+        "TIER_REFERENCE"
+      ],
+      "host_restrictions_reduce_demand": false,
+      "consent_to_selected_roles": true
     }
   },
   "file_sha256": {
-    "codex/VERSION": "cf3701cb2416e87a99c0e77dbd0518fc4fc27e390f025c024e6ed1c389c928e0",
+    "codex/VERSION": "0fd114b03452dc32b26bcb9f1094cb19bf4e3a477cd04cfe91f4a87e19fac5c1",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "3c8e12e892049fe6f7478313c75dacf343b1b4c87d2621a5335c0df55ab1ac55",
-    "codex/PROTOCOL.md": "ad1dd6be5fd3f965d98906cb2516428e90669d9791acb3ff9b7d737a2f57b0e0",
+    "codex/STARTUP.md": "360988cfd688bdf237403f58ebf294ee31dcaf951e0ff0f9ea404c14e9859346",
+    "codex/PROTOCOL.md": "b6aa4e614843e3ed3e5d4ee34b01093fa021def75d3c20d758d4f2cffa737d56",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
     "codex/EXECUTION.md": "441ec75e726012093fdbd5121efb6f87b51d30408fffa20c18cefa600a12922d",
     "codex/MAIN.md": "e6f4889e6152cc9941c7261fcb14e498f10835a19e51ee3fa88549f9d3b3bbd5",
-    "codex/FOUNDATION.md": "f199ddaba9067df3d8d62bcf977f44fefaf316c93bedcde138a43840305045a1",
+    "codex/FOUNDATION.md": "7f1b36e3cc4d07131fa301d5d0ab55093a18da7bad5c994b7d84ddfe4a60c533",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
     "codex/MULTI_DATABASE.md": "21de62343b821d684e9c984401a3b97f1cd321b785200dc19512e3948981e71f",
     "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "4b61f6fb58aa5e13034b942cb497ec7399f2dd529dfb9a06e8222e3044da3aa0",
-    "codex/PARAMETERS.md": "3166709742d3a430ca7c4b12aa2bf44ab458d87acafac13e17b43d5b31a3ef42",
-    "codex/WORKBENCH.md": "a209ee58270003f51fc8e6a5e0776d60ba54e416c290810ecf5e5e64d1e1bf9e",
+    "codex/HELP.md": "d171527951dca980f3ae5ae046a0b684528caaf09d25887d936fd6b820cca39b",
+    "codex/PARAMETERS.md": "df0fc0af79afc04e1f5cd6900246c1bd00f39541964b761ee6bdf102367c128c",
+    "codex/WORKBENCH.md": "261c4a542e98e2c0524fc90f3f0e82350e8efb9ec60afa0c53748e650c5c0c5d",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
-    "codex/COLLABORATION.md": "350fa6b833a2add004f243ed11f672ef5fc465f62adae326c114831d08528998",
-    "codex/CONSULT.md": "48a4390219bf2d311207204d0e81e2d550cd736c4c6006f3b1317e3561aed028",
+    "codex/COLLABORATION.md": "ad2583a6c64e8cf1493f665a7a7b97a1c0d1906d0a0f30ad0a1beb9987d6680f",
+    "codex/CONSULT.md": "f9de2325cde94d0b83c2076bc4ab13a07dfb27b21e5e17140dfc36e623fe0683",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
-    "codex/PERMISSIONS.md": "f98ca4c315e42d87ef3071f3a805fa8e73415dbed862ba65d059252d200533b6",
-    "codex/DELIVERY.md": "125a25563a82535649445b270d0c9a0acdf87566ca9949a92e5338626eea8416",
-    "codex/RETURN.md": "de0ae909ceda20d1afcb9b7230fbd6f921bde98e196dd2f4dd2f11237dee715a",
-    "codex/EXECUTION_PROTOCOL.json": "2ed923e7e0086c925ad3dc253596bfcc8d7f33035fd9665019b62592f33b9e92",
+    "codex/PERMISSIONS.md": "8ad0d94df2fefd66d20bbdc0972f1febd58b9218f12ea04b6f1151ca496a6222",
+    "codex/DELIVERY.md": "00d95640db7e945a90e99bd0a18463595a16dc3234b9d7fd12ab5868bc70b89e",
+    "codex/RETURN.md": "06fdb299a2643d9dd7546337f02ed205a95d462de367a06642d638a368252e4c",
+    "codex/EXECUTION_PROTOCOL.json": "16adbf313e1b2e62ed19d70693930a93aef0a1f1437fb623995049449327d3ed",
     "codex/COUNCIL.md": "c85131d4b81fe7eb7cea6ae54ed3488b3514137e8adc1f353895cd10f969c55b",
-    "codex/COURT.md": "8ddd3c3ed0932b738692dedf29eaf719071457660432028a8a05be0b14239f0f",
+    "codex/COURT.md": "5d8a0a78bef22be82782011809345dd759ea479f1039b809475444000c8ecd65",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
     "codex/OPENING.md": "f039ed5dce17006bd962b9d4f8854add62c79349a8112e76d35fdc508b48955e",
-    "codex/LIVE.md": "4aca3bcf8b86e043299789a5dba44a5b63e8ca38a20d2e2516dcbfbb80be4afc",
+    "codex/LIVE.md": "cba259c8b7b2c6d7e9c5bdaece23a3b76279d885880a722e78e6226de1b8c2c2",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -440,9 +453,9 @@
     "complex_tasks_raise_investment": true,
     "unit_semantics": "codex/PARAMETERS.md",
     "source_default": "TASK_DERIVED",
-    "time_default": "EXPLICIT_ONLY",
+    "time_default": "TASK_DERIVED",
     "explicit_values_take_precedence": true,
-    "agent_authorization_implied": false,
+    "agent_authorization_implied": true,
     "preset_semantics": "QUALITATIVE_RESEARCH_INTENSITIES",
     "calibration": "TASK_DERIVED_ESTIMATES_PRESERVE_EXPLICIT_REQUIREMENTS",
     "units_keep_responsibility_scope": true,
@@ -556,17 +569,15 @@
       "standard": "Light"
     },
     "default_preset": "Default",
-    "task_defaults": {
-      "X": 0
-    },
+    "task_defaults": {},
     "task_parameters": [
       "X",
       "F",
       "C",
       "U"
     ],
-    "task_defaults_scope": "Infer F/C/U from the assessed task; X is source-bound",
-    "count_defaults": "EXPLICIT_MINIMA_ADAPTIVE_ESTIMATES"
+    "task_defaults_scope": "Main derives every omitted setting after the commission. Tier values are references only.",
+    "count_defaults": "TASK_ESTIMATES_WITH_DISTINCT_ROLE_RESPONSIBILITIES"
   },
   "execution_bundle": {
     "path": "codex/EXECUTION_PROTOCOL.json",

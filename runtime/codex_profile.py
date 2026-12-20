@@ -21,7 +21,7 @@ from .codex_presets import resolve_defaults, preset_catalog
 from .codex_modes import continuous_generation, governed_generation, sixth_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v36'
+PROFILE_PROTOCOL = 'digr-codex-native-v37'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',
@@ -311,7 +311,8 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
             execution_parameters, standalone_x = _formal_invocation_parameters(prelude)
         else:
             execution_parameters, delivery = _invocation_parameters(prelude)
-        depth = resolve_defaults(execution_parameters, preference_only=preference_only,
+        from .codex_modes import autonomous_generation
+        depth = resolve_defaults(execution_parameters, autonomous=autonomous_generation(p_run), preference_only=preference_only,
                                  project_research=project_research,
                                  formal_task_parameters=formal_task_parameters, court_mode=court_mode,
                                  u0_council=u0_council, per_model_content=per_model_content,
@@ -344,6 +345,10 @@ def classify_invocation(message: str, *, p_run: str | None = None) -> dict[str, 
         if not layered:
             selection['work_profile'] = 'CLAUDE_GUIDED' if double else 'EXECUTION'
     return {**base, 'classification': 'EXECUTING', 'task': task,
+            **({'parameter_authority': 'MAIN_WITH_USER_OVERRIDES', 'native_delegation_requested': True,
+                'parameter_status': 'AWAITING_TASK_PLAN',
+                'selection_scope': 'Header limits only. Main may choose omitted roles, content models, budgets and delivery in the current task plan.'}
+               if autonomous_generation(p_run) else {}),
             **selection,
             **({'delivery_explicit': 'X' in depth['explicit_overrides']}
                if formal_task_parameters else {}),
@@ -519,6 +524,9 @@ def refresh_distribution(root: Path) -> dict[str, Any]:
     catalog = preset_catalog(u0_council=u0_council_parameter(installed_pin),
                              continuous=continuous_generation(installed_pin),
                              governed=governed_generation(installed_pin))
+    from .codex_modes import autonomous_generation
+    if autonomous_generation(installed_pin):
+        catalog.update(task_defaults={}, task_defaults_scope='Main derives every omitted setting after the commission. Tier values are references only.')
     manifest['depth_preferences']['presets'] = catalog['presets']
     manifest['depth_preferences']['task_defaults'] = catalog['task_defaults']
     manifest['depth_preferences']['task_parameters'] = catalog['task_parameters']

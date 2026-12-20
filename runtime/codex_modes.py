@@ -43,6 +43,10 @@ def sixth_generation(p_run: str | None) -> bool:
     return _generation(p_run, (6, 0, 0))
 
 
+def autonomous_generation(p_run: str | None) -> bool:
+    return _generation(p_run, (6, 1, 0))
+
+
 @lru_cache(maxsize=1)
 def _installed_version() -> str:
     return (Path(__file__).resolve().parents[1] / 'codex' / 'VERSION').read_text(encoding='utf-8').strip()

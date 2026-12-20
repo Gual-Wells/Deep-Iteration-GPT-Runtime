@@ -504,6 +504,7 @@ runtime/clock_journal.py
 runtime/clock_probe.py
 runtime/codex_allot.py
 runtime/codex_allot_labor.py
+runtime/codex_autonomy.py
 runtime/codex_cc.py
 runtime/codex_chat.py
 runtime/codex_collaboration.py
@@ -976,6 +977,7 @@ tests/test_codex_allot_labor.py
 tests/test_codex_allot_policy.py
 tests/test_codex_allot_primary_model.py
 tests/test_codex_allot_recovery.py
+tests/test_codex_autonomy.py
 tests/test_codex_carrier.py
 tests/test_codex_cc.py
 tests/test_codex_chat_generation.py

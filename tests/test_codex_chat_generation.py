@@ -179,7 +179,7 @@ class ChatGenerationTests(unittest.TestCase):
     def test_kit_retired_for_current_profile(self):
         output = self.base / 'kit'
         with self.assertRaisesRegex(ValueError, 'retired'):
-            export_kit(REPO, output, '6.0.1@' + 'e' * 40)
+            export_kit(REPO, output, '6.1.0@' + 'e' * 40)
         self.assertFalse(output.exists())
 
     def test_normal_chat_cli_and_hook_json_input(self):

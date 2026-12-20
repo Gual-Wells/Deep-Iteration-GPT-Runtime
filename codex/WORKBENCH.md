@@ -1,6 +1,6 @@
-# DIGR 6.0 工作工具手册
+# DIGR 6.1 工作工具手册
 
-## 6.0 正常入口
+## 6.1 正常入口
 
 1. 取得实际 pin，`task create` 后读取真实 `task_uuid`。先按 [LIVE](LIVE.md) 绑定当前会话。`governance preview --root TASK` 读回原始任务与当前补充中的研究机会。无论模型怎样命名范围，`plan` 都会重新核对。
 2. 主线形成计划、前置理解和工作线。只有实际形成独立结论的工作才按独立身份登记。使用下面的派发格式。任务内里程碑与独立返回进入同一个发布循环。
@@ -12,7 +12,7 @@
 在允许独立分工的宿主上，用新上下文 `fork_turns=none` 实际派发。任务名为 actor，context 为 `/root/任务名`。创建请求 message 的首行使用下列格式，将示例值换成实际身份。下一行写清工作委托和必要材料。一个派发只承担一个单位。宿主会核对调用、成功返回的任务名及来自该上下文的 agent_message，不能用普通对话的引用充当回执。
 
 ```text
-DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.0.1@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
+DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.1.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
 ```
 
 D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或其中至少 32 字符的连续原文。显式 V 用两条不同的实际返回。外部协调者的 role 为 coordinator，work 为协作 id，在配置该分工前派发。C1 的 role 分别为 questioner、judge，在 review open 给出 `contexts`、`dispatch_refs`，之后对应工作者的动作附 `worker_result`。
@@ -23,15 +23,15 @@ D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或�
 
 `governance batch` 使用 `{"actions":[...]}`。每项是原工作输入加 action，至多 256 项，按顺序核对并一次写入。任一项无效时整批不生效。只合并同一时点已发生的工作，不能压住实时播报。`start` 后按同一身份 record 或有依据地 abandon。S.n 的 face 取计划中对应来源问题原文，仅有一面时自动匹配。S.r 的 source_id 必须指向同线仍有效的 S.n。F 额外提供任务内 `adoption_evidence`，记录可核对的采用事实。
 
-### 6.0 计划与决定
+### 6.1 计划与决定
 
-governance preview 读回历次有效工作输入、档位和机会提示。结合原件识别哪个选择最值得推敲。governance plan --input PLAN.json 接受以下最小研究示例。
+governance preview 读回历次有效工作输入、档位和机会提示。结合原件识别哪个选择最值得推敲。governance preview --input PLAN.json 只预览完整选择，不保存计划、派发或发送。governance plan --input PLAN.json 登记实际计划。以下示例同时做机制诊断与替代方案发现。
 
 ```json
 {
   "routes": [{"actor":"Main","context":"main","work":"查清旧稿覆盖并修复"}],
   "assessment": {
-    "scope":"research","profile":"diagnosis","reason":"传输成功与最终写入可能分离",
+    "scope":"research","profile":"diagnosis","profiles":["discovery"],"reason":"传输成功与最终写入可能分离",
     "question":"旧结果在哪一步成为当前结果？",
     "alternative":"正常回包也可能绕过版本检查",
     "discriminator":"让先发旧稿在新决定后到达并查看最终提交",
@@ -43,13 +43,17 @@ governance preview 读回历次有效工作输入、档位和机会提示。结�
 
 scope 取 direct、focused、research。直接任务仅需 reason 与 boundary，例如 {"quote":"只改标题","result":"新标题保留原意，正文不变"}。quote 取最新工作输入连续原话。聚焦与研究任务提供 question、alternative、discriminator。profile 取 discovery、diagnosis、construction、argument、creation。可选 axes 的每项可写 work、priority 和 reason。S.priorities 按问题分别指定。复审风险与意图歧义填 review_risk、intent_ambiguity。已有用户定值优先。改计划提交 revision_reason 和 revision_evidence，变更输入后用 carry_units 保留仍成立的已完成部分。随后按真实委托记录前置理解，line create 建立工作线。
 
-先派独立挑战。governance brief --input JSON 接收 line、kind、id、actor、dispatch_ref、question，生成未派发的请求和 dispatch 输入。按真实权限补必要原件后派发。它不附 Main 的判断。dispatch 记录实际回执，record 取实际返回，apply 保存 Main 的处置及依据。外部研究也可提供独立挑战。宿主、用户或实际不可用条件限制独立形成时，计划可写 independence_limit，source 取 host、user、unavailable，并给出 reason。此时必须研究实质反例，仍欠的明示独立工作不得冒充完成。
+Main 可在 assessment 选 preset、profiles 和 parameters。参数示例 `{"M":1,"C":1,"U":1,"B":0,"S":{"r":2,"b":0}}`，也可直接给 N、R、D、V、F、T、S.n、S.t、L、X。S 子项逐个合并。timing 可写 `{"work":1200,"source":300,"reason":"回放和查原始记录"}`，推得 T 为 1500 秒、来源为 300 秒。B 和 S.b 选软硬。M 等于真实 routes 数量。选择 X1 在 assessment.delivery_need 写清本人文件出口用途。用户指定值优先，冲突退回计划。origins 区分 user 和 Main，minima 仅记用户数量，duties 列出需实际处理的职能。
+
+聚焦或研究任务把某一研究职能调至 0，或开放研究关闭 C/U，须写 assessment.omit 对应项，例如 `{"F":{"quote":"仅据本仓库原件","reason":"本次核对指定版本的实现差异，外部项目不能回答"}}`。quote 取真实输入。明确禁用直接服从。开放研究缺少某一已选 D/V 的独立成果，另一项或本地研究无法销账。
+
+先派独立挑战。governance brief --input JSON 接收 line、kind、id、actor、dispatch_ref、question，生成未派发的请求和 dispatch 输入。按真实权限补必要原件后派发。它不附 Main 的判断。dispatch 记录实际回执，record 取实际返回，apply 保存 Main 的处置及依据。外部研究也可提供独立挑战。宿主、用户或实际不可用条件限制独立形成时，计划可写 independence_limit，source 取 host、user、unavailable，并给出 reason。如实记录条件并继续处理，所缺独立工作仍保留。
 
 研究和聚焦任务在比较后用 governance decide 记录 {"line":"M01","actor":"Main","finding":"旧稿在版本检查后仍可写入","challenge":"即使没有网络延迟，同步回放也能产生交错","effect":"将版本检查和候选写入放进同一事务"}。开放研究必须写 challenge。status.next_research 给出当前独立挑战与待处理结果。新决定要先进入候选，line update 取本线最新凭据。直接任务不需要 decide。
 
 只有用户明示的次数按硬数核对。实质成果可直接进入作品。需要计数或保留发现时，record 提供 line/kind/id/actor/result/effect。显式数量与 S、F 用任务内 evidence 路径，估算的 N/R/D/V 可直接附公开结果，独立返回仍须宿主回执。F 提供 project、mechanism、adoption 和 adoption_evidence，失败、弃案、原型或讨论分别用 case 为 failure、rejected、prototype、debate，并以 outcome、case_evidence 说明实际后果。显式 V 要两次实质进展。governance start 标注 required=true 才把开始动作本身当作必须处置的交付依赖。所有已派独立工作均须处理。select-main 比较多个完整候选。每次处置只报告有用的新事实。
 
-**外部协作。** 计划在 `collaborations` 声明每个已知必要范围，字段为 `id/layer/model/coordinator/context/dispatch_ref/scope`。COUNCIL 使用议会 ID，CONTENT 使用首份 exchange ID 或现有 production ID。同一个作者的续答沿原 exchange 根作用域。授权、Split、容量、真实钱包、原文转播与一次发送仍走 Consult/Council 的正常入口。用 `governance collaborations` 从实际交换读回下一步，用 `resolve-collaboration` 绑定实际交换及 `adopted/declined/blocked` 和处理效果。外部作者的结构化未办原件请求沿同线实质回传后才采用。已有回包、部分返回和账目保持各自事实。
+**外部协作。** 计划顶层 council 选择第一层，content_model_ceilings_usd 按需设额，例如 `{"council":false,"content_model_ceilings_usd":{"Claude":2}}`。CONTENT 范围选中的模型未填额度时采用该模型默认参考。用户独立 0 禁第一层，显式模型 0 禁该第二层模型，撤销优先。 计划在 `collaborations` 声明每个已知必要范围，字段为 `id/layer/model/coordinator/context/dispatch_ref/scope`。COUNCIL 使用议会 ID，CONTENT 使用首份 exchange ID 或现有 production ID。同一个作者的续答沿原 exchange 根作用域。授权、Split、容量、真实钱包、原文转播与一次发送仍走 Consult/Council 的正常入口。用 `governance collaborations` 从实际交换读回下一步，用 `resolve-collaboration` 绑定实际交换及 `adopted/declined/blocked` 和处理效果。外部作者的结构化未办原件请求沿同线实质回传后才采用。已有回包、部分返回和账目保持各自事实。
 
 工具负责材料、状态、版本、字节和真实时间边界；Main 负责研究、判断与制作。普通问题直接完成，需要长任务接续时再用这些入口。依本机存储要求选择实际内部路径。
 
@@ -59,7 +63,7 @@ scope 取 direct、focused、research。直接任务仅需 reason 与 boundary�
 
 用 foundation propose 提供 brief 的 goal/results/scope/granularity/basis/dependencies/approach/resources/completion，按实际用途填写 paper_pool_routing。已明确委托用 foundation commission 绑定原话、原 SHA 和无新用户选择的实际理由，不重复申请常规授权。U1 的实际同上下文审视可在 proposal.intent_review 保存 formation/source/conclusion，独立形成另给 actor/dispatch_ref；或使用实际 intent_council。
 
-3.x 的 `line create` 支持旧版默认初始化。6.0 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
+3.x 的 `line create` 支持旧版默认初始化。6.1 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
 
 长任务直接复用 WORK.md。`continuity checkpoint --input STATE.json` 保存 understanding/pending/references/source_ref；`continuity packet` 取回当前委托、理解、候选和材料变化。原生压缩仍由宿主管理，公开笔记不替代或解释隐藏状态。
 
@@ -71,7 +75,7 @@ scope 取 direct、focused、research。直接任务仅需 reason 与 boundary�
 
 见 [PAPER_POOL](PAPER_POOL.md)、[CONSULT](CONSULT.md)、[COUNCIL](COUNCIL.md) 与 [SPLIT](SPLIT.md)。PP dispatch 的 actor=Main 可记录本线自研；实际独立需要真实作者。用户指定原件与来源任务继续完成。
 
-正式外部作者按当前调用头授权，Main 可以直接承担原生研究或比较自己的真实候选。production start 可给 --actor Main 和实际范围来源；没有形成原生候选时不冒称已有，实际外部 candidate 可用于 record-applied。可用完整外部成果直接采用，独立复审按需要请求。每次实际请求沿现有 Split、预算、单次尝试、公开流和对账，不自动发调用。
+正式外部作者按正式委托和有效计划选用，Main 可以直接承担原生研究或比较自己的真实候选。production start 可给 --actor Main 和实际范围来源；没有形成原生候选时不冒称已有，实际外部 candidate 可用于 record-applied。可用完整外部成果直接采用，独立复审按需要请求。每次实际请求沿现有 Split、预算、单次尝试、公开流和对账，不自动发调用。
 
 ## 争点复审与结果返回
 
