@@ -14,7 +14,7 @@ DIGR(Max,0)：从失效案例出发，重做现有实现。
 DIGR(F=6,D=2)：研究可借用的工程机制和有力反例。
 ```
 
-[当前分发](codex/manifest.json) 为 6.0.0。5.0 及更早任务沿原 pin 和对应执行器，不重解释或迁移。根 manifest.json 仍属于另一冻结入口。此版退出 L1.4 与 Chat 配置导出。
+[当前分发](codex/manifest.json) 为 6.0.1。6.0.0 及更早任务沿原 pin 和对应执行器，不重解释或迁移。根 manifest.json 仍属于另一冻结入口。此版退出 L1.4 与 Chat 配置导出。
 
 ## 主要变化
 
@@ -29,7 +29,7 @@ python -B tools/codex.py profile refresh
 python -B tools/codex.py profile check
 python -B -X utf8 -m unittest discover -s tests
 python -B -X utf8 tests/validate_repo.py
-python -B tools/build_release.py --output D:/task/DIGR-6.0.0.zip
+python -B tools/build_release.py --output D:/task/DIGR-6.0.1.zip
 ```
 
 [版本记录](CHANGELOG.md) · [历史 L4 复盘](docs/research/digr-generation-4/RETROSPECTIVE.md)

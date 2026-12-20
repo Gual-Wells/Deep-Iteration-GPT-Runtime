@@ -2,11 +2,12 @@ import base64
 from hashlib import sha256
 import json
 from pathlib import Path
+from unittest.mock import patch
 import tempfile
 import unittest
 
 from runtime.codex_transport import (
-    BRANCH_URL, MANIFEST, REF, REF_URL, REPOSITORY, VERSION, CodexRepositoryTransport, load_acquisition,
+    API, BRANCH_URL, MANIFEST, REF, REF_URL, REPOSITORY, VERSION, CodexRepositoryTransport, load_acquisition,
 )
 from runtime.protocol_pin import raw_file_url
 from runtime.repository_transport import TransportResponse
@@ -64,6 +65,61 @@ class CodexTransportTests(unittest.TestCase):
         self.assertIn('codex/CHARACTER.md', executing.files)
         self.assertIn('codex/PERMISSIONS.md', executing.files)
         self.assertFalse(executing.summary()['run_started'])
+
+    def contents(self, *, wrapped=False):
+        transport = self.fixture(wrapped=wrapped)
+        prefix = raw_file_url(*REPOSITORY.split('/'), SHA, MANIFEST)[:-len(MANIFEST)]
+        for url, body in list(self.responses.items()):
+            if url.startswith(prefix):
+                self.responses[API + '/contents/' + url[len(prefix):] + '?ref=' + SHA] = body
+        with patch('runtime.codex_transport.UrllibDirectFetcher', return_value=transport.fetch):
+            return CodexRepositoryTransport()
+
+    def test_default_cli_uses_contents_without_contacting_raw_host(self):
+        acquired = self.contents(wrapped=True).acquire('execution')
+        self.assertEqual(acquired.sha, SHA)
+        self.assertEqual([c.url for c in self.calls[:2]], [REF_URL, BRANCH_URL])
+        self.assertEqual(len(self.calls), 6)
+        for call in self.calls[2:]:
+            self.assertTrue(call.url.startswith(API + '/contents/codex/'))
+            self.assertTrue(call.url.endswith('?ref=' + SHA))
+            self.assertEqual(call.accept, 'application/vnd.github.raw+json')
+
+    def test_transient_contents_failure_falls_back_once_at_same_sha(self):
+        for cause in ('timeout', 'service'):
+            transport = self.contents()
+            original = transport.fetch
+            def fetch(request):
+                if '/contents/' + VERSION in request.url:
+                    if cause == 'timeout':
+                        raise TimeoutError('deadline')
+                    return TransportResponse(request.url, 503, b'', 'direct_https', 'immutable_sha')
+                return original(request)
+            transport.fetch = fetch
+            result = transport.acquire()
+            self.assertEqual(result.sha, SHA)
+            self.assertEqual(transport.observations[4]['url'], raw_file_url(*REPOSITORY.split('/'), SHA, VERSION))
+            self.assertFalse(transport.observations[3]['success'])
+            self.assertEqual(len(transport.observations), 6)
+
+    def test_no_fallback_for_tampering_or_permanent_failure(self):
+        url = API + '/contents/' + VERSION + '?ref=' + SHA
+        for reason in ('content', 'missing', 'origin'):
+            transport = self.contents()
+            original = transport.fetch
+            def fetch(request):
+                if request.url == url:
+                    if reason == 'content':
+                        return TransportResponse(url, 200, b'0.6.0', 'direct_https', 'immutable_sha')
+                    if reason == 'origin':
+                        return TransportResponse(url, 503, b'', 'search', 'untrusted')
+                    return TransportResponse(url, 404, b'', 'direct_https', 'immutable_sha')
+                return original(request)
+            transport.fetch = fetch
+            with self.assertRaises(ValueError):
+                transport.acquire()
+            self.assertEqual(transport.observations[-1]['url'], url)
+            self.assertEqual(len(transport.observations), 4)
 
     def test_head_disagreement_does_not_read_files(self):
         transport = self.fixture()
