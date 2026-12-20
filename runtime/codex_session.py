@@ -149,11 +149,12 @@ def _line_explicit_parameters(session: Mapping[str, Any]) -> Mapping[str, Any]:
     return explicit
 
 
-def _current_requirements(root: Path, session: Mapping[str, Any]) -> dict:
+def _current_requirements(root: Path, session: Mapping[str, Any], lifecycle=None) -> dict:
     explicit = dict(_line_explicit_parameters(session))
     if continuous_generation(session['P_run']):
         from .codex_lifecycle import load_lifecycle
-        lifecycle = load_lifecycle(root)
+        if lifecycle is None:
+            lifecycle = load_lifecycle(root, projected=False)
         for revision in lifecycle.get('line_parameter_revisions', []):
             if lifecycle['seen_source_refs'].get(revision['source_ref']) != {
                     'message_id': revision['message_id'], 'sha256': revision['sha256']}:
@@ -617,6 +618,8 @@ def task_parameters(root: Path) -> dict[str, Any] | None:
                     result[key + '_source'] = {'value': inferred[key], 'basis': 'CURRENT_TASK_PLAN',
                                               'plan_revision': state['revision']}
             result.update(F_initialized=True, plan_revision=state['revision'])
+            if 'origins' in state['plan']:
+                result.update(plan_origins=state['plan']['origins'], work_required=state['plan']['duties'])
     return result
 
 

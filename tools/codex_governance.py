@@ -18,7 +18,7 @@ def main(argv=None):
     if args.action not in {'status', 'collaborations', 'preview'} and args.input is None:
         parser.error('--input is required for mutations')
     try:
-        if args.action == 'preview':
+        if args.action == 'preview' and args.input is None:
             result = governance.preview(args.root)
         elif args.action == 'status':
             result = governance.status(args.root)
@@ -28,7 +28,9 @@ def main(argv=None):
             supplied = json.loads(args.input.read_text(encoding='utf-8-sig'))
             if not isinstance(supplied, dict):
                 raise ValueError('Supply one JSON object')
-            if args.action == 'brief':
+            if args.action == 'preview':
+                result = governance.configure(args.root, supplied, preview_only=True)
+            elif args.action == 'brief':
                 result = governance.brief(args.root, supplied)
             elif args.action == 'editor-diff':
                 from runtime.codex_presentation import compare

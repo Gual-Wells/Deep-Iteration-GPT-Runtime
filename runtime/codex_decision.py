@@ -42,7 +42,8 @@ def stamp(state, line):
         from .codex_research import _dependencies
         return digest([state['task_uuid'], state['P_run'], line, state['routes'][line],
                        state['selection'], state['plan']['parameters'], state['plan']['decision'],
-                       _dependencies(state, line), state['decisions'].get(line)])
+                       _dependencies(state, line), state['decisions'].get(line),
+                       *([state['plan']] if 'authorization' in state['plan'] else [])])
     return digest({'task': state['task_uuid'], 'pin': state['P_run'], 'line': line,
                    'route': state['routes'][line], 'plan': state['plan'], 'selection': state['selection'],
                    'work': {k: v for k, v in state['units'].items() if v['line'] == line},

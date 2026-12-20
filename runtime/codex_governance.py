@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlsplit
 
 from . import codex_plan, codex_research
-from .codex_modes import sixth_generation
+from .codex_modes import sixth_generation, autonomous_generation
 from .codex_lifecycle import load_lifecycle, require_active
 from .codex_modes import governed_generation, hosted_live_generation, fifth_generation
 from .codex_decision import approval, candidates, comparison, basis
@@ -57,9 +57,11 @@ def _state(root: Path, metadata: Mapping) -> dict | None:
 
 
 def _selection(root: Path, metadata: Mapping, life: Mapping) -> dict:
+    if 'plan_revision' in life:
+        life = load_lifecycle(root, projected=False)
     policy = life.get('claude_policy', {})
     f = _read_json(root / 'task-parameters.json')
-    return {'input': life['task_input_ref'], 'requirements': _current_requirements(root, metadata),
+    return {'input': life['task_input_ref'], 'requirements': _current_requirements(root, metadata, life),
             'F': _governed_f_choice(f, life).get('value', f.get('explicit_parameters', {}).get('F')),
             'C': life.get('court_parameter_source'), 'U': life.get('u0_parameter_source'),
             'X': life.get('x_parameter_source'), 'delivery': life.get('delivery_policy'),
@@ -171,14 +173,14 @@ def _collaborations(root, supplied, life: Mapping, metadata: Mapping, routes: Ma
 
 
 @serialized
-def configure(root: Path, supplied: Mapping) -> dict:
+def configure(root: Path, supplied: Mapping, *, preview_only=False) -> dict:
     """Freeze the task-derived plan. Planning does not start a paid exchange."""
     from .codex_council import _writer
     root, metadata = _session(root)
     if not governed_generation(metadata['P_run']):
         raise ValueError('Execution plans require a 4.0+ pin')
     with _writer(_folder(root)):
-        life = require_active(root)
+        life = require_active(root, projected=False)
         selection = _selection(root, metadata, life)
         explicit = dict(selection['requirements'])
         if selection['F'] is not None:
@@ -203,7 +205,20 @@ def configure(root: Path, supplied: Mapping) -> dict:
             if any(explicit.get('S', {}).get(key, 0) for key in ('n', 'r', 't', 'b')):
                 raise ValueError('Explicit source=off conflicts with a positive S requirement')
             explicit['S'] = {'n': 0, 'r': 0, 't': 0, 'b': 0}
-        if adaptive:
+        autonomous = autonomous_generation(metadata['P_run'])
+        prior = _state(root, metadata)
+        if preview_only and not autonomous:
+            raise ValueError('Provisional task inference requires 6.1 or later')
+        if autonomous:
+            from . import codex_autonomy
+            if not selection['X']['input_explicit']:
+                fixed.pop('X')
+            review = codex_plan.opportunities(root, metadata, life)
+            review['preset_explicit'] = bool(preference.get('preset_explicit') or life.get('research_preset'))
+            plan = codex_autonomy.choose(supplied.get('assessment'), explicit, fixed, review, exclusions, routes)
+            codex_autonomy.resources(plan, supplied, life, prior)
+            life = codex_autonomy.project(life, plan, (prior or {}).get('revision', 0)+1)
+        elif adaptive:
             plan = codex_research.derive(supplied.get('assessment'), explicit, fixed,
                                          codex_plan.opportunities(root, metadata, life), exclusions)
         else:
@@ -213,11 +228,15 @@ def configure(root: Path, supplied: Mapping) -> dict:
                                  review=codex_plan.opportunities(root, metadata, life)
                                  if fifth_generation(metadata['P_run']) else None)
         _parameters(codex_plan.line_parameters(plan), p_run=metadata['P_run'])
+        if preview_only:
+            return {'plan': plan, 'routes': routes, 'committed': False, 'dispatched': False,
+                    'scope': 'Proposed roles and settings. Actual dispatch and delivery are separate.'}
         jobs = _collaborations(root, supplied.get('collaborations', []), life, metadata, routes)
         plan['collaboration_reason'] = text('collaboration decision', supplied.get('collaboration_reason'))
-        if adaptive:
+        if autonomous:
+            plan['opening'] = codex_autonomy.choose_opening(plan, jobs, supplied, selection)
+        elif adaptive:
             plan['opening'] = codex_research.opening(plan, jobs, supplied, selection)
-        prior = _state(root, metadata)
         units = {}
         if prior is not None:
             comparable = {key: {**value, 'disposition': None} for key, value in prior['collaborations'].items()}
@@ -246,6 +265,11 @@ def configure(root: Path, supplied: Mapping) -> dict:
                  'revision': prior['revision'] + 1 if prior else 1, 'selection': selection,
                  'plan': plan, 'routes': routes, 'collaborations': jobs, 'units': units,
                  'main_selection': None, 'revision_basis': revised}
+        if autonomous:
+            # Preserve the first registered self destination even while X is off.
+            frozen = (prior or {}).get('registered_self') or plan['authorization']['delivery']
+            if frozen:
+                state['registered_self'] = frozen
         if fifth_generation(metadata['P_run']):
             state['starts'] = {}
             if adaptive:
@@ -279,7 +303,7 @@ def current(root: Path, metadata: Mapping | None = None, life: Mapping | None = 
     if not governed_generation(metadata['P_run']):
         return None
     state = _state(root, metadata)
-    if state is not None and state['selection'] == _selection(root, metadata, life or load_lifecycle(root)):
+    if state is not None and state['selection'] == _selection(root, metadata, life or load_lifecycle(root, projected=False)):
         return state
     return None
 
@@ -423,6 +447,10 @@ def _record_unit(root: Path, state: dict, action: str, supplied: Mapping) -> Non
         if separate or formation == 'independent':
             if formation != 'independent' or actor == route['actor'] or context == route['context']:
                 raise ValueError('Use a real worker with an independent context for this D/V responsibility')
+        if autonomous_generation(state['P_run']) and any(
+                item['kind'] in ('D','V') and item['kind'] != kind and item.get('context') == context
+                for item in state['units'].values()):
+            raise ValueError('Use distinct contexts for D and V')
         claimed = text('actual dispatch reference', supplied.get('dispatch_ref'))
         if any(item.get('dispatch_ref') == claimed for item in state['units'].values()):
             raise ValueError('One actual dispatch cannot be credited to multiple units')
@@ -675,6 +703,13 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
     open_units = []
     adaptive = sixth_generation(metadata['P_run'])
     limits = state['plan']['minima'] if adaptive else parameters
+    if autonomous_generation(metadata['P_run']):
+        limits = dict(limits, S=dict(limits['S']))
+        for duty in state['plan']['duties']:
+            if duty == 'S':
+                limits['S'].setdefault('n', 1)
+            else:
+                limits.setdefault(duty, 1)
     fifth = fifth_generation(metadata['P_run'])
     faces = {line: {face: {'S.n': 0, 'S.r': 0} for face in state['plan'].get('source_faces', [])}
              for line in state['routes']}
@@ -753,7 +788,7 @@ def status(root: Path, *, verify_evidence: bool = False) -> dict:
         issues.extend(f'{line} {key} {unit_count[line][key]}/{target}'
                       for key, target in targets.items() if unit_count[line][key] < target)
     if unit_count['F'] < limits.get('F', 0):
-        issues.append(f"F {unit_count['F']}/{parameters['F']}")
+        issues.append(f"F {unit_count['F']}/{limits['F']}")
     if parameters['M'] > 1 and state['main_selection'] is None:
         issues.append('Compare the actual complete Main candidates and record the selection')
     elif state['main_selection'] is not None and not checked(state['main_selection']['evidence']):
@@ -798,12 +833,21 @@ def preview(root: Path) -> dict:
     root, metadata = _session(root)
     if not fifth_generation(metadata['P_run']):
         raise ValueError('A task-derived opportunity review requires DIGR 5')
-    life = require_active(root)
+    life = require_active(root, projected=False)
     plan = codex_plan.opportunities(root, metadata, life)
+    if autonomous_generation(metadata['P_run']):
+        plan['authority'] = 'EXECUTING'
+        plan['role_request'] = 'Use distinct independent workers for selected D, V and C roles'
+        plan['preset_explicit'] = bool(metadata['parameter_selection'].get('preset_explicit') or life.get('research_preset'))
     selection = _selection(root, metadata, life)
     plan['source_explicit'] = selection['requirements']
     if selection['F'] is not None:
         plan['source_explicit']['F'] = selection['F']
+    if autonomous_generation(metadata['P_run']):
+        for name in ('X','C','U'):
+            if selection[name].get('input_explicit'):
+                plan['source_explicit'][name] = selection[name]['value']
+        plan['user_collaboration'] = selection['collaboration']
     return plan
 
 

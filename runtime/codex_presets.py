@@ -101,7 +101,7 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                      *, preference_only: bool = False, project_research: bool = True,
                      formal_task_parameters: bool = True, court_mode: bool = True,
                      u0_council: bool = False, per_model_content: bool = False,
-                     continuous: bool = False, council_zero: bool = False, governed: bool = False, adaptive: bool = False) -> dict:
+                     continuous: bool = False, council_zero: bool = False, governed: bool = False, adaptive: bool = False, autonomous: bool = False) -> dict:
     """Read the input for the native interpreter, retaining the old pinned preview."""
     if not isinstance(parameter_text, str):
         raise TypeError("parameter text must be str")
@@ -263,10 +263,10 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
             raise ValueError(key + " must be a nonnegative integer")
     execution_mode(values['L'], continuous=continuous, l4_only=adaptive)
     if adaptive:
-        if explicit.get('B') == 1 and ('T' not in explicit or (soft_target is not None and hard_minimum is None)):
+        if explicit.get('B') == 1 and (('T' not in explicit and not autonomous) or (soft_target is not None and hard_minimum is None)):
             raise ValueError('B=1 needs an explicit duration T or min, never a derived or soft target')
         src = explicit.get('S', {})
-        if src.get('b') == 1 and 't' not in src:
+        if not autonomous and src.get('b') == 1 and 't' not in src:
             raise ValueError('S.b=1 needs an explicit S.t')
     if values["M"] < 1 or values["B"] not in (0, 1):
         raise ValueError("M must be positive and B binary")
@@ -287,10 +287,10 @@ def resolve_defaults(parameter_text: str = "", overrides: Mapping[str, Any] | No
                 "unparsed_tokens": unparsed,
                 **({"source_policy": source_policy} if adaptive else {}),
                 "source_default": "TASK_DERIVED" if adaptive else "AUTO" if chosen == "Light" else "REQUIRED",
-                "time_default": "EXPLICIT_ONLY" if adaptive else "HARD_MINIMA_ONLY" if governed and values['L'] == '1.4' else "TASK_DERIVED_SOFT",
+                "time_default": "TASK_DERIVED" if autonomous else "EXPLICIT_ONLY" if adaptive else "HARD_MINIMA_ONLY" if governed and values['L'] == '1.4' else "TASK_DERIVED_SOFT",
                 **({'research_intensity': INTENSITIES[chosen],
                     'soft_time_target': soft_target,
-                    'count_defaults': 'EXPLICIT_MINIMA_ADAPTIVE_ESTIMATES' if adaptive else 'TASK_CALIBRATION_REQUIRED' if governed else 'ZERO_MINIMA_NOT_ZERO_WORK',
+                    'count_defaults': 'TASK_ESTIMATES_WITH_DISTINCT_ROLE_RESPONSIBILITIES' if autonomous else 'EXPLICIT_MINIMA_ADAPTIVE_ESTIMATES' if adaptive else 'TASK_CALIBRATION_REQUIRED' if governed else 'ZERO_MINIMA_NOT_ZERO_WORK',
                     'estimate_revision': 'REASONED_TASK_ADJUSTMENT_PRESERVES_EXPLICIT_REQUIREMENTS'} if continuous else {}),
                 "scope": "Preference and explicit input only; Main supplies the initial effective parameters"}
     return {"preset": chosen, "preset_explicit": bool(selected), "parameters": values,

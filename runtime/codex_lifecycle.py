@@ -297,7 +297,7 @@ def _apply_u0_selection(value: dict, metadata: Mapping[str, Any],
     value['u0_parameter_source'] = source
 
 
-def load_lifecycle(root: Path) -> dict[str, Any]:
+def load_lifecycle(root: Path, *, projected=True) -> dict[str, Any]:
     """Read finite current source/state. Legacy absence is explicitly unmanaged."""
     from .codex_session import _read_json, _session
     root, metadata = _session(root)
@@ -396,11 +396,19 @@ def load_lifecycle(root: Path) -> dict[str, Any]:
     if value['status'] in TERMINAL and not value.get('closure'):
         raise ValueError('terminal lifecycle lacks its actual close record')
     value['managed'] = True
+    if projected:
+        from .codex_modes import autonomous_generation
+        if autonomous_generation(metadata['P_run']):
+            from .codex_governance import current
+            state = current(root, metadata, value)
+            if state:
+                from .codex_autonomy import project
+                return project(value, state['plan'], state['revision'])
     return value
 
 
 def _managed(root: Path) -> tuple[Path, dict[str, Any]]:
-    value = load_lifecycle(root)
+    value = load_lifecycle(root, projected=False)
     if value.get('managed') is False:
         raise ValueError('legacy session has no managed lifecycle; use its pinned toolchain')
     return Path(root).resolve(), value
@@ -408,15 +416,17 @@ def _managed(root: Path) -> tuple[Path, dict[str, Any]]:
 
 def _save(root: Path, value: dict[str, Any]) -> dict[str, Any]:
     from .codex_session import _write_json
+    if 'plan_revision' in value:
+        raise ValueError('Do not persist a derived plan as a user instruction')
     value['revision'] += 1
     value['updated_wall_ns'] = time.time_ns()
     _write_json(root / 'lifecycle.json', value)
     return value
 
 
-def require_active(root: Path) -> dict[str, Any]:
+def require_active(root: Path, *, projected=True) -> dict[str, Any]:
     """Check the current disk state; ending/recovering never calls this gate."""
-    value = load_lifecycle(root)
+    value = load_lifecycle(root, projected=projected)
     if value.get('managed') is False:
         return value
     if value['status'] != 'ACTIVE':
@@ -429,7 +439,7 @@ def require_active(root: Path) -> dict[str, Any]:
 def _bind_task_parameter_input(root: Path, *, source: Mapping[str, Any]) -> dict[str, Any]:
     """Anchor an actual handled parameter revision, never Main's inference."""
     from .codex_session import formal_task_parameters
-    value = require_active(root)
+    value = require_active(root, projected=False)
     if not formal_task_parameters(value['P_run']):
         raise ValueError('task parameter source binding requires the new pinned parameter contract')
     current = value['current_message']
@@ -478,6 +488,8 @@ def consume_decision_message(root: Path, *, message_id: int, user_text: str,
     sources are readable/idempotent rather than forged into another message.
     """
     value = require_open_decision(root, user_text=user_text, source=source)
+    if 'plan_revision' in value:
+        value = load_lifecycle(root, projected=False)
     if value.get('managed') is False:
         return value
     if kind not in {'answer', 'confirm', 'revoke'}:

@@ -1,4 +1,4 @@
-# DIGR 6.0　启动与恢复
+# DIGR 6.1　启动与恢复
 
 本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。独立命令行优先用 GitHub Contents API 读取同一完整 SHA 的原始文件。仅在网络或服务可用性故障时改走该 SHA 的 Raw。不得以换来源掩盖身份、散列或内容错误。
 
@@ -6,9 +6,9 @@
 
 通过 `host run --pin P_run` 选择已核验的精确分发再执行任务命令。当前分发缺失、pin 或入口字节不合时先修复选择，勿以本机默认旧解释器重解当前输入。绑定 [LIVE](LIVE.md) 的实际对话后，以原生首段验证发布能力，再启动已授权的付费请求。
 
-无未结束任务时，普通协议讨论为 NATIVE，精确 DIGR/help 为 HELP，损坏参数或空任务为 INVALID。三者不建立深执行、费用或时长权利。完整 DIGR(参数)：任务为 EXECUTING，分隔符为单枚半角或全角冒号。支持 N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U、Claude/Gemini/Grok 和独立 0。0 只关闭第一层外部协作。X/C/U 二值。新任务仅支持 L=4，省略 L 即可。DO: 或 DO：只接未结束任务。
+无未结束任务时，普通协议讨论为 NATIVE，精确 DIGR/help 为 HELP，损坏参数或空任务为 INVALID。三者不建立深执行、费用或时长权利。DIGR：任务 或完整 DIGR(参数)：任务为 EXECUTING，分隔符为单枚半角或全角冒号。支持 N/T/R/B/S(n,t,r,b)/D/V/L/M/X/F/C/U、Claude/Gemini/Grok 和独立 0。0 只关闭第一层外部协作。X/C/U 二值。新任务仅支持 L=4，省略 L 即可。DO: 或 DO：只接未结束任务。
 
-EXECUTING 同 SHA 取得 entrypoint 与全部 core，核对 execution_bundle 及全部成员字节。通读 PROTOCOL。先绑定真实发布会话。governance preview 取回委托和修订，按实际材料选择投入。开放问题在路线定型之前取得独立挑战，使用 WORKBENCH 的 DIGR-WORK 派发格式。交付前以 Main 的当前决定和实际候选为准。具体工作、完整性和投入判断沿 EXECUTION、PARAMETERS。
+EXECUTING 同 SHA 取得 entrypoint 与全部 core，核对 execution_bundle 及全部成员字节。通读 PROTOCOL。正式调用委托 Main 推导所有未指定参数及相应职能，要求按实际选择派发独立子代理并处理返回。调用头可以留空。分类结果 AWAITING_TASK_PLAN 只记录用户设置和计划前状态。COUNCIL_ONLY、档位中的 0 或未指定模型均不限制 Main 在计划中自主选用相应职能。用户明确禁用或撤销始终有效。先绑定真实发布会话。governance preview 取回委托和修订，按实际材料选择投入。governance preview --input PLAN.json 可无副作用预看整份选择，plan 登记后供各执行入口使用。开放问题在路线定型之前取得独立挑战，使用 WORKBENCH 的 DIGR-WORK 派发格式。交付前以 Main 的当前决定和实际候选为准。具体工作、完整性和投入判断沿 EXECUTION、PARAMETERS。
 
 外部调用按当前授权和任务价值决定。计划使用时，在发送前通过 profile quotes 读取相关公共报价，在进展中注明来源、时间和单位，核对可用额。纯原生任务不查询报价。缺价保留受影响边界，继续能做的部分。
 

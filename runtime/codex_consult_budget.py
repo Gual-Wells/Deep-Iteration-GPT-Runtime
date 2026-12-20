@@ -586,6 +586,10 @@ def resolve(root: Path, session: Mapping[str, Any], lifecycle: Mapping[str, Any]
         authority = {'kind': 'STANDING_CLAUDE_LAYER_LIMIT', 'mode': mode, 'message_id': policy['message_id'],
                      'source_ref': policy['source']['source_ref'], 'source_sha256': policy['source']['sha256'],
                      'input_ref': input_ref, 'layer': layer, **layer_limit}
+        if 'plan_revision' in lifecycle:
+            authority['plan_revision'] = lifecycle['plan_revision']
+            authority['parameter_origin'] = (policy['model_origins'][layer_limit['content_model']]
+                                             if layer == 'CONTENT' else policy['council_origin'])
         production = _attempt_production(root, session, lifecycle, attempt, model)
         if production is not None:
             authority['production'] = production
