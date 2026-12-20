@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "vultr",
+  "name": "Vultr",
+  "version": "1.0.0",
+  "managedBy": "DIGR",
+  "adoptedOn": "2026-12-20",
+  "privateData": "outside-repository",
+  "entrypoints": {
+    "cli": "tools/codex_vultr.py",
+    "client": "addons/vultr/client.py",
+    "leases": "addons/vultr/leases.py",
+    "jobs": "addons/vultr/jobs.py"
+  },
+  "readme": "addons/vultr/README.md"
+}

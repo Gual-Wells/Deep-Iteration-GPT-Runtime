@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One source-checkout CLI for the Codex profile and work tools.
 
-Only explicit consult call or council run-round sends configured model requests.
+Use addons for the installed extensions, including compute and text delegation.
 There is no native-agent scheduler or permission escalation.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ from runtime.codex_lifecycle import (
 
 TOOL_GROUPS = ('profile', 'workbench', 'experience', 'timeline', 'return', 'visits',
                'paper-pool', 'cc', 'delivery', 'consult', 'council', 'production', 'usage',
-               'allot', 'live', 'court', 'review', 'continuity', 'main', 'governance', 'host')
+               'allot', 'live', 'court', 'review', 'continuity', 'main', 'governance', 'host', 'addons', 'vultr')
 
 
 def read_object(path: Path) -> dict:

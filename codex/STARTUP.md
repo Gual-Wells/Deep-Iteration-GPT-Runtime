@@ -1,4 +1,4 @@
-# DIGR 6.1　启动与恢复
+# DIGR 6.2　启动与恢复
 
 本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。独立命令行优先用 GitHub Contents API 读取同一完整 SHA 的原始文件。仅在网络或服务可用性故障时改走该 SHA 的 Raw。不得以换来源掩盖身份、散列或内容错误。
 
@@ -13,6 +13,10 @@ EXECUTING 同 SHA 取得 entrypoint 与全部 core，核对 execution_bundle 及
 外部调用按当前授权和任务价值决定。计划使用时，在发送前通过 profile quotes 读取相关公共报价，在进展中注明来源、时间和单位，核对可用额。纯原生任务不查询报价。缺价保留受影响边界，继续能做的部分。
 
 已有明确委托直接执行，无重要未决选择时不重复要求确认。知识和候选的恢复沿 CONTINUITY，协作及 Main 宿主沿 COLLABORATION/MAIN。及时报告实质发现与实际外部公开增量。C1 走争点复审，正常返回用 schema 4，按真实完成与交付收口。
+
+## 主线直接使用附属项目
+
+根据任务需要直接动用同版工具。论文检索用 Paper Pool，跨轮反例与选题用论文海选，资源归属和归档用多联数据库，独立文本工作可用 OpenAI Delegate，远端算力用 Vultr。无需等用户点名。`addons` 和 `governance preview` 给出实际入口。按需取 addons 或 vultr 模块，不增加启动时网络请求。
 
 ## 同 pin 按需模块
 

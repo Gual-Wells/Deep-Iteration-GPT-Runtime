@@ -78,13 +78,18 @@ def select_executor(registry: Path, pin: str) -> dict:
     if (index['source_commit'], index['source_tree']) != (commit, entry.get('source_tree')):
         raise ValueError('The executor inventory belongs to another commit or tree')
     files = _inventory(index)
+    code = {'runtime', 'tools', 'codex'}
+    if tuple(map(int, version.split('.'))) >= (6,2,0):
+        code.add('addons')
+        if not {'addons/index.json','addons/vultr/client.py','tools/codex_vultr.py'} <= files.keys():
+            raise ValueError('Missing add-on files in executor inventory')
     for path, expected in files.items():
         rel = PurePosixPath(path)
-        if rel.parts[0] in {'runtime', 'tools', 'codex'}:
+        if rel.parts[0] in code:
             actual = _literal(root.joinpath(*rel.parts)).read_bytes()
             if sha256(actual).hexdigest() != expected['sha256']:
                 raise ValueError(f'Executor bytes changed: {path}')
-    for directory in ('runtime', 'tools'):
+    for directory in code - {'codex'}:
         for folder, directories, names in os.walk(_literal(root / directory), followlinks=False):
             for child in directories:
                 _literal(Path(folder) / child)
