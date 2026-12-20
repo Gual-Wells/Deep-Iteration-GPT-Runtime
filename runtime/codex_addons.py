@@ -17,7 +17,10 @@ def entry(name):
 
 
 def check(root):
-    rows = json.loads((root/'addons/index.json').read_text(encoding='utf8'))
+    index = root / 'addons/index.json'
+    if not index.is_file():
+        raise ValueError('Missing DIGR add-on catalog in the executable distribution')
+    rows = json.loads(index.read_text(encoding='utf8'))
     ids = [item['id'] for item in rows]
     if len(set(ids)) != len(rows) or set(ids) != {
             'paper-pool','paper-scout','multi-database','openai-delegate','vultr'}:

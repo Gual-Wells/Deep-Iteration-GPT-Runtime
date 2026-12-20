@@ -87,6 +87,10 @@ class Addons(unittest.TestCase):
         self.assertFalse((self.root/leases.MARKER).exists())
         self.assertFalse(list((self.folder/'digr-codex').iterdir()))
 
+    def test_installed_catalog_is_required_for_full_distribution(self):
+        with self.assertRaisesRegex(ValueError,'Missing DIGR add-on catalog'):
+            check(self.folder)
+
     def test_regional_rate_gpu_and_missing_price(self):
         self.assertEqual(self.offer['compute_estimate_usd'], '0.19')
         self.assertEqual(client.quote(self.cloud,region='sea',minutes=61)['compute_estimate_usd'],'0.38')

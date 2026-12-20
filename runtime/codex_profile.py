@@ -499,8 +499,10 @@ def verify_distribution(root: Path) -> dict[str, Any]:
         raw.decode('utf-8')
         if sha256(raw).hexdigest() != hashes[rel]:
             raise ValueError(f'profile file hash mismatch: {rel}')
-    from .codex_addons import check
-    check(root)
+    # A standalone instruction slice can be refreshed without installing the host tools.
+    if (root / 'tools/codex.py').is_file():
+        from .codex_addons import check
+        check(root)
     # This validates local transport bytes, not a live repository acquisition.
     verify_execution_bundle((root / layout['execution_bundle']).read_bytes(),
         commit_sha='0' * 40, manifest_bytes=(root / 'codex/manifest.json').read_bytes(),
