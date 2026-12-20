@@ -21,7 +21,7 @@ from .codex_presets import resolve_defaults, preset_catalog
 from .codex_modes import continuous_generation, governed_generation, sixth_generation
 from .codex_student_study import CATALOG_PATH, LIBRARY_PREFIX, POLICY_PATH, read_catalog
 
-PROFILE_PROTOCOL = 'digr-codex-native-v37'
+PROFILE_PROTOCOL = 'digr-codex-native-v38'
 PROFILE_CORE = (
     'codex/CONSTITUTION.md',
     'codex/CONTINUITY.md',
@@ -38,6 +38,8 @@ FEATURE_MODULES = {
     'council': ['codex/COUNCIL.md', 'codex/CONSULT.md', 'codex/SPLIT.md', 'codex/USAGE.md'],
     'court': ['codex/COURT.md'], 'paper-pool': ['codex/PAPER_POOL.md'],
     'multi-database': ['codex/MULTI_DATABASE.md'],
+    'addons': ['codex/ADDONS.md'],
+    'vultr': ['codex/ADDONS.md', 'codex/VULTR.md'],
     'student-study': [POLICY_PATH, CATALOG_PATH],
     'community-cry': ['codex/COMMUNITY_CRY.md', 'codex/COMMUNITY_CRY.json'],
     'main': ['codex/MAIN.md'],
@@ -56,6 +58,7 @@ PROFILE_FILES = (
     'codex/FOUNDATION.md',
     'codex/PAPER_POOL.md',
     *FEATURE_MODULES['multi-database'],
+    *FEATURE_MODULES['vultr'],
     'codex/COMMUNITY_CRY.md',
     'codex/COMMUNITY_CRY.json',
     POLICY_PATH,
@@ -496,6 +499,10 @@ def verify_distribution(root: Path) -> dict[str, Any]:
         raw.decode('utf-8')
         if sha256(raw).hexdigest() != hashes[rel]:
             raise ValueError(f'profile file hash mismatch: {rel}')
+    # A standalone instruction slice can be refreshed without installing the host tools.
+    if (root / 'tools/codex.py').is_file():
+        from .codex_addons import check
+        check(root)
     # This validates local transport bytes, not a live repository acquisition.
     verify_execution_bundle((root / layout['execution_bundle']).read_bytes(),
         commit_sha='0' * 40, manifest_bytes=(root / 'codex/manifest.json').read_bytes(),

@@ -2,21 +2,36 @@
   {
     "id": "paper-pool",
     "name": "Paper Pool",
-    "path": "codex/PAPER_POOL.md"
+    "path": "codex/PAPER_POOL.md",
+    "use": "论文、方法、对照与原始来源",
+    "example": "addons paper-pool search --term TERM"
   },
   {
     "id": "multi-database",
     "name": "多联数据库",
-    "path": "addons/multi-database/README.md"
+    "path": "addons/multi-database/README.md",
+    "use": "数据归属、跨机取回与实验系列归档",
+    "example": "addons multi-database show OWNER"
   },
   {
     "id": "paper-scout",
     "name": "论文海选",
-    "path": "addons/paper-scout/README.md"
+    "path": "addons/paper-scout/README.md",
+    "use": "同一问题的历轮候选、反例、已知条件和下一项试验",
+    "example": "addons paper-scout --db DB recall QUERY"
   },
   {
     "id": "openai-delegate",
     "name": "OpenAI Delegate",
-    "path": "addons/openai-delegate/README.md"
+    "path": "addons/openai-delegate/README.md",
+    "use": "给独立文本任务、备选论证或复核选择已绑定的 API",
+    "example": "addons openai-delegate estimate"
+  },
+  {
+    "id": "vultr",
+    "name": "Vultr",
+    "path": "addons/vultr/README.md",
+    "use": "并行实验、远端 Linux 环境、CPU、内存或 GPU 需求",
+    "example": "addons vultr plans --region sea --cpu 8"
   }
 ]

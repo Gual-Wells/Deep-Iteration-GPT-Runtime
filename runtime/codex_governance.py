@@ -10,7 +10,8 @@ import re
 from urllib.parse import urlsplit
 
 from . import codex_plan, codex_research
-from .codex_modes import sixth_generation, autonomous_generation
+from .codex_modes import sixth_generation, autonomous_generation, addon_generation
+from .codex_addons import catalog
 from .codex_lifecycle import load_lifecycle, require_active
 from .codex_modes import governed_generation, hosted_live_generation, fifth_generation
 from .codex_decision import approval, candidates, comparison, basis
@@ -230,6 +231,7 @@ def configure(root: Path, supplied: Mapping, *, preview_only=False) -> dict:
         _parameters(codex_plan.line_parameters(plan), p_run=metadata['P_run'])
         if preview_only:
             return {'plan': plan, 'routes': routes, 'committed': False, 'dispatched': False,
+                    **({'addons': catalog()} if addon_generation(metadata['P_run']) else {}),
                     'scope': 'Proposed roles and settings. Actual dispatch and delivery are separate.'}
         jobs = _collaborations(root, supplied.get('collaborations', []), life, metadata, routes)
         plan['collaboration_reason'] = text('collaboration decision', supplied.get('collaboration_reason'))
@@ -848,6 +850,8 @@ def preview(root: Path) -> dict:
             if selection[name].get('input_explicit'):
                 plan['source_explicit'][name] = selection[name]['value']
         plan['user_collaboration'] = selection['collaboration']
+    if addon_generation(metadata['P_run']):
+        plan['addons'] = catalog()
     return plan
 
 

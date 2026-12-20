@@ -1,6 +1,10 @@
-# DIGR 6.1 工作工具手册
+# DIGR 6.2 工作工具手册
 
-## 6.1 正常入口
+## 附属项目
+
+`addons` 显示全部项目，`addons ID` 读说明位置，`addons ID 参数` 直接使用同版工具。`vultr` 为算力入口的短写。Main 在任何需要时调用，已有绑定沿用。`governance preview` 给出同一目录。见 [主线选用](ADDONS.md) 和 [计算作业](VULTR.md)。
+
+## 6.2 正常入口
 
 1. 取得实际 pin，`task create` 后读取真实 `task_uuid`。先按 [LIVE](LIVE.md) 绑定当前会话。`governance preview --root TASK` 读回原始任务与当前补充中的研究机会。无论模型怎样命名范围，`plan` 都会重新核对。
 2. 主线形成计划、前置理解和工作线。只有实际形成独立结论的工作才按独立身份登记。使用下面的派发格式。任务内里程碑与独立返回进入同一个发布循环。
@@ -12,7 +16,7 @@
 在允许独立分工的宿主上，用新上下文 `fork_turns=none` 实际派发。任务名为 actor，context 为 `/root/任务名`。创建请求 message 的首行使用下列格式，将示例值换成实际身份。下一行写清工作委托和必要材料。一个派发只承担一个单位。宿主会核对调用、成功返回的任务名及来自该上下文的 agent_message，不能用普通对话的引用充当回执。
 
 ```text
-DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.1.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
+DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.2.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
 ```
 
 D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或其中至少 32 字符的连续原文。显式 V 用两条不同的实际返回。外部协调者的 role 为 coordinator，work 为协作 id，在配置该分工前派发。C1 的 role 分别为 questioner、judge，在 review open 给出 `contexts`、`dispatch_refs`，之后对应工作者的动作附 `worker_result`。
@@ -23,7 +27,7 @@ D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或�
 
 `governance batch` 使用 `{"actions":[...]}`。每项是原工作输入加 action，至多 256 项，按顺序核对并一次写入。任一项无效时整批不生效。只合并同一时点已发生的工作，不能压住实时播报。`start` 后按同一身份 record 或有依据地 abandon。S.n 的 face 取计划中对应来源问题原文，仅有一面时自动匹配。S.r 的 source_id 必须指向同线仍有效的 S.n。F 额外提供任务内 `adoption_evidence`，记录可核对的采用事实。
 
-### 6.1 计划与决定
+### 6.2 计划与决定
 
 governance preview 读回历次有效工作输入、档位和机会提示。结合原件识别哪个选择最值得推敲。governance preview --input PLAN.json 只预览完整选择，不保存计划、派发或发送。governance plan --input PLAN.json 登记实际计划。以下示例同时做机制诊断与替代方案发现。
 
@@ -63,7 +67,7 @@ Main 可在 assessment 选 preset、profiles 和 parameters。参数示例 `{"M"
 
 用 foundation propose 提供 brief 的 goal/results/scope/granularity/basis/dependencies/approach/resources/completion，按实际用途填写 paper_pool_routing。已明确委托用 foundation commission 绑定原话、原 SHA 和无新用户选择的实际理由，不重复申请常规授权。U1 的实际同上下文审视可在 proposal.intent_review 保存 formation/source/conclusion，独立形成另给 actor/dispatch_ref；或使用实际 intent_council。
 
-3.x 的 `line create` 支持旧版默认初始化。6.1 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
+3.x 的 `line create` 支持旧版默认初始化。6.2 的实际工作线由当前任务计划确定参数和负责人。各历史 pin 沿原版本处理。
 
 长任务直接复用 WORK.md。`continuity checkpoint --input STATE.json` 保存 understanding/pending/references/source_ref；`continuity packet` 取回当前委托、理解、候选和材料变化。原生压缩仍由宿主管理，公开笔记不替代或解释隐藏状态。
 

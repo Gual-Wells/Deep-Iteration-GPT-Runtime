@@ -1,7 +1,7 @@
 {
   "name": "DIGR Continuous Research — Codex",
-  "version": "6.1.0",
-  "protocol": "digr-codex-native-v37",
+  "version": "6.2.0",
+  "protocol": "digr-codex-native-v38",
   "status": "stable",
   "language": "zh-CN",
   "version_path": "codex/VERSION",
@@ -389,14 +389,20 @@
       ],
       "host_restrictions_reduce_demand": false,
       "consent_to_selected_roles": true
+    },
+    "addons": {
+      "catalog": "addons/index.json",
+      "activation": "MAIN_SELECTS_BY_TASK_NEED",
+      "credential_storage": "HOST_ONLY",
+      "implicit_cost_on_discovery": false
     }
   },
   "file_sha256": {
-    "codex/VERSION": "0fd114b03452dc32b26bcb9f1094cb19bf4e3a477cd04cfe91f4a87e19fac5c1",
+    "codex/VERSION": "143d44a26fb0a34265b64a4b268daa11cd45a7200d8c4b23b844cc3028cff6db",
     "codex/AGENTS.light.md": "5abd877bc2f684ce54e34bbefcc9da17a0c00e1c8bbdadfa5a7f1aadcb700abd",
     "codex/ROUTER.experimental.txt": "45b6e2a6f06c9c7ee11845b7873f7ddb526ea1609bc6951f897eaebde85bd290",
-    "codex/STARTUP.md": "360988cfd688bdf237403f58ebf294ee31dcaf951e0ff0f9ea404c14e9859346",
-    "codex/PROTOCOL.md": "b6aa4e614843e3ed3e5d4ee34b01093fa021def75d3c20d758d4f2cffa737d56",
+    "codex/STARTUP.md": "fb6020200a8b65e7fa726bff52f1241d19e2bc28ba237ffa1a495579f14ef8a8",
+    "codex/PROTOCOL.md": "ea5d0b4ad1be852a9cb37dd3419896506c5638b5160610a109571c4c425a7fd6",
     "codex/CONSTITUTION.md": "c78164f62eaa8723a4201e02f2c1b1090076a220d4f880f49635b7438bf56dee",
     "codex/CONTINUITY.md": "3765b8a60b435579b4cd186eca0c91c577b01a481d7dfc258f7a3d86d326f7eb",
     "codex/EXECUTION.md": "441ec75e726012093fdbd5121efb6f87b51d30408fffa20c18cefa600a12922d",
@@ -404,26 +410,28 @@
     "codex/FOUNDATION.md": "7f1b36e3cc4d07131fa301d5d0ab55093a18da7bad5c994b7d84ddfe4a60c533",
     "codex/PAPER_POOL.md": "ed0da538b613fb9c0812dbc0cc2895d7471151ad31d6b70653b0c5e757e0121e",
     "codex/MULTI_DATABASE.md": "21de62343b821d684e9c984401a3b97f1cd321b785200dc19512e3948981e71f",
+    "codex/ADDONS.md": "7305ddee51ef03f545a45f6912a74587f671cd2c4467200558ae1500c81972fa",
+    "codex/VULTR.md": "6ae721509b481a2bc5ec3bf8be3397d65835725ceb4a0c67556f23b0c75e919e",
     "codex/COMMUNITY_CRY.md": "62069b440aa1a2eabc836173c03f1b3255e27152eea45ce2c66ba188df2a5a04",
     "codex/COMMUNITY_CRY.json": "f8a4487fa9f9988fe81f5c7541283951ba77e7a1f145b00d62b42529713cfd04",
     "codex/STUDENT_STUDY.md": "c34b49037983964b3bccbd18e286570fe4dd0154b3b107a54e2c79922db28ac7",
     "codex/METHOD.md": "9004b15d19c6012da4f39b56951b32def0bcc486be030bb6f293ee2e95d9a1ed",
-    "codex/HELP.md": "d171527951dca980f3ae5ae046a0b684528caaf09d25887d936fd6b820cca39b",
-    "codex/PARAMETERS.md": "df0fc0af79afc04e1f5cd6900246c1bd00f39541964b761ee6bdf102367c128c",
-    "codex/WORKBENCH.md": "261c4a542e98e2c0524fc90f3f0e82350e8efb9ec60afa0c53748e650c5c0c5d",
+    "codex/HELP.md": "e2bfc3a3393bcf1bd12635581f299f300978d719cdd81d7ae3c2555811374440",
+    "codex/PARAMETERS.md": "2cc77f36e857fb1f27248e0b529ad2cb9e9b813db77562c284658f23b6fcf2f6",
+    "codex/WORKBENCH.md": "9decc2700a367997dc4ac9530ff1ea96d3f1caf5a19575452d38438546848a9b",
     "codex/CHARACTER.md": "5d016d30092633e45ba3450be82f9dc5af11859faf73f9f41d49e8bd563afbfa",
-    "codex/COLLABORATION.md": "ad2583a6c64e8cf1493f665a7a7b97a1c0d1906d0a0f30ad0a1beb9987d6680f",
-    "codex/CONSULT.md": "f9de2325cde94d0b83c2076bc4ab13a07dfb27b21e5e17140dfc36e623fe0683",
+    "codex/COLLABORATION.md": "280d557b9d79f1246c65c4c8a5d678e068a59a11a23bfc32a967385b151566ca",
+    "codex/CONSULT.md": "6ab1df802754107d0f8e6c172161365a532f4e690dcba6bd014281371cc54ed9",
     "codex/SPLIT.md": "1d9782ac656a4030ec2e643811988315838fff52a1bfc320e667b7ea8344fb8f",
     "codex/PERMISSIONS.md": "8ad0d94df2fefd66d20bbdc0972f1febd58b9218f12ea04b6f1151ca496a6222",
     "codex/DELIVERY.md": "00d95640db7e945a90e99bd0a18463595a16dc3234b9d7fd12ab5868bc70b89e",
-    "codex/RETURN.md": "06fdb299a2643d9dd7546337f02ed205a95d462de367a06642d638a368252e4c",
-    "codex/EXECUTION_PROTOCOL.json": "16adbf313e1b2e62ed19d70693930a93aef0a1f1437fb623995049449327d3ed",
+    "codex/RETURN.md": "167bf5a9bbe874572ddbe4c9e721438f2bce25dad1a21b4ea220f2ddad8bbf67",
+    "codex/EXECUTION_PROTOCOL.json": "2dcd539caddaddef98ef02da1d20e62752f843feca47d3b12f3191fcb37f76b1",
     "codex/COUNCIL.md": "c85131d4b81fe7eb7cea6ae54ed3488b3514137e8adc1f353895cd10f969c55b",
-    "codex/COURT.md": "5d8a0a78bef22be82782011809345dd759ea479f1039b809475444000c8ecd65",
+    "codex/COURT.md": "05634504310950ea6c47c9f3ce1406acf0248c30f3b446a455c3b5c6e34e5548",
     "codex/USAGE.md": "2519e444ab9f985107280ff9fd46e2a830df6a998198c778f8d3377a2971d0ef",
     "codex/OPENING.md": "f039ed5dce17006bd962b9d4f8854add62c79349a8112e76d35fdc508b48955e",
-    "codex/LIVE.md": "cba259c8b7b2c6d7e9c5bdaece23a3b76279d885880a722e78e6226de1b8c2c2",
+    "codex/LIVE.md": "429d43e091dac19180f2aa17a6bde452dc70a4f60b6e80b126ff74a7fdead73c",
     "codex/student-study/catalog.json": "463181bb7fc4f07c9fe3929fd6e508c9b1183fdfb20f1fd050055928494c98fc",
     "codex/student-study/skills/open-book-exam-study/SKILL.md": "477a19ba3e9db2e6d03c40918fc949f41a145cfda3f31b86811e9b3c39a2643b",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md": "307346098d4a2ea383f482a0cd46de68850b378fe3d5b72da3bdb58f0c9dcfe4"
@@ -611,6 +619,8 @@
     "codex/USAGE.md",
     "codex/OPENING.md",
     "codex/MULTI_DATABASE.md",
+    "codex/ADDONS.md",
+    "codex/VULTR.md",
     "codex/student-study/catalog.json",
     "codex/student-study/skills/open-book-exam-study/SKILL.md",
     "codex/student-study/skills/open-book-exam-study/references/first-line-and-lookup.md"
@@ -638,6 +648,13 @@
     ],
     "multi-database": [
       "codex/MULTI_DATABASE.md"
+    ],
+    "addons": [
+      "codex/ADDONS.md"
+    ],
+    "vultr": [
+      "codex/ADDONS.md",
+      "codex/VULTR.md"
     ],
     "student-study": [
       "codex/STUDENT_STUDY.md",

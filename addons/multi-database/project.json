@@ -16,5 +16,6 @@
     "repository": "Gual-Wells/The-Second-Language",
     "handoffCommit": "b555b029142c4aaab34d478f352ddbe4da8be3f5",
     "policyPath": "protocol/series-storage.json"
-  }
+  },
+  "readme": "addons/multi-database/README.md"
 }

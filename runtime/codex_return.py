@@ -509,6 +509,12 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
               'issues': [], 'semantic_certification': False,
               'can_close': False, 'cannot_close': [],
               'scope': 'selected current bytes and declared return; not semantic completion'}
+    from .codex_modes import addon_generation
+    if addon_generation(metadata['P_run']) and (root / '.digr-vultr').exists():
+        from addons.vultr.leases import closure
+        pending = closure(metadata['task_uuid'])
+        if pending:
+            result['cannot_close'].extend(pending)
     selected_return = None
     selected_pool_return = None
     if not (root / 'current-return.json').exists():

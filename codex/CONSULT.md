@@ -102,6 +102,6 @@ Codex先完成来源定位、下载、PDF/OCR提取、正文去页眉和接栏�
 
 本层真实U0形成、修订或恢复后，按FOUNDATION短协议自提醒，尤其注意公开正文及时转播、实际内容生产者、双边候选及真实费用边界；不递归新增U0或参数任务。
 
-## 6.1 仅编辑表达
+## 6.2 仅编辑表达
 
 外部编辑需已有第二层授权，计划中为单独的 CONTENT 范围，purpose 设为 editor。用当前选中且适合公开的 UTF-8 文字候选本身作 consult prepare 的 --input，使用 --guidance 和本范围的 --exchange-id。不得附原委托、历史、材料、图像或其它指令。发送时重核当前选定稿。沿现有 Split、授权、预算、单次发送和公开流工作。编辑回复仅供对读，不能派发研究或写入决定。governance editor-diff 的输入为 {"exchange_id":"words"}，取回原稿与建议差异。Main 使用 resolve-collaboration 处置，采用局部改写后用 approve 选定提交文本。核对数字、范围、否定、来源和承诺，内容争议回研究。原稿过时可明确拒绝旧建议，绝不自动重发。

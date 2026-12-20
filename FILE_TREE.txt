@@ -13,6 +13,7 @@ README.md
 SHA256SUMS.txt
 VERSION
 addons/README.md
+addons/__init__.py
 addons/index.json
 addons/multi-database/README.md
 addons/multi-database/ops/cloudflare.mjs
@@ -55,8 +56,15 @@ addons/paper-scout/README.md
 addons/paper-scout/project.json
 addons/paper-scout/scout.py
 addons/paper-scout/store.mjs
+addons/vultr/README.md
+addons/vultr/__init__.py
+addons/vultr/client.py
+addons/vultr/jobs.py
+addons/vultr/leases.py
+addons/vultr/project.json
 bootstrap/BOOTSTRAP.md
 bundle/EXECUTION_PROTOCOL.json
+codex/ADDONS.md
 codex/AGENTS.light.md
 codex/ALLOT.md
 codex/CHARACTER.md
@@ -93,6 +101,7 @@ codex/STARTUP.md
 codex/STUDENT_STUDY.md
 codex/USAGE.md
 codex/VERSION
+codex/VULTR.md
 codex/WORKBENCH.md
 codex/examples/COURT_WORKFLOW.md
 codex/examples/CREATIVE_ROUTE.md
@@ -502,6 +511,7 @@ runtime/assets/codex_timeline_view.js
 runtime/candidate_store.py
 runtime/clock_journal.py
 runtime/clock_probe.py
+runtime/codex_addons.py
 runtime/codex_allot.py
 runtime/codex_allot_labor.py
 runtime/codex_autonomy.py
@@ -972,6 +982,7 @@ tests/test_clock_cross_process.py
 tests/test_clock_genesis_stress.py
 tests/test_clock_journal.py
 tests/test_clock_probe.py
+tests/test_codex_addons.py
 tests/test_codex_allot.py
 tests/test_codex_allot_labor.py
 tests/test_codex_allot_policy.py
@@ -1085,6 +1096,7 @@ tests/validate_repo.py
 tools/assemble_paper.py
 tools/build_release.py
 tools/codex.py
+tools/codex_addons.py
 tools/codex_allot.py
 tools/codex_cc.py
 tools/codex_consult.py
@@ -1110,6 +1122,7 @@ tools/codex_timeline.py
 tools/codex_usage.py
 tools/codex_visits.py
 tools/codex_voice.py
+tools/codex_vultr.py
 tools/codex_workbench.py
 tools/inspect_paper.py
 tools/render_paper.cjs
