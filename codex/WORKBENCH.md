@@ -12,7 +12,7 @@
 在允许独立分工的宿主上，用新上下文 `fork_turns=none` 实际派发。任务名为 actor，context 为 `/root/任务名`。创建请求 message 的首行使用下列格式，将示例值换成实际身份。下一行写清工作委托和必要材料。一个派发只承担一个单位。宿主会核对调用、成功返回的任务名及来自该上下文的 agent_message，不能用普通对话的引用充当回执。
 
 ```text
-DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.0.0@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
+DIGR-WORK {"task_uuid":"TASK_UUID","P_run":"6.0.1@FULL_SHA","role":"D","dispatch_ref":"alternative-1","work":"M01:D:alternative"}
 ```
 
 D/V 的 work 是 `line:kind:id`，独立返回 result 为公开返回全文或其中至少 32 字符的连续原文。显式 V 用两条不同的实际返回。外部协调者的 role 为 coordinator，work 为协作 id，在配置该分工前派发。C1 的 role 分别为 questioner、judge，在 review open 给出 `contexts`、`dispatch_refs`，之后对应工作者的动作附 `worker_result`。

@@ -10,7 +10,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+from http.client import IncompleteRead
 from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import quote
 import re
 from typing import Any, Callable
 
@@ -183,9 +186,17 @@ def load_acquisition(directory: Path) -> CodexAcquisition:
                             tuple(record.get('observations', [])), continuation=True, loaded_modules=tuple(loaded))
 
 
+class _TemporaryResponse(ValueError):
+    """Temporary HTTP failure with a verified response origin."""
+
+
 class CodexRepositoryTransport:
     """One actual live resolution followed by only immutable file reads."""
-    def __init__(self, fetch: Callable[[FetchRequest], TransportResponse] | None = None):
+    def __init__(self, fetch: Callable[[FetchRequest], TransportResponse] | None = None, *,
+                 prefer_contents: bool | None = None):
+        # Direct HTTPS already reached api.github.com to resolve the commit.
+        # A supplied provider may support pinned raw URLs only.
+        self.prefer_contents = fetch is None if prefer_contents is None else prefer_contents
         self.fetch = fetch if fetch is not None else UrllibDirectFetcher()
         self.observations: list[dict[str, Any]] = []
 
@@ -201,13 +212,16 @@ class CodexRepositoryTransport:
                                response_sha256=sha256(response.body).hexdigest())
             if response.request_url != url:
                 raise ValueError(f'repository response URL mismatch: {purpose}')
-            if response.status != 200:
-                raise ValueError(f'HTTP {response.status}: {purpose}')
             if not response.direct:
                 raise ValueError(f'not a direct repository response: {purpose}')
             allowed = ('live_direct',) if mutable else ('live_direct', 'immutable_sha')
             if response.freshness not in allowed:
                 raise ValueError(f'untrusted repository freshness: {purpose}')
+            if response.status != 200:
+                temporary = response.status in {408, 429, 500, 502, 503, 504} or (
+                    response.status == 403 and dict(response.headers).get('x-ratelimit-remaining') == '0')
+                error = _TemporaryResponse if temporary else ValueError
+                raise error(f'HTTP {response.status}: {purpose}')
             observation['success'] = True
             return response.body
         except Exception as exc:
@@ -242,7 +256,16 @@ class CodexRepositoryTransport:
 
     def _file(self, commit_sha: str, path: str, *, digest: str | None = None) -> bytes:
         path = _profile_path(path)
-        raw = self._get(raw_file_url(*REPOSITORY.split('/'), commit_sha, path), 'Codex ' + path)
+        sha = validate_commit_sha(commit_sha)
+        raw_url = raw_file_url(*REPOSITORY.split('/'), sha, path)
+        if self.prefer_contents:
+            url = API + '/contents/' + quote(path, safe='/-._~') + '?ref=' + sha
+            try:
+                raw = self._get(url, 'Codex Contents ' + path)
+            except (_TemporaryResponse, TimeoutError, ConnectionError, URLError, IncompleteRead):
+                raw = self._get(raw_url, 'Codex Raw ' + path)
+        else:
+            raw = self._get(raw_url, 'Codex ' + path)
         data = normalize_pinned_file_bytes(raw, path)
         data.decode('utf-8')
         if digest is not None and sha256(data).hexdigest() != digest:

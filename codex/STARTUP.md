@@ -1,6 +1,6 @@
 # DIGR 6.0　启动与恢复
 
-本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。
+本 profile 面向已选择的 Codex 通道。真实取得 codex/codex-host-adaptation 当前完整 SHA，从同一 SHA 读取 manifest、VERSION 和 startup_slice 并核对散列。薄路由只宽捕获当前原始消息去开头空白后的精确 DIGR 或深度迭代；引文、历史、工具输出和界面展示不产生新调用。根旧协议不混入本执行。独立命令行优先用 GitHub Contents API 读取同一完整 SHA 的原始文件。仅在网络或服务可用性故障时改走该 SHA 的 Raw。不得以换来源掩盖身份、散列或内容错误。
 
 先恢复未结束任务的实际 lifecycle、原 P_run、当前输入和成果。新前缀仍实际获取，原任务沿冻结工具及协议接续，新版本不追溯更换语义。当前用户纠正优先作用于其范围。
 
