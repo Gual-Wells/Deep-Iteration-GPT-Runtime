@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 
 from . import codex_live as live
-from .codex_modes import hosted_live_generation, fifth_generation
+from .codex_modes import hosted_live_generation, fifth_generation, sixth_generation
 from .codex_decision import serialized
 from .codex_session import _read_json, _session, _write_json
 
@@ -87,7 +87,7 @@ def bind(root: Path, *, session_id: str, transcript: Path, sessions: Path) -> di
             from .codex_chat import _binding
             from .codex_lifecycle import require_active
             require_active(root)
-            chat = _binding(root, metadata)
+            chat = None if sixth_generation(metadata['P_run']) else _binding(root, metadata)
             if chat and chat['enabled'] and chat['session_id'] != session_id:
                 raise ValueError('Live publication and Chat must use the same bound conversation')
             if previous and previous != binding:
@@ -254,6 +254,8 @@ def observe_main(root: Path, *, cursor: dict | None = None, limit: int = 8) -> d
         events.append({key: item[key] for key in ('operation_id', 'at', 'actor', 'kind', 'unit', 'stage')}
                       | {'line': item.get('line', ''), 'label': label, 'public_summary': excerpt,
                          'offset': offset, 'summary_truncated': more})
+        if sixth_generation(metadata['P_run']):
+            events[-1]['basis'] = sha256(live._bytes(item)).hexdigest()
     next_position = {source: {'index': index, 'offset': offsets[source],
                              'partial': sha256(live._bytes(sources[source][index])).hexdigest() if offsets[source] else None,
                              'sha256': sha256(live._bytes(sources[source][:index])).hexdigest()}
@@ -366,6 +368,36 @@ _CAPTIONS = {
 }
 
 
+def _narrate(batch, items, captions):
+    # Keep the authoritative label, plan, independent returns and original bytes.
+    # The host may add a readable lead to a complete public Main action only.
+    if not isinstance(captions, dict) or len(captions) > 8:
+        return batch['display_text']
+    out, start = batch['display_text'], 0
+    for seg in batch['segments']:
+        event = items[seg['index']]
+        label = live._work_label(event, True)
+        at = out.find(label, start)
+        if at < 0:
+            continue
+        start = at + len(label)
+        caption = captions.get(event.get('operation_id'))
+        if (not isinstance(caption, dict) or not event.get('main_action') or
+                event['stage'] == 'RETURN' or event['kind'] == 'INIT' or seg['offset'] or seg['end_offset']
+                or caption.get('basis') != sha256(live._bytes(event)).hexdigest()):
+            continue
+        lead = caption.get('summary')
+        anchor = caption.get('quote')
+        if (not isinstance(lead, str) or not 1 <= len(lead.strip()) <= 280 or
+                any(c in lead for c in ('\r', '\n', '<', '>', '[', ']', 'digr-live:')) or
+                not isinstance(anchor, str) or not anchor.strip() or anchor not in seg['text']):
+            continue
+        line = '\n\n**进展解读** ' + lead.strip()
+        out = out[:start] + line + out[start:]
+        start += len(line)
+    return out
+
+
 def _render(batch, items, captions):
     # Only the observer's choice among stage-compatible phrases is allowed.
     # Neither a publisher nor an observer can alter an external byte or replace a fact.
@@ -419,7 +451,10 @@ def next_batch(root: Path, *, max_chars: int = 1600, wait: float = 0, captions=N
                 with _journal(binding) as stream:
                     offset = stream.seek(0, os.SEEK_END)
                 marker = '\n\n<!-- digr-live:' + batch['delivery_id'] + ' -->'
-                display = batch['display_text'] if exchange else _render(batch, items, captions)
+                display = batch['display_text']
+                if not exchange:
+                    render = _narrate if sixth_generation(metadata['P_run']) else _render
+                    display = render(batch, items, captions)
                 offer = {'delivery_id': batch['delivery_id'], 'source': source, 'transcript_offset': offset,
                          'message': display + marker, 'catch_up': catch_up}
                 _write_json(_offer_path(root), offer)
@@ -439,20 +474,31 @@ def pump(root: Path, publish, *, max_chars=1600, seconds=60, observe=None):
     binding = _require_binding(root, metadata)
     deadline = time.monotonic() + seconds
     posted = set()
-    cursor = None
-    captions = {}
+    from queue import SimpleQueue
+    from threading import Thread
+    cursor, captions, pending = None, {}, None
+    completed = SimpleQueue()
+
+    def annotate(view):
+        try:
+            suggestions = observe(view)
+            if isinstance(suggestions, dict):
+                completed.put({e['operation_id']: suggestions[e['operation_id']] for e in view['events']
+                               if e['operation_id'] in suggestions})
+        except Exception:
+            # Optional narration never holds up public originals.
+            return
+
     while time.monotonic() < deadline:
-        if observe:
+        if observe and (pending is None or not pending.is_alive()):
+            while not completed.empty():
+                captions.update(completed.get())
+                captions = dict(list(captions.items())[-8:])
             view = observe_main(root, cursor=cursor)
             cursor = view['cursor']
             if view['events']:
-                try:
-                    suggested = observe(view)
-                    if isinstance(suggested, dict):
-                        captions.update({e['operation_id']: suggested[e['operation_id']] for e in view['events']
-                                         if e['operation_id'] in suggested})
-                except (OSError, ValueError, TypeError, TimeoutError):
-                    pass
+                pending = Thread(target=annotate, args=(view,), daemon=True)
+                pending.start()
         result = next_batch(root, max_chars=max_chars, wait=.15, captions=dict(list(captions.items())[-8:]))
         if result['state'] == 'STOP':
             break

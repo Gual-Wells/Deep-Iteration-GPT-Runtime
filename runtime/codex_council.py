@@ -407,6 +407,10 @@ def submit_native_initial(root: Path, council_id: str, *, actor: str, output_pat
     return advance_barrier(root, council_id)
 
 
+class _CouncilDeadline(ValueError):
+    """Reached the council deadline before sending a prepared request."""
+
+
 def require_member_scope(root: Path, scope: Mapping[str, Any], *, active: bool = True,
                          exchange_id: str | None = None, dispatch: bool = False,
                          model: str | None = None) -> dict:
@@ -481,7 +485,7 @@ def require_member_scope(root: Path, scope: Mapping[str, Any], *, active: bool =
         if work_return and member['exchanges'][-1:] != [scope['native_work_return_of']]:
             raise ValueError('Native work return must continue the requesting member’s latest public answer')
         if datetime.now(timezone.utc) >= datetime.fromisoformat(_cycle(state)['deadline_at']):
-            raise ValueError('Council deadline reached; seal known work without starting another paid request')
+            raise _CouncilDeadline('Council deadline reached; seal known work without starting another paid request')
     return dict(scope)
 
 
@@ -842,8 +846,17 @@ def run_round(root: Path, council_id: str, *, round_id: int,
         ready = {mid for mid, job in record['jobs'].items() if job['status'] == 'PREPARED'}
         if record['status'] != 'PREPARED' or set(jobs) != ready:
             raise ValueError('Supply exactly the prepared member jobs; an attempted batch cannot be replayed')
+        def expired_batch():
+            # Still under the round writer. No call has been submitted to Consult.
+            _expire_cycle(state, max(datetime.now(timezone.utc), datetime.fromisoformat(_cycle(state)['deadline_at'])))
+            _write(directory / 'council.json', state)
+            return inspect_council(root, council_id)
+
         for member_id in ready:
-            require_member_scope(root, record['jobs'][member_id]['scope'])
+            try:
+                require_member_scope(root, record['jobs'][member_id]['scope'])
+            except _CouncilDeadline:
+                return expired_batch()
             if not isinstance(jobs[member_id], Mapping) or not {'facts', 'ceiling_usd', 'split_path'} <= set(jobs[member_id]):
                 raise ValueError('Every member needs current facts, ceiling_usd and its actual Split plan')
         fit_capacity = codex_collaboration.per_model_content_policy(state['P_run'])
@@ -873,6 +886,8 @@ def run_round(root: Path, council_id: str, *, round_id: int,
                         individual_shortage |= budget['planned_cost_bound_usd'] > budget['ceiling_usd'] + 1e-12
                     elif budget['ceiling_usd'] > remaining + 1e-12:
                         raise ValueError('Native work return exceeds the remaining COUNCIL layer budget')
+        if datetime.now(timezone.utc) >= datetime.fromisoformat(_cycle(state)['deadline_at']):
+            return expired_batch()
         record['status'] = 'RUNNING'
         record['started_at'] = _now()
         _write(directory / 'council.json', state)
@@ -1045,6 +1060,14 @@ def _expire_cycle(state: dict, instant: datetime) -> None:
     if state['phase'] != 'INITIAL':
         return
     if instant >= datetime.fromisoformat(cycle['deadline_at']):
+        # A prepared round has no dispatch. A running one still owns its actual
+        # transports, late public events and financial state.
+        for record in state['rounds']:
+            if record['cycle_id'] == state['cycle_id'] and record['status'] == 'PREPARED':
+                for job in record['jobs'].values():
+                    if job['status'] == 'PREPARED':
+                        job.update(status='TIMEOUT', transport_status='PREPARED', billing_status='NOT_ATTEMPTED')
+                record.update(status='TIMEOUT', finished_at=instant.isoformat())
         for side in (*cycle['native'].values(), *cycle['members'].values()):
             if side['status'] not in TERMINAL:
                 side['status'] = 'TIMEOUT'

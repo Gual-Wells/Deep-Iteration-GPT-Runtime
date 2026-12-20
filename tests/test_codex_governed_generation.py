@@ -11,7 +11,8 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from runtime import codex_chat, codex_council, codex_governance as governance, codex_plan, codex_review
+import legacy_chat_runtime as codex_chat
+from runtime import codex_council, codex_governance as governance, codex_plan, codex_review
 from runtime.codex_lifecycle import handle_message, ingest_message
 from runtime.codex_foundation import BRIEF_FIELDS, adopt_commission, propose_foundation
 from runtime.codex_profile import classify_invocation
@@ -152,7 +153,7 @@ class GovernedExecutionTests(unittest.TestCase):
         seal_return(self.root, self.root / sealed)
         close = return_status(self.root)
         self.assertTrue(close['can_close'], close['cannot_close'])
-        command = [sys.executable, '-B', 'tools/codex.py', 'chat', 'mcp', '--root', str(self.root),
+        command = [sys.executable, '-B', 'tests/legacy_chat_cli.py', 'mcp', '--root', str(self.root),
                    '--session-id', 'actual-chat']
         requests = [dict(jsonrpc='2.0', id=1, method='initialize', params={'protocolVersion': '2025-11-25'}),
                     dict(jsonrpc='2.0', method='notifications/initialized'),
@@ -247,7 +248,7 @@ class GovernedExecutionTests(unittest.TestCase):
     def mcp_http(self):
         token = 's' * 32
         token_file = self.root / self.work('local-token.txt', token)
-        command = [sys.executable, '-B', 'tools/codex.py', 'chat', 'mcp', '--root', str(self.root),
+        command = [sys.executable, '-B', 'tests/legacy_chat_cli.py', 'mcp', '--root', str(self.root),
                    '--session-id', 'actual-chat', '--port', '0', '--token-file', str(token_file)]
         with subprocess.Popen(command, cwd=Path(__file__).resolve().parents[1], stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding='utf-8') as child:

@@ -14,7 +14,7 @@ from runtime.codex_lifecycle import ingest_message, handle_message, load_lifecyc
 from runtime.codex_return import seal_return, close_return, return_status
 from runtime.codex_execution import packet
 from runtime.codex_continuity import checkpoint, packet as recovery
-from runtime.codex_chat import bind, unbind, feedback, export_kit, opening
+from legacy_chat_runtime import bind, unbind, feedback, export_kit, opening
 from runtime.codex_profile import classify_invocation
 
 REPO = Path(__file__).resolve().parents[1]
@@ -176,34 +176,22 @@ class ChatGenerationTests(unittest.TestCase):
         self.assertEqual(feedback(root, self.event()), {})
         self.assertEqual(load_lifecycle(root)['status'], 'ACTIVE')
 
-    def test_kit_is_complete_bounded_read_back_and_not_an_install(self):
+    def test_kit_retired_for_current_profile(self):
         output = self.base / 'kit'
-        version = (REPO / 'codex/VERSION').read_text(encoding='utf-8').strip()
-        pin = version + '@' + 'e' * 40
-        info = export_kit(REPO, output, pin)
-        self.assertFalse(info['account_settings_changed'])
-        self.assertEqual(info['chat_behavior_validation'], 'NOT_ESTABLISHED')
-        self.assertEqual((output / 'DIGR-L1.4-FULL.txt').read_bytes(), (REPO / 'codex/CHAT_DEEP.md').read_bytes())
-        for item in info['files']:
-            if item['field_limit']:
-                self.assertLessEqual(item['utf16_units'], item['field_limit'])
-        starter = (output / 'START.txt').read_text(encoding='utf-8').replace('请在这里替换为本次真实任务。', 'Actual fixture task.')
-        self.assertEqual(classify_invocation(starter, p_run=pin)['classification'], 'EXECUTING')
-        with self.assertRaises(FileExistsError):
-            export_kit(REPO, output, pin)
-        with self.assertRaises(ValueError):
-            export_kit(REPO, self.base / 'wrong-kit', OLD)
+        with self.assertRaisesRegex(ValueError, 'retired'):
+            export_kit(REPO, output, '6.0.0@' + 'e' * 40)
+        self.assertFalse(output.exists())
 
     def test_normal_chat_cli_and_hook_json_input(self):
         root = self.task(); self.pending(root)
         bind(root, session_id='actual-fixture-host', max_continuations=1)
-        command = [sys.executable, '-B', '-X', 'utf8', str(REPO / 'tools/codex.py'), 'chat', 'packet', '--root', str(root)]
+        command = [sys.executable, '-B', '-X', 'utf8', str(REPO / 'tests/legacy_chat_cli.py'), 'packet', '--root', str(root)]
         result = subprocess.run(command, cwd=REPO, capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout)['recommended_action'], 'CONTINUE_ACTUAL_WORK')
         # Build the actual entry explicitly, avoiding a test-only direct path.
-        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(REPO / 'tools/codex.py'),
-            'chat', 'feedback', '--root', str(root), '--event', '-'], cwd=REPO,
+        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(REPO / 'tests/legacy_chat_cli.py'),
+            'feedback', '--root', str(root), '--event', '-'], cwd=REPO,
             input=json.dumps(self.event()), capture_output=True, text=True, encoding='utf-8',
             env={**os.environ, 'PYTHONUTF8': '1'})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -248,8 +236,8 @@ class ChatGenerationTests(unittest.TestCase):
         root = self.task(); self.pending(root)
         bind(root, session_id='actual-fixture-host', max_continuations=2)
         (root / 'continuity/feedback.json').write_text('{', encoding='utf-8')
-        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(REPO / 'tools/codex.py'),
-            'chat', 'feedback', '--root', str(root), '--event', '-'], cwd=REPO,
+        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(REPO / 'tests/legacy_chat_cli.py'),
+            'feedback', '--root', str(root), '--event', '-'], cwd=REPO,
             input=json.dumps(self.event()), capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(result.returncode, 0)
         self.assertNotIn('decision', json.loads(result.stdout))

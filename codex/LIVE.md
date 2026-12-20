@@ -17,7 +17,7 @@ tools/codex.py live watch --root TASK --seconds 60
 
 宿主在实际 `commentary` 发出 `offer.message` 的全文，随后 `sync` 等待并核对同一真实日志中的内容与消息归属。marker 是批次身份，随原消息一同发出。`next` 查询同一未确认批次，避免因新字节进来移动边界。`watch` 可跟付费 worker 并行，每个 `offer` 在同一监听窗口只交给发布端一次。工具输出是待发布正文。助手普通消息、工具输出、用户引用和任意 `evidence-ref` 都不能推进 4.0.1 的正式游标。
 
-本机 Codex 的对话写入可回读。支持真实发布的宿主可把监听接入自己的实时发布循环。普通 Chat 的提示配置只提供阶段结果；接入 L1.4 的正式宿主还须具备可核对的发布通道。回执证明对话中的真实写入，用户是否阅读取决于客户端和用户。
+当前对话真实写入日志作为投递依据，不能推断用户阅读或客户端首字时间。
 
 ## Main 动作的观察与播报
 
@@ -25,9 +25,9 @@ tools/codex.py live watch --root TASK --seconds 60
 
 观察者按原有阶段名称，把 Main 的实际动作写成面向用户的短播报。Main 的研究理解、取舍和正式交付由原主线承担。独立工作者的实际返回及外部原文由宿主沿原事件通道发布。观察者只观察本职范围，宿主按实际发布能力把播报送到主对话。已有发布批次与回执仍沿 `watch`、`next` 与 `sync`，观察游标只标记读到的位置。
 
-## 5.0 发布接入
+## 6.0 发布接入
 
-观察者读取的公开段按 800 字符切片。大段落可以按原 cursor 跨包接续，动作后果优先。每条保留 operation_id、offset 和后续标记。Main 派发和决定可见，独立返回、外部原文沿各自通道传递。观察者给出由动作 ID 指向合适阶段短语的 JSON。宿主用 `live next --root TASK --captions FILE` 在生成批次前选择短语。不符合当前阶段的短语回退到原标签，已冻结批次不能改写。
+公开动作按 800 字符切片。观察员跨包等到完整事件再给一句自然的进展解读。返回 JSON 以 operation_id 为键，值含原样的 basis、连续原文 quote 和一行最多 280 字的 summary。live next --captions FILE 只在对应的完整 Main 动作上附加解读。阶段、主体和原文保留。来源不符、超长、片段未完或过时都回退原文。观察者无权改写外部增量、研究决定与回执。独立输出循环把可选解读放在另一线程，不为等它延误转播。
 
 具备独立发言能力的宿主单独运行 `live pump --root TASK --seconds 600`，消费逐行 JSON 的 `publish_commentary` 请求。核对 params.session_id，对 delivery_id 幂等，在同一会话发布完整 message。也可在独立线程调用 `codex_live_host.pump(root, publish, observe=observer)`，publish 接收同名关键字参数，观察者可省略。只有从绑定日志读回真实 assistant commentary 才会推进。输出管道本身没有对话发言权。桌面宿主没有独立发送接口时，Main 使用 next 读取，及时原样发送，再 sync。
 

@@ -720,6 +720,26 @@ class CouncilRuntimeTests(unittest.TestCase):
         self.assertEqual(updated['cycle_id'], 2)
         self.assertEqual(len(self.server.requests), 2, 'reenter-late must not resend the old request')
 
+    def test_expiry_after_preparation_releases_without_dispatch_or_charge(self):
+        self.create()
+        self.native_return()
+        prepared = self.prepare()
+        jobs = self.jobs(prepared)
+        late = datetime.fromisoformat(prepared['cycle']['deadline_at']) + timedelta(seconds=1)
+        with patch.object(council, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = late
+            result = council.run_round(self.root, 'one', round_id=1, jobs=jobs)
+        self.assertEqual(result['phase'], 'REDELIBERATION')
+        self.assertEqual(result['rounds'][0]['status'], 'TIMEOUT')
+        self.assertFalse(result['cycle']['barrier']['research_complete'])
+        self.assertFalse(result['cycle']['barrier']['absence_is_position'])
+        self.assertFalse(council.completion_status(self.root)['active_councils'])
+        self.assertFalse(self.server.requests)
+        for item in result['rounds'][0]['jobs'].values():
+            self.assertEqual(item['billing_status'], 'NOT_ATTEMPTED')
+        with self.assertRaises(ValueError):
+            council.run_round(self.root, 'one', round_id=1, jobs=jobs)
+
     def test_real_short_deadline_returns_with_explicit_timeout(self):
         self.create(deadline=1)
         self.native_return()

@@ -52,7 +52,7 @@ def main(argv=None):
         if action != 'sync':
             command.add_argument('--max-chars', type=int, default=1600)
         if action == 'next':
-            command.add_argument('--captions', type=Path, help='observer caption choices keyed by operation id')
+            command.add_argument('--captions', type=Path, help='public Main commentary keyed by operation id with basis, quote and summary')
             command.add_argument('--wait', type=float, default=0)
         if action in {'watch', 'pump'}:
             command.add_argument('--seconds', type=float, required=True)

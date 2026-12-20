@@ -58,6 +58,19 @@ def _file_ref(path: Path) -> dict[str, Any]:
     return {'resolved_path': str(path.resolve()), 'sha256': digest.hexdigest()}
 
 
+def _input_fingerprint(root, metadata, path):
+    from .codex_modes import sixth_generation
+    if sixth_generation(metadata['P_run']) and path == root / 'governance/current.json':
+        from .codex_decision import digest
+        original = _read_json(path)
+        # The live cursor independently covers all stage events, including
+        # optional starts. No change to claims, decisions, approvals or files.
+        original.pop('stage_events', None)
+        original['starts'] = {k: v for k, v in original['starts'].items() if v.get('required')}
+        return {'resolved_path': str(path.resolve()), 'decision_sha256': digest(original)}
+    return _file_ref(path)
+
+
 def _fingerprints(paths: set[Path]) -> dict[str, dict[str, Any]]:
     return {str(path): _file_ref(path) for path in sorted(paths)}
 
@@ -71,7 +84,8 @@ def _tool_paths() -> set[Path]:
     files.update(path for path in (runtime / 'assets').glob('codex_timeline*') if path.is_file())
     for name in ('codex_usage', 'codex_council', 'codex_allot', 'codex_wallet', 'codex_live', 'codex_io',
                  'codex_guidance', 'codex_consult', 'codex_permissions', 'codex_consult_budget', 'codex_production',
-                 'codex_modes', 'codex_continuity', 'codex_main', 'codex_review', 'codex_execution', 'codex_chat'):
+                 'codex_modes', 'codex_continuity', 'codex_main', 'codex_review', 'codex_execution', 'codex_chat',
+                 'codex_governance', 'codex_research', 'codex_presentation', 'codex_decision', 'codex_live_host'):
         path = runtime / (name + '.py')
         if path.is_file():
             files.add(path)
@@ -516,7 +530,7 @@ def return_status(root: Path, *, refresh_entry: bool = False) -> dict[str, Any]:
             selected_return = receipt.get('court_return_binding')
             selected_pool_return = receipt.get('paper_pool_return_selection')
             for name, ref in receipt['inputs'].items():
-                if _file_ref(Path(name)) != ref:
+                if _input_fingerprint(root, metadata, Path(name)) != ref:
                     result['issues'].append('selected input changed or redirected: ' + name)
             for name, ref in receipt['outputs'].items():
                 if _file_ref(receipt_path.parent / name) != ref:
@@ -634,7 +648,7 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     controls = {root / name for name in ('lifecycle.json', 'current-return.json', 'CURRENT_RETURN.md')}
     if any(selected.resolve() in controls for selected in paths):
         raise ValueError('select source/result snapshots, not mutable lifecycle or return control files')
-    inputs = _fingerprints(paths)
+    inputs = {str(p): _input_fingerprint(root, metadata, p) for p in sorted(paths)}
     tool_state = _tool_state()
     if inputs[str(path)]['sha256'] != sha256(raw).hexdigest():
         raise ValueError('return input changed while being read; retry from current input')
@@ -651,7 +665,7 @@ def seal_return(root: Path, input_path: Path) -> dict[str, Any]:
     folder.mkdir()
     (folder / 'input.json').write_bytes(raw)
     _write_views(folder, data, session_report(root))
-    if inputs != _fingerprints(paths) or native != _native_state(root) or tool_state != _tool_state():
+    if inputs != {str(p): _input_fingerprint(root, metadata, p) for p in sorted(paths)} or native != _native_state(root) or tool_state != _tool_state():
         raise ValueError('return dependencies changed during rendering; no current pointer was published')
     outputs = {file.name: _file_ref(file) for file in sorted(folder.iterdir()) if file.is_file()}
     receipt = {'format': FORMAT, 'task_root': str(root), 'P_run': metadata['P_run'],

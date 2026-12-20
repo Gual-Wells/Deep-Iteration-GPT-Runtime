@@ -2,7 +2,7 @@
 
 ## 主干责任与执行连接
 
-Main 是理解委托、发展判断、选择路线、组织研究与生产并对交付负责的实际作者。Codex、Chat、Claude API 或其他模型可以承担。拥有模型名称或会话链接并不提供工具权限。普通 Chat 用 L1.4 在当前会话直接研究；需要文件、联网、执行与长任务动作时，使用实际可用、获授权的连接。
+Main 亲自理解委托、发展判断、组织研究、形成作品并对交付负责。默认由当前 Codex 承担。用户明确选用其它 Main 需要真实执行连接、实际材料及相应权限，继续沿同一 L4 工作线与候选规则。
 
 Codex 可以作为 Main，也可以作为 Chat/API Main 的执行宿主。后者由外部 Main 阅读原件与真实结果、继续判断并给出公开决定，Codex 落实工具动作和成果。Main 不是只给初始提纲便离场，执行器也不能把其决定悄悄改成自己的内容方案。错误事实与真实权限按来源处理，必要异议及时带回 Main。
 
@@ -18,7 +18,7 @@ apply 输入给实际 actor/epoch/decision_token、operation_id、公开 decisio
 
 示例：`python -B tools/codex.py main claim --root TASK --input HOST.json`，再 `main packet`，外部 Main 实际研究后用 `main apply --input DECISION.json`。真实网络发信、部署、付费推理仍经过各自原有许可、单次尝试和读回入口，不能把 apply 当全能执行权限。
 
-3.1 的 packet 经同源 continuity/execution 给出实际原要求、当前输入、候选、已知工作欠项及下一动作。候选回传不消除其未完成责任。chat packet 提供相同只读工作关系；普通 Chat 没有本机连接时不伪装已调用。
+packet 给出实际原要求、当前输入、候选、工作线欠项及下一动作。候选回传不消除未决责任。
 
 ## 停止、在途与可观察性
 

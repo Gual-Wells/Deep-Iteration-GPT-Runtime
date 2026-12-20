@@ -10,7 +10,7 @@ from runtime import codex_governance as governance
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('preview', 'batch', 'approve', 'plan', 'status', 'collaborations', 'start', 'dispatch', 'record', 'apply', 'abandon',
+    parser.add_argument('action', choices=('preview', 'brief', 'editor-diff', 'batch', 'decide', 'approve', 'plan', 'status', 'collaborations', 'start', 'dispatch', 'record', 'apply', 'abandon',
                                            'select-main', 'resolve-collaboration'))
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--input', type=Path)
@@ -28,7 +28,13 @@ def main(argv=None):
             supplied = json.loads(args.input.read_text(encoding='utf-8-sig'))
             if not isinstance(supplied, dict):
                 raise ValueError('Supply one JSON object')
-            result = (governance.configure(args.root, supplied) if args.action == 'plan'
+            if args.action == 'brief':
+                result = governance.brief(args.root, supplied)
+            elif args.action == 'editor-diff':
+                from runtime.codex_presentation import compare
+                result = compare(args.root, supplied['exchange_id'])
+            else:
+                result = (governance.configure(args.root, supplied) if args.action == 'plan'
                       else governance.operate(args.root, args.action, supplied))
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0

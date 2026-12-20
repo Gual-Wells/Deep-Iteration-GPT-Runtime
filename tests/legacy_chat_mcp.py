@@ -62,7 +62,7 @@ def _decode(data, gate):
 
 
 def serve(root: Path, session_id: str, *, port: int | None = None, token_file: Path | None = None):
-    from runtime.codex_chat import control
+    from legacy_chat_runtime import control
 
     def gate(action):
         return control(root, session_id=session_id, action=action)

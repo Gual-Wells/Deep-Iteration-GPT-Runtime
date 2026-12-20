@@ -32,6 +32,7 @@ import uuid
 
 from .codex_workbench import context_packet, create_workbench
 from .codex_presets import merge_explicit_parameters
+from .codex_modes import sixth_generation
 from .duration import parse_canonical_duration_seconds
 from .validation import require_binary, require_nonempty_text, require_nonnegative_int
 from .codex_modes import continuous_generation, execution_mode, governed_generation, mode_contract
@@ -130,7 +131,7 @@ def _parameters(parameters: Mapping[str, Any], *, p_run: str = '2.4.2@' + '0' * 
     require_binary('S.b', nested['b'])
     _duration(parameters['T'], 'T')
     _duration(nested['t'], 'S.t')
-    execution_mode(parameters['L'], continuous=continuous_generation(p_run))
+    execution_mode(parameters['L'], continuous=continuous_generation(p_run), l4_only=sixth_generation(p_run))
     return json.loads(json.dumps(parameters, ensure_ascii=False, allow_nan=False))
 
 
@@ -159,6 +160,8 @@ def _current_requirements(root: Path, session: Mapping[str, Any]) -> dict:
                 raise ValueError('parameter revision lacks its actual handled user source')
             for key, value in revision['parameters'].items():
                 explicit[key] = {**explicit.get('S', {}), **value} if key == 'S' else value
+        if sixth_generation(session['P_run']) and lifecycle.get('source_policy') == 'off':
+            explicit['S'] = {'n': 0, 'r': 0, 't': 0, 'b': 0}
     return explicit
 
 
@@ -308,6 +311,8 @@ def create_session(root: Path, *, request: Path, p_run: str,
                 raise ValueError('U must come from the actual user invocation header')
             if court_mode_parameter(p_run) and 'C' in explicit and 'C' not in preferences['explicit_overrides']:
                 raise ValueError('C selection must come from the original user header, not an added parameter record')
+            if sixth_generation(p_run) and merge_explicit_parameters(preferences['explicit_overrides'], explicit) != preferences['explicit_overrides']:
+                raise ValueError('Use the actual header for hard parameters and the plan for estimates')
             explicit = merge_explicit_parameters(preferences['explicit_overrides'], explicit)
             if 'F' in preferences['preference_baseline'] and 'F' in explicit:
                 require_nonnegative_int('F', explicit['F'])
@@ -455,7 +460,7 @@ def create_session(root: Path, *, request: Path, p_run: str,
         from .codex_response import ERROR_REPORT_SCHEMA, ordered_error_policy
         metadata['return_schema'] = 4 if continuous_generation(p_run) else ERROR_REPORT_SCHEMA if ordered_error_policy(p_run) else 2
     if continuous_generation(p_run):
-        metadata['execution_mode'] = mode_contract(execution_mode(explicit.get('L', 4), continuous=True))
+        metadata['execution_mode'] = mode_contract(execution_mode(explicit.get('L', 4), continuous=True, l4_only=sixth_generation(p_run)))
         if governed_generation(p_run):
             metadata['execution_mode']['collaboration'] = 'SOURCE_BOUND_ROLE_PLAN'
     root.mkdir(parents=True, exist_ok=False)
@@ -721,7 +726,7 @@ def create_line(root: Path, line_id: str, *, parameters: Mapping[str, Any] | Non
         raise ValueError('complete task-wide F inference with task parameters before creating a formal work line')
     values = _parameters(parameters, p_run=session['P_run'])
     if continuous_generation(session['P_run']):
-        execution_mode(values['L'], continuous=True)
+        execution_mode(values['L'], continuous=True, l4_only=sixth_generation(session['P_run']))
         expected_mode = session['execution_mode']['L']
         if values['L'] != expected_mode:
             raise ValueError('line L must match the task execution mode')
@@ -800,6 +805,9 @@ def update_line(root: Path, line_id: str, *, candidate: Path | None,
             if decision_token != ticket(root, state, line_id):
                 raise ValueError('Use the current line decision_token from governance status before submitting')
             package['decision_basis'] = basis(root, state, line_id)
+        if sixth_generation(metadata['P_run']):
+            from .codex_plan import line_parameters
+            package['parameters'] = line_parameters(state['plan'])
         package['work_input_ref'] = life['task_input_ref']
     content_status = require_nonempty_text('content_status', content_status)
     responsibility_status = require_nonempty_text('responsibility_status', responsibility_status)

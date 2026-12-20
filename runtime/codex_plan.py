@@ -70,6 +70,10 @@ def opportunities(root, metadata, life):
     """Review the original commission and substantive correction independently of the proposed plan."""
     from .codex_lifecycle import content_message
     from .codex_profile import classify_invocation
+    from .codex_modes import sixth_generation
+    if sixth_generation(metadata['P_run']):
+        from .codex_research import opportunities as commission
+        return commission(metadata, life)
     original = (root / 'REQUEST.txt').read_bytes().decode('utf-8-sig')
     sources = [('commission', original)]
     message = content_message(life)

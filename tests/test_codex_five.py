@@ -8,11 +8,12 @@ import unittest
 
 import test_codex_governed_generation as old
 import test_codex_host_live_regression as hosted
-from runtime import codex_chat as chat, codex_governance as g, codex_live_host as live, codex_main as main
+import legacy_chat_runtime as chat
+from runtime import codex_governance as g, codex_live_host as live, codex_main as main
 from runtime.codex_lifecycle import close_session
 from runtime.codex_return import close_return, response_body, return_status, seal_return
 from runtime.codex_session import create_session, create_line, update_line
-from tools import codex_chat_mcp as mcp
+import legacy_chat_mcp as mcp
 
 
 def read(path):
@@ -20,7 +21,11 @@ def read(path):
 
 
 class GenerationFive(unittest.TestCase):
-    setUp = old.GovernedExecutionTests.setUp
+    def setUp(self):
+        old.GovernedExecutionTests.setUp(self)
+        # Emulate the frozen install in this fixture only. Host selection is tested separately.
+        self.enterContext(old.patch.object(hosted, 'PIN', '5.0.0@' + 'a' * 40))
+        self.enterContext(old.patch('runtime.codex_modes._installed_version', return_value='5.0.0'))
     work = old.GovernedExecutionTests.work
     record = old.GovernedExecutionTests.record
     commission = old.GovernedExecutionTests.commission

@@ -56,11 +56,6 @@ bundle/EXECUTION_PROTOCOL.json
 codex/AGENTS.light.md
 codex/ALLOT.md
 codex/CHARACTER.md
-codex/CHAT.md
-codex/CHAT_DEEP.md
-codex/CHAT_KERNEL.txt
-codex/CHAT_LIGHT.md
-codex/CHAT_RESUME.txt
 codex/COLLABORATION.md
 codex/COMMUNITY_CRY.json
 codex/COMMUNITY_CRY.md
@@ -543,10 +538,12 @@ runtime/codex_preprint_export.py
 runtime/codex_preprint_learning.py
 runtime/codex_preprint_sources.py
 runtime/codex_preprint_study.py
+runtime/codex_presentation.py
 runtime/codex_presets.py
 runtime/codex_production.py
 runtime/codex_profile.py
 runtime/codex_public_stream.py
+runtime/codex_research.py
 runtime/codex_response.py
 runtime/codex_return.py
 runtime/codex_review.py
@@ -961,6 +958,9 @@ spoken-preprint/manifest.json
 tests/__init__.py
 tests/fixtures/manifest-3.0.json
 tests/helpers.py
+tests/legacy_chat_cli.py
+tests/legacy_chat_mcp.py
+tests/legacy_chat_runtime.py
 tests/test_actuals.py
 tests/test_authority_contamination_scan.py
 tests/test_clock_cross_process.py
@@ -1031,6 +1031,7 @@ tests/test_codex_restriction_admission.py
 tests/test_codex_return.py
 tests/test_codex_session.py
 tests/test_codex_shared_return.py
+tests/test_codex_six.py
 tests/test_codex_split.py
 tests/test_codex_student_study.py
 tests/test_codex_task_parameters.py
@@ -1080,8 +1081,6 @@ tools/build_release.py
 tools/codex.py
 tools/codex_allot.py
 tools/codex_cc.py
-tools/codex_chat.py
-tools/codex_chat_mcp.py
 tools/codex_consult.py
 tools/codex_continuity.py
 tools/codex_council.py
