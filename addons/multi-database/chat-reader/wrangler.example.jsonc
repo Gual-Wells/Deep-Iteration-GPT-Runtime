@@ -1,0 +1,64 @@
+{
+  "name": "digr-multi-database-read",
+  "main": "../entry.mjs",
+  "compatibility_date": "2026-10-31",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "SERIES_DB",
+      "database_name": "digr-multi-database",
+      "database_id": "REPLACE_WITH_SERIES_DB_ID"
+    },
+    {
+      "binding": "D1_ALGORITHM",
+      "database_name": "second-algorithm",
+      "database_id": "REPLACE_WITH_D1_ALGORITHM_ID"
+    },
+    {
+      "binding": "D1_LANGUAGE",
+      "database_name": "the-second-language",
+      "database_id": "REPLACE_WITH_D1_LANGUAGE_ID"
+    },
+    {
+      "binding": "D1_LANGUAGE_LAB",
+      "database_name": "the-second-language-certification-lab",
+      "database_id": "REPLACE_WITH_D1_LANGUAGE_LAB_ID"
+    },
+    {
+      "binding": "D1_LANGUAGE_PRACTICE",
+      "database_name": "the-second-language-practice",
+      "database_id": "REPLACE_WITH_D1_LANGUAGE_PRACTICE_ID"
+    },
+    {
+      "binding": "D1_LEDGER",
+      "database_name": "second-ledger",
+      "database_id": "REPLACE_WITH_D1_LEDGER_ID"
+    },
+    {
+      "binding": "D1_SCHEDULE",
+      "database_name": "neu-schedule-push",
+      "database_id": "REPLACE_WITH_D1_SCHEDULE_ID"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV_LANGUAGE_CHAPTERS",
+      "id": "REPLACE_WITH_KV_LANGUAGE_CHAPTERS_ID"
+    },
+    {
+      "binding": "KV_LANGUAGE_PRACTICE",
+      "id": "REPLACE_WITH_KV_LANGUAGE_PRACTICE_ID"
+    }
+  ],
+  "services": [
+    {
+      "binding": "DIGR_ONEDRIVE",
+      "service": "second-series-files",
+      "entrypoint": "LanguageFiles"
+    }
+  ]
+}
